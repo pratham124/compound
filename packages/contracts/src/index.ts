@@ -17,7 +17,12 @@ export {
 export {
   SYNC_BATCH_MAX_BYTES,
   SYNC_BATCH_MAX_CHANGES,
+  SYNC_PULL_PAGE_MAX,
   SyncChange,
+  SyncCursor,
+  SyncPulledItem,
+  SyncPullPage,
+  SyncPullQuery,
   SyncKey,
   SyncOutcome,
   SyncRejection,

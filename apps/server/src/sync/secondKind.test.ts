@@ -20,6 +20,7 @@ function noteKind() {
     write: async (_query, { userId, itemId, body }) => {
       stored.set(`${userId}/${itemId}`, body.text);
     },
+    storedBody: 'null',
   });
 
   return { kind, stored };

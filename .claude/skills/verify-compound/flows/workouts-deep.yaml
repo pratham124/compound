@@ -3,7 +3,8 @@ appId: com.pratham124.compound
 # Mirrors features/workouts.md step 5: a workout in progress survives force-stops, offline, and a workout finished
 # offline uploads by itself after the app is killed and reopened online. Run via scripts/run-flow.sh --deep workouts,
 # which drops the API reverse and Wi-Fi for PHASE=deep, restores them, runs PHASE=relaunch and then waits for the
-# server to hold the workout. Same emulator constraints as workouts.yaml: no hideKeyboard, 250 ms settle on the live
+# server to hold the workout. It then empties the app's database (session kept), runs PHASE=reinstall and waits for
+# the workout to come back down to the phone. Same emulator constraints as workouts.yaml: no hideKeyboard, 250 ms settle on the live
 # logger, 90 s after restarts.
 - runFlow:
     when:
@@ -145,3 +146,21 @@ appId: com.pratham124.compound
           timeout: 90000
       - runFlow: _park-tools.yaml
       - takeScreenshot: workout-deep-relaunched-online
+
+# run-flow.sh has emptied the app's database, keeping the session, as a reinstall would; the workout must come back
+# down by itself once the app opens online.
+- runFlow:
+    when:
+      true: ${PHASE == 'reinstall'}
+    commands:
+      - launchApp
+      - runFlow: _dismiss-dev-menu.yaml
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 90000
+      - runFlow: _park-tools.yaml
+      - tapOn: "Train"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 15000
+      - takeScreenshot: workout-deep-reinstalled

@@ -21,7 +21,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
 
   async function save(workout: Workout) {
     await db.runAsync(
-      'INSERT INTO workouts (id, user_id, finished_at, body) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET finished_at = excluded.finished_at, body = excluded.body WHERE workouts.user_id = excluded.user_id',
+      'INSERT INTO workouts (id, user_id, finished_at, body) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET finished_at = excluded.finished_at, body = excluded.body, from_server = 0 WHERE workouts.user_id = excluded.user_id',
       workout.id, userId, workout.finishedAt, JSON.stringify(workout),
     );
   }

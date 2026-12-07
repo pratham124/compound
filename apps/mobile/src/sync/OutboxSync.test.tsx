@@ -1,4 +1,4 @@
-import { SyncBatch, UserId } from '@compound/contracts';
+import { SyncBatch, SyncKey, UserId, type SyncPulledItem } from '@compound/contracts';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { NetworkState } from 'expo-network';
 import { Pressable, Text } from 'react-native';
@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import { AuthClientContext, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
-import { Workout } from '../workout/workout.ts';
+import { Workout, WorkoutId } from '../workout/workout.ts';
 import { AccountWorkouts, useWorkouts } from '../workout/WorkoutProvider.tsx';
 import { WorkoutStoreContext } from '../workout/WorkoutStoreContext.ts';
 import { createWorkoutStore } from '../workout/workoutStore.ts';
@@ -29,12 +29,17 @@ function clientFor(id: string, getCookie: () => Promise<string>): ShellAuthClien
   };
 }
 
-/** A server that answers every change applied, and remembers which cookie sent which items. */
+/** A server that answers every change applied, has nothing to send down, and remembers which cookie sent which items. */
 function fakeServer() {
   const sent: { cookie: string; itemIds: string[] }[] = [];
 
   const fetch: typeof globalThis.fetch = async (_input, init) => {
     const headers = new Headers(init?.headers);
+
+    if (init?.method === 'GET') {
+      return new Response(JSON.stringify({ items: [], cursor: null, more: false }));
+    }
+
     const { changes } = SyncBatch.parse(JSON.parse(z.string().parse(init?.body)));
 
     sent.push({ cookie: headers.get('cookie') ?? '', itemIds: changes.map((change) => change.itemId) });
@@ -164,7 +169,7 @@ it('the phone reporting it is connected again starts an upload; a report that it
   let attempts = 0;
 
   const fetch: typeof globalThis.fetch = async (input, init) => {
-    attempts += 1;
+    attempts += init?.method === 'POST' ? 1 : 0;
 
     if (!online) {
       throw new TypeError('Network request failed');
@@ -214,14 +219,15 @@ it("after sign-out a wake-up uploads nothing, even with the signed-out person's 
     const rendered = await render(ui(clientFor(ada, readCookie)));
 
     await waitFor(() => expect(network.listening()).toBe(1));
-    await act(async () => { await pause(50); });
+    await waitFor(() => expect(cookieReads).toBe(1));
     await rendered.rerender(ui(signedOut));
+
     await createWorkoutStore(db, ada).save(finished);
 
     await act(async () => { network.report({ isConnected: true, isInternetReachable: true }); });
     await act(async () => { await pause(50); });
 
-    expect(cookieReads).toBe(0);
+    expect(cookieReads).toBe(1);
     expect(server.sent).toEqual([]);
     expect(native.prepare('SELECT item_id FROM sync_outbox').all()).toEqual([{ item_id: finished.id }]);
   } finally {
@@ -276,5 +282,119 @@ it('a database that fails to open is reported, not swallowed, and the report nam
     expect(JSON.stringify(reported.mock.calls.map(([message]) => message))).not.toContain(ada);
   } finally {
     reported.mockRestore();
+  }
+});
+
+/** A server holding workouts other devices uploaded: it sends down those after the cursor, and records each download's cursor and cookie. */
+function serverWithHistory() {
+  const history: SyncPulledItem[] = [];
+  const downloads: { cookie: string; after: string | null; itemIds: string[] }[] = [];
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(z.string().parse(input));
+    const after = url.searchParams.get('after');
+    const from = after === null ? 0 : Number(after.split('.')[0]);
+    const items = history.slice(from);
+    const last = items.at(-1);
+
+    downloads.push({ cookie: new Headers(init?.headers).get('cookie') ?? '', after, itemIds: items.map((item) => item.itemId) });
+
+    return new Response(JSON.stringify({ items, cursor: last === undefined ? after : `${history.length}.${last.itemId}`, more: false }));
+  };
+
+  function add(n: number) {
+    history.push({
+      itemId: `01930000-0000-7000-8000-00000000010${n}`,
+      changedAt: n,
+      key: SyncKey.parse(`01930000-0000-7000-8000-00000000020${n}`),
+      body: { startedAt: 0, finishedAt: 60_000, exercises: [] },
+    });
+
+    return WorkoutId.parse(`01930000-0000-7000-8000-00000000010${n}`);
+  }
+
+  return { fetch, add, downloads };
+}
+
+it('downloads by itself when the app opens online and when the connection comes back, asking only for what changed since last time', async () => {
+  const { native, db } = await migratedDatabase();
+  const openDb = async () => db;
+  const server = serverWithHistory();
+  const network = fakeNetwork();
+  const store = createWorkoutStore(db, ada);
+  let online = true;
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    if (!online) {
+      throw new TypeError('Network request failed');
+    }
+
+    return server.fetch(input, init);
+  };
+
+  const testDevice: OutboxSyncDevice = { appVersion: '1.0.0', wakeUps: [whenConnected(network.addListener)], fetch };
+  const ui = () => <OutboxSyncDeviceContext value={testDevice}><AuthClientContext value={clientFor(ada, async () => 'ada-session')}><OutboxSync kinds={kinds} openDatabase={openDb}><Text>App</Text></OutboxSync></AuthClientContext></OutboxSyncDeviceContext>;
+
+  try {
+    const first = server.add(1);
+    const opened = await render(ui());
+
+    await waitFor(async () => expect(await store.byId(first)).not.toBeNull());
+    await opened.unmount();
+
+    const second = server.add(2);
+    const reopened = await render(ui());
+
+    await waitFor(async () => expect(await store.byId(second)).not.toBeNull());
+
+    online = false;
+    const third = server.add(3);
+
+    await act(async () => { network.report({ isConnected: true, isInternetReachable: true }); });
+    await act(async () => { await pause(50); });
+    expect(await store.byId(third)).toBeNull();
+
+    online = true;
+    await act(async () => { network.report({ isConnected: true, isInternetReachable: true }); });
+    await waitFor(async () => expect(await store.byId(third)).not.toBeNull());
+    await reopened.unmount();
+
+    expect(server.downloads).toEqual([
+      { cookie: 'ada-session', after: null, itemIds: [first] },
+      { cookie: 'ada-session', after: `1.${first}`, itemIds: [second] },
+      { cookie: 'ada-session', after: `2.${second}`, itemIds: [third] },
+    ]);
+  } finally {
+    native.close();
+  }
+});
+
+it("after an account switch on the same phone, the next person downloads only their own workouts, from their own start, into their own account", async () => {
+  const { native, db } = await migratedDatabase();
+  const openDb = async () => db;
+  const adas = serverWithHistory();
+  const graces = serverWithHistory();
+  const adaWorkout = adas.add(1);
+  const graceWorkout = graces.add(2);
+
+  // Each session's download sees only that person's workouts, as the server sends them.
+  const fetch: typeof globalThis.fetch = async (input, init) =>
+    (new Headers(init?.headers).get('cookie') === 'ada-session' ? adas : graces).fetch(input, init);
+
+  const testDevice: OutboxSyncDevice = { appVersion: '1.0.0', wakeUps: [], fetch };
+  const ui = (client: ShellAuthClient) => <OutboxSyncDeviceContext value={testDevice}><AuthClientContext value={client}><OutboxSync kinds={kinds} openDatabase={openDb}><Text>App</Text></OutboxSync></AuthClientContext></OutboxSyncDeviceContext>;
+
+  try {
+    const rendered = await render(ui(clientFor(ada, async () => 'ada-session')));
+
+    await waitFor(async () => expect(await createWorkoutStore(db, ada).byId(adaWorkout)).not.toBeNull());
+    await rendered.rerender(ui(clientFor(grace, async () => 'grace-session')));
+    await waitFor(async () => expect(await createWorkoutStore(db, grace).byId(graceWorkout)).not.toBeNull());
+    await rendered.unmount();
+
+    expect(graces.downloads.map(({ after }) => after)).toEqual([null]);
+    expect(native.prepare('SELECT id, user_id FROM workouts ORDER BY id').all()).toEqual([{ id: adaWorkout, user_id: ada }, { id: graceWorkout, user_id: grace }]);
+  } finally {
+    native.close();
   }
 });

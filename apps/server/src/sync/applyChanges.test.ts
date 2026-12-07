@@ -21,6 +21,7 @@ const failingKind = defineSyncKind({
       ? query('select pg_sleep(2)')
       : query(`do $$ begin raise exception 'failing kind' using errcode = '${body.fail}'; end $$`));
   },
+  storedBody: 'null',
 });
 
 async function startWithFailingKind(t: Parameters<typeof startIdentity>[0]) {

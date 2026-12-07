@@ -1,7 +1,7 @@
-import { SyncChange } from '@compound/contracts';
+import { SyncChange, SyncCursor } from '@compound/contracts';
 import { z } from 'zod';
 
-import { uploadChanges, type UploadRequest } from './uploadApi.ts';
+import { downloadChanges, uploadChanges, type UploadRequest } from './uploadApi.ts';
 
 const change = SyncChange.parse({ key: '01930000-0000-7000-8000-000000000001', kind: 'workout', itemId: '01930000-0000-7000-8000-000000000002', changedAt: 1, body: {} });
 
@@ -46,6 +46,27 @@ it('sends the changes with the cookie and returns the server answer per change',
 it('reports a 401 as signed out, and throws on any other failure status so the rows stay queued', async () => {
   await expect(uploadChanges(request({ fetch: async () => new Response('{}', { status: 401 }) }))).resolves.toEqual({ status: 'unauthenticated' });
   await expect(uploadChanges(request({ fetch: async () => new Response('{}', { status: 503 }) }))).rejects.toThrow('503');
+});
+
+it('asks for one kind after the stored cursor with the cookie, and returns the page, or signed out on a 401', async () => {
+  const sent: { url: string; init: RequestInit | undefined }[] = [];
+  const page = { items: [{ itemId: change.itemId, changedAt: 1, key: change.key, body: {} }], cursor: `1.${change.itemId}`, more: false };
+  const { changes: _changes, ...base } = request({});
+
+  const result = await downloadChanges({
+    ...base,
+    kind: 'workout',
+    after: SyncCursor.parse(`7.${change.itemId}`),
+    fetch: async (input, init) => {
+      sent.push({ url: z.string().parse(input), init });
+
+      return new Response(JSON.stringify(page));
+    },
+  });
+
+  expect(result).toEqual({ status: 'pulled', page });
+  expect(sent).toEqual([{ url: `http://localhost:3000/sync/changes?kind=workout&after=7.${change.itemId}`, init: expect.objectContaining({ method: 'GET', headers: { cookie: 'session=abc' } }) }]);
+  await expect(downloadChanges({ ...base, kind: 'workout', after: null, fetch: async () => new Response('{}', { status: 401 }) })).resolves.toEqual({ status: 'unauthenticated' });
 });
 
 it('refuses to send with no server address', async () => {

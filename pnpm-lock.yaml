@@ -275,6 +275,9 @@ importers:
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
+      fast-check:
+        specifier: ^4.10.3
+        version: 4.10.3
       jest:
         specifier: ^30.0.0
         version: 30.5.2(@types/node@26.6.6)(supports-color@8.1.1)

@@ -2,10 +2,16 @@
 apps/mobile/src/sync/
 apps/mobile/src/localDatabase/migrations/0003-sync-outbox.ts
 apps/mobile/src/localDatabase/migrations/0004-workout-sync.ts
+apps/mobile/src/localDatabase/migrations/0005-sync-cursors.ts
+apps/mobile/src/localDatabase/migrations/0006-workout-download.ts
+apps/mobile/src/localDatabase/migrations/0007-sync-download-state.ts
 apps/mobile/src/workout/workoutSyncKind.ts
+apps/mobile/src/workout/workoutStore.ts
 apps/server/src/sync/
+apps/server/src/identity/profileStore.ts
 apps/server/src/workouts/workoutStore.ts
 apps/server/migrations/0003_sync.sql
 apps/server/migrations/0004_workouts.sql
+apps/server/migrations/0005_sync_pull.sql
 packages/contracts/src/sync.ts
 packages/contracts/src/workouts.ts

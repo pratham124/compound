@@ -25,5 +25,5 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 - [Five-tab shell](./tab-shell.md) (`flows/tab-shell.yaml`) covers the Today, Train, Money, Trends and Chat tabs and the Settings screen.
 - [Device checks](./device-checks.md) (`flows/device-checks.yaml`) covers the dev-only screen for the local database, image cache, network state and haptics that M2's native build added.
 - [Exercise catalogue](./exercises.md) (`flows/exercises.yaml`) covers offline browsing/search from Train, instructions, cached pictures and the release-build iPhone check.
-- [Offline workout logger](./workouts.md) (`flows/workouts.yaml`) covers Train sections, account-scoped local drafts, sets, units, swipe-delete, restart recovery, workout completion and hidden chat.
+- [Offline workout logger](./workouts.md) (`flows/workouts.yaml`) covers Train sections, account-scoped local drafts, sets, units, swipe-delete, restart recovery, workout completion, hidden chat, and the workout upload and history download.
 - [Chat button and quick chat](./chat-button.md) (`flows/chat-button.yaml`) covers the draggable button and the Ask Compound sheet it opens.

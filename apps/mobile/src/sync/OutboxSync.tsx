@@ -9,9 +9,9 @@ import { useSignedInSession } from '../auth/useSignedInSession.ts';
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import type { SyncKind } from './kinds.ts';
 import { createSyncRunner, type SyncRunner, type WakeUp } from './syncRunner.ts';
-import { uploadChanges } from './uploadApi.ts';
+import { downloadChanges, uploadChanges } from './uploadApi.ts';
 
-const UPLOAD_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 type NetworkListener = (listener: (state: NetworkState) => void) => { remove: () => void };
 
@@ -68,7 +68,10 @@ type OutboxSyncProps = {
   children: ReactNode;
 };
 
-/** Uploads the signed-in person's outbox whenever the phone is online: at launch, on reconnecting, on returning to the app, and on a kick. */
+/**
+ * Uploads the signed-in person's outbox, then downloads what changed on the server since last time, whenever the phone
+ * is online: at launch, on reconnecting, on returning to the app, and on a kick.
+ */
 export function OutboxSync({ kinds, openDatabase, children }: OutboxSyncProps) {
   const authClient = useAuthClient();
   const { appVersion, wakeUps, fetch } = useContext(OutboxSyncDeviceContext);
@@ -90,6 +93,20 @@ export function OutboxSync({ kinds, openDatabase, children }: OutboxSyncProps) {
 
     async function start(signedIn: string) {
       const id = UserId.parse(signedIn);
+
+      async function connection(signal: AbortSignal) {
+        const cookie = await authClient.getCookie();
+
+        // The cookie is whoever is signed in now; using it after an account switch would upload these rows under the
+        // new person, or download the new person's items into this person's rows.
+        if (signedInAs.current !== id) {
+          throw new Error('The account changed during the request');
+        }
+
+        return { baseUrl: process.env.EXPO_PUBLIC_API_URL, cookie, fetch, timeoutMs: REQUEST_TIMEOUT_MS, signal };
+      }
+
+
       const db = await openDatabase();
 
       if (!live) {
@@ -102,23 +119,15 @@ export function OutboxSync({ kinds, openDatabase, children }: OutboxSyncProps) {
         kinds,
         appVersion,
         wakeUps,
-        upload: async (changes, signal) => {
-          const cookie = await authClient.getCookie();
-
-          // The cookie is whoever is signed in now; uploading under it after an account switch would file these rows under the new person.
-          if (signedInAs.current !== id) {
-            throw new Error('The account changed during the upload');
-          }
-
-          return uploadChanges({ baseUrl: process.env.EXPO_PUBLIC_API_URL, cookie, fetch, timeoutMs: UPLOAD_TIMEOUT_MS, changes, signal });
-        },
+        upload: async (changes, signal) => uploadChanges({ ...(await connection(signal)), changes }),
+        pull: async ({ kind, after }, signal) => downloadChanges({ ...(await connection(signal)), kind, after }),
       });
       runner.current = started;
       started.kick();
     }
 
     void start(userId).catch((error) => {
-      console.error('Outbox sync could not start, so nothing uploads until the account changes or the app restarts', error);
+      console.error('Outbox sync could not start, so nothing uploads or downloads until the account changes or the app restarts', error);
     });
 
     return () => {

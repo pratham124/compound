@@ -52,3 +52,24 @@ export type SyncOutcome = z.infer<typeof SyncOutcome>;
 export const SyncBatchResults = z.object({ results: z.array(SyncOutcome) });
 
 export type SyncBatchResults = z.infer<typeof SyncBatchResults>;
+
+export const SYNC_PULL_PAGE_MAX = 50;
+
+/** Where a phone's download of one kind has got to. Only the server reads it; the phone stores it and sends it back. */
+export const SyncCursor = z.string().regex(/^\d{1,15}\.[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/).brand<'SyncCursor'>();
+
+export type SyncCursor = z.infer<typeof SyncCursor>;
+
+export const SyncPullQuery = z.object({ kind: z.string().min(1).max(40), after: SyncCursor.optional() });
+
+export type SyncPullQuery = z.infer<typeof SyncPullQuery>;
+
+/** An item as the server stores it now, with the change that won it, so the phone can compare that change with its own. */
+export const SyncPulledItem = z.object({ itemId: UuidV7, changedAt: z.number().int(), key: SyncKey, body: z.unknown() });
+
+export type SyncPulledItem = z.infer<typeof SyncPulledItem>;
+
+/** `cursor` is null only when nothing of the kind has ever been stored for the person and no `after` was sent. */
+export const SyncPullPage = z.object({ items: z.array(SyncPulledItem).max(SYNC_PULL_PAGE_MAX), cursor: SyncCursor.nullable(), more: z.boolean() });
+
+export type SyncPullPage = z.infer<typeof SyncPullPage>;

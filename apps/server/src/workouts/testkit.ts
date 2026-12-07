@@ -1,4 +1,4 @@
-import { Exercise, SYNC_KIND_WORKOUT, UserId, type WorkoutBody } from '@compound/contracts';
+import { Exercise, SYNC_KIND_WORKOUT, SyncPullPage, UserId, type WorkoutBody } from '@compound/contracts';
 
 import { uuidv7 } from '../identity/uuidv7.ts';
 import { cookieHeader, signInByEmail, type startIdentity } from '../identity/testkit.ts';
@@ -32,4 +32,28 @@ export function workoutChange(itemId: string, body: WorkoutBody, changedAt = bod
 
 export function upload(identity: Identity, headers: { cookie: string }, changes: Change[]) {
   return identity.client.inject({ method: 'POST', url: '/sync/changes', headers, payload: { changes } });
+}
+
+export function pull(identity: Identity, headers: { cookie?: string }, query: { kind: string; after?: string }) {
+  return identity.client.inject({ method: 'GET', url: '/sync/changes', headers, query });
+}
+
+/** Every page of one kind from `after` on, as a fresh install would download them. */
+export async function pullAll(identity: Identity, headers: { cookie: string }, { kind, after }: { kind: string; after?: string | undefined }) {
+  const items: SyncPullPage['items'] = [];
+  let cursor = after;
+  let pages = 0;
+
+  for (;;) {
+    const response = await pull(identity, headers, cursor === undefined ? { kind } : { kind, after: cursor });
+    const page = SyncPullPage.parse(response.json());
+
+    items.push(...page.items);
+    pages += 1;
+    cursor = page.cursor ?? undefined;
+
+    if (!page.more) {
+      return { items, cursor, pages };
+    }
+  }
 }
