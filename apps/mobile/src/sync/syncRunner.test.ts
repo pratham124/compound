@@ -1,4 +1,4 @@
-import { MAX_EXERCISES_PER_WORKOUT, SYNC_BATCH_MAX_BYTES, UserId, type SyncChange } from '@compound/contracts';
+import { MAX_EXERCISES_PER_WORKOUT, SYNC_BATCH_MAX_BYTES, SyncCursor, UserId, type SyncChange } from '@compound/contracts';
 
 import { migrateLocalDatabase, type LocalDatabase } from '../localDatabase/migrations.ts';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
@@ -7,7 +7,7 @@ import { createWorkoutStore } from '../workout/workoutStore.ts';
 import { workoutSyncKind } from '../workout/workoutSyncKind.ts';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
 import type { SyncKind } from './kinds.ts';
-import { createSyncRunner, type Upload } from './syncRunner.ts';
+import { createSyncRunner, type Pull, type Upload } from './syncRunner.ts';
 
 const person = UserId.parse('01930000-0000-7000-8000-00000000000a');
 
@@ -49,6 +49,8 @@ function acceptingServer() {
   return { received, upload };
 }
 
+const nothingToDownload: Pull = async () => ({ status: 'pulled', page: { items: [], cursor: null, more: false } });
+
 /** Queues a row the way the workout triggers do, for kinds that exist only in this test. */
 async function queueRow(db: LocalDatabase, row: { userId: UserId; kind: string; itemId: string; changedAt: number }) {
   await db.runAsync('INSERT INTO sync_outbox (key, user_id, kind, item_id, changed_at) VALUES (?, ?, ?, ?, ?)', uuidv7(row.changedAt), row.userId, row.kind, row.itemId, row.changedAt);
@@ -80,7 +82,7 @@ it('a workout finished offline uploads by itself when the phone comes back onlin
     return server.upload(changes, signal);
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, appVersion: '1.0.0', wakeUps: [network.wakeUp] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [network.wakeUp] });
 
   try {
     await createWorkoutStore(db, person).save(finished);
@@ -132,7 +134,7 @@ function deferred() {
 it("sends only the signed-in person's queued changes", async () => {
   const { native, db } = await migratedDatabase();
   const server = acceptingServer();
-  const runner = createSyncRunner({ db, userId: otherPerson, kinds: [workoutSyncKind], upload: server.upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db, userId: otherPerson, kinds: [workoutSyncKind], upload: server.upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   try {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -169,7 +171,7 @@ it('a kick that arrives while the outbox is being read runs another pass, so the
     },
   };
 
-  const runner = createSyncRunner({ db: racingDb, userId: person, kinds: [workoutSyncKind], upload: server.upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db: racingDb, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   duringFirstRead = async () => {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -201,7 +203,7 @@ it('stopping during an upload, as signing out does, keeps its changes queued eve
     return { status: 'uploaded', outcomes: changes.map(({ key }) => ({ key, outcome: 'applied' as const })) };
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   try {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -212,6 +214,38 @@ it('stopping during an upload, as signing out does, keeps its changes queued eve
     await runner.settled();
 
     expect(aborted).toBe(true);
+    expect(native.prepare('SELECT item_id FROM sync_outbox').all()).toEqual([{ item_id: finishedWorkout(1).id }]);
+  } finally {
+    native.close();
+  }
+});
+
+it('stopping during an upload whose request aborts never starts a download', async () => {
+  const { native, db } = await migratedDatabase();
+  const uploadStarted = deferred();
+  let pulled = 0;
+
+  const upload: Upload = (_changes, signal) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => { reject(new Error('Aborted')); });
+    uploadStarted.resolve();
+  });
+
+  const pull: Pull = async () => {
+    pulled += 1;
+
+    return { status: 'pulled', page: { items: [], cursor: null, more: false } };
+  };
+
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull, appVersion: '1.0.0', wakeUps: [] });
+
+  try {
+    await createWorkoutStore(db, person).save(finishedWorkout(1));
+    runner.kick();
+    await uploadStarted.promise;
+    runner.stop();
+    await runner.settled();
+
+    expect(pulled).toBe(0);
     expect(native.prepare('SELECT item_id FROM sync_outbox').all()).toEqual([{ item_id: finishedWorkout(1).id }]);
   } finally {
     native.close();
@@ -238,7 +272,7 @@ it('a failed upload is tried again by itself after a delay', async () => {
     return result;
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [10] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [10] });
 
   try {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -264,7 +298,7 @@ it('a rejected change stays on the phone with its reason, and is tried once more
   };
 
   async function syncOnce(appVersion: string) {
-    const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: rejectingUpload, appVersion, wakeUps: [] });
+    const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: rejectingUpload, pull: nothingToDownload, appVersion, wakeUps: [] });
 
     runner.kick();
     await runner.settled();
@@ -307,7 +341,7 @@ it('coming back online while a failing upload is still in flight uploads straigh
     return server.upload(changes, signal);
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, appVersion: '1.0.0', wakeUps: [network.wakeUp], retryDelaysMs: [60_000] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [network.wakeUp], retryDelaysMs: [60_000] });
 
   try {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -329,7 +363,7 @@ it('queued changes too big for one upload go up in several, each under the byte 
   const batches: SyncChange[][] = [];
   const bigText = 'x'.repeat(200 * 1024);
 
-  const bigKind: SyncKind = { kind: 'big', load: async () => ({ status: 'ready', body: { text: bigText } }) };
+  const bigKind: SyncKind = { kind: 'big', load: async () => ({ status: 'ready', body: { text: bigText } }), receive: async () => 'skipped' };
 
   const upload: Upload = async (changes) => {
     batches.push(changes);
@@ -337,7 +371,7 @@ it('queued changes too big for one upload go up in several, each under the byte 
     return { status: 'uploaded', outcomes: changes.map(({ key }) => ({ key, outcome: 'applied' as const })) };
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [bigKind], upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [bigKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   try {
     for (let n = 1; n <= 4; n += 1) {
@@ -368,7 +402,7 @@ it('a server answer that settles none of the batch fails the pass and waits for 
       : { status: 'uploaded', outcomes: changes.map(({ key }) => ({ key, outcome: 'applied' as const })) };
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [60_000] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [60_000] });
 
   try {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -391,9 +425,10 @@ it('an item its kind reads as invalid stays queued as rejected and is never sent
   const checked: SyncKind = {
     kind: 'checked',
     load: async (_db, { itemId }) => (itemId === invalidId ? { status: 'invalid', reason: 'invalid-body' } : { status: 'gone' }),
+    receive: async () => 'skipped',
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [checked], upload: server.upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [checked], upload: server.upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   try {
     await queueRow(db, { userId: person, kind: 'checked', itemId: invalidId, changedAt: 1 });
@@ -418,7 +453,7 @@ it('a workout with more exercises than the server takes stays queued as rejected
     exercises: Array.from({ length: MAX_EXERCISES_PER_WORKOUT + 1 }, (_, n) => ({ id: `01930000-0001-7000-8000-${n.toString(16).padStart(12, '0')}`, exerciseId: 'Pushups', sets: [] })),
   });
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   try {
     await createWorkoutStore(db, person).save(tooMany);
@@ -444,7 +479,7 @@ it('a 401 keeps the rows queued and schedules no retry while signed out', async 
     return { status: 'unauthenticated' };
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [10] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [10] });
 
   try {
     await createWorkoutStore(db, person).save(finishedWorkout(1));
@@ -464,7 +499,7 @@ it('a 401 keeps the rows queued and schedules no retry while signed out', async 
 it('a queued row of a kind this build does not know is kept rejected unknown-kind without being sent, and the rest still upload', async () => {
   const { native, db } = await migratedDatabase();
   const server = acceptingServer();
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
 
   try {
     await queueRow(db, { userId: person, kind: 'routine', itemId: finishedWorkout(1).id, changedAt: 1 });
@@ -474,6 +509,79 @@ it('a queued row of a kind this build does not know is kept rejected unknown-kin
 
     expect(server.received.map(({ itemId }) => itemId)).toEqual([finishedWorkout(2).id]);
     expect(native.prepare('SELECT kind, rejected_reason FROM sync_outbox').all()).toEqual([{ kind: 'routine', rejected_reason: 'unknown-kind' }]);
+  } finally {
+    runner.stop();
+    native.close();
+  }
+});
+
+it('a download page with more true and a non-advancing cursor fails the pass without saving a bad cursor and retries after a delay', async () => {
+  const { native, db } = await migratedDatabase();
+  const firstCursor = SyncCursor.parse('1.01930000-0000-7000-8000-000000000001');
+  const retried = deferred();
+  const seenAfter: (SyncCursor | null)[] = [];
+
+  const pull: Pull = async ({ after }) => {
+    seenAfter.push(after);
+
+    if (seenAfter.length === 1) {
+      return { status: 'pulled', page: { items: [], cursor: null, more: true } };
+    }
+
+    if (seenAfter.length === 2) {
+      retried.resolve();
+
+      return { status: 'pulled', page: { items: [], cursor: firstCursor, more: true } };
+    }
+
+    if (seenAfter.length === 3) {
+      return { status: 'pulled', page: { items: [], cursor: firstCursor, more: true } };
+    }
+
+    return { status: 'pulled', page: { items: [], cursor: firstCursor, more: false } };
+  };
+
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: acceptingServer().upload, pull, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [10] });
+
+  try {
+    runner.kick();
+    await runner.settled();
+
+    expect(seenAfter).toEqual([null]);
+    expect(native.prepare('SELECT kind, cursor FROM sync_cursors').all()).toEqual([]);
+
+    await retried.promise;
+    await runner.settled();
+
+    expect(seenAfter).toEqual([null, null, firstCursor]);
+    expect(native.prepare('SELECT kind, cursor FROM sync_cursors').all()).toEqual([{ kind: 'workout', cursor: firstCursor }]);
+  } finally {
+    runner.stop();
+    native.close();
+  }
+});
+
+it('a 401 during download stops the pass without pulling later kinds, saves no cursor, and schedules no retry while signed out', async () => {
+  const { native, db } = await migratedDatabase();
+  const secondKind: SyncKind = { kind: 'other', load: async () => ({ status: 'gone' }), receive: async () => 'skipped' };
+  const askedKinds: string[] = [];
+
+  const pull: Pull = async ({ kind }) => {
+    askedKinds.push(kind);
+
+    return { status: 'unauthenticated' };
+  };
+
+  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind, secondKind], upload: acceptingServer().upload, pull, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [10] });
+
+  try {
+    runner.kick();
+    await runner.settled();
+    await pause(100);
+    await runner.settled();
+
+    expect(askedKinds).toEqual(['workout']);
+    expect(native.prepare('SELECT kind, cursor FROM sync_cursors').all()).toEqual([]);
   } finally {
     runner.stop();
     native.close();

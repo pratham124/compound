@@ -1,6 +1,7 @@
 // Runs the offline-replay check from the repo root: TLC on the model as the code is (must pass), TLC on each broken
 // variant (each must fail on the invariant its cfg names, so the model can still fail), then the property test that
-// replays generated uploads against the real server and Postgres. Needs Java 11+ and, for the last step, the local stack.
+// replays generated uploads against the real server and Postgres (needs the local stack; --model-only skips it), and the
+// phone's download property test against a real SQLite database. Needs Java 11+.
 // Usage: node .claude/skills/verify-offline-replay/run.mjs [--model-only]
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -91,6 +92,16 @@ if (!process.argv.includes('--model-only')) {
     failures.push('real code');
     console.log(`FAIL real code: apps/server/src/workouts/lastWriteWins.test.ts\n${`${test.stdout}${test.stderr}`.split('\n').slice(-40).join('\n')}`);
   }
+}
+
+// Through pnpm, so jest resolves the app's own babel-jest; a shell, because pnpm is a .cmd on Windows.
+const download = spawnSync('pnpm exec jest src/sync/download.test.ts', { cwd: join(repo, 'apps', 'mobile'), encoding: 'utf8', shell: true });
+
+if (download.status === 0) {
+  console.log('PASS real code: apps/mobile/src/sync/download.test.ts (generated downloads into the phone database)');
+} else {
+  failures.push('real code: download');
+  console.log(`FAIL real code: apps/mobile/src/sync/download.test.ts\n${`${download.stdout}${download.stderr}`.split('\n').slice(-40).join('\n')}`);
 }
 
 process.exit(failures.length === 0 ? 0 : 1);

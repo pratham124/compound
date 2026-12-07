@@ -1,10 +1,12 @@
 # Sync
 
-The phone's uploads, for every kind of item. `POST /sync/changes` (`routes.ts`) takes a batch of changes, each `{ key, kind, itemId, changedAt, body }`, and answers each one `applied`, `stale` or `rejected` with a reason.
+The phone's uploads and downloads, for every kind of item. `POST /sync/changes` (`routes.ts`) takes a batch of changes, each `{ key, kind, itemId, changedAt, body }`, and answers each one `applied`, `stale` or `rejected` with a reason.
 
 The module owns `sync_versions` (`migrations/0003_sync.sql`): per person and item, the change that last won, compared by `(changedAt, key)`. `applyChanges.ts` claims an item with one conditional upsert of that row before the kind writes anything, so a replay or an older edit writes nothing, and a concurrent upload for the same item waits on the row lock and then loses to the committed winner.
 
-A kind (`kinds.ts`) is a name, a body schema and a write, given to the plugin as an option (`SYNC_KINDS` in `../app.ts`). Adding custom exercises or routines means describing a kind in its own module, not changing this one.
+`GET /sync/changes?kind=<kind>&after=<cursor>` (`pullChanges.ts`) is the download: one page of the person's items of that kind whose winning change came after the cursor, each with that change's `changedAt` and `key` and the item as stored now, plus the cursor to send next time and whether more pages follow. A fresh install sends no cursor and gets everything. Each win takes the next number in the person's order for its kind (`seq`, `migrations/0005_sync_pull.sql`), and the page is ordered by `(seq, item_id)`; wins from before that migration keep 0. An upload takes a per-person advisory lock before its first claim and holds it to commit, so numbers are taken in commit order and a download that has seen number n never later finds a committed change below n. A kind the server doesn't know yet downloads as an empty page. A stored body that the kind's schema now refuses (valid when stored, then the schema tightened) is sent as stored and logged as `sync_pull_unreadable` with only its kind. Failing the page would stop every later item of that kind for the person. The phone decides whether it can read it.
+
+A kind (`kinds.ts`) is a name, a body schema, a write and `storedBody`, the SQL that reads the stored item back as its body inside the download's one statement, given to the plugin as an option (`SYNC_KINDS` in `../app.ts`). Adding custom exercises or routines means describing a kind in its own module, not changing this one.
 
 Only errors caused by the change's own data reject a change on its own: SQLSTATE class 23 as `conflict`, and class 22 (data exceptions such as a NUL byte or a number out of range) as `invalid-body`. Anything else, such as a timeout, a deadlock or a lost connection, fails the whole upload, so the phone keeps the changes and retries.
 

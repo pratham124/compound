@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { SYNC_KIND_WORKOUT } from '@compound/contracts';
+
 import { withUser } from '../identity/profileStore.ts';
 import { startIdentity } from '../identity/testkit.ts';
 import { uuidv7 } from '../identity/uuidv7.ts';
-import { finishedWorkout, signedInPerson, upload, workoutChange } from './testkit.ts';
+import { finishedWorkout, pullAll, signedInPerson, upload, workoutChange } from './testkit.ts';
 
 const TABLES = ['workouts', 'workout_exercises', 'workout_sets', 'sync_versions'];
 
@@ -31,6 +33,20 @@ test("one person can't read another's workout through the app, or overwrite it b
   assert.equal(read.statusCode, 404);
   assert.equal(overwrite.statusCode, 200);
   assert.deepEqual(after.json(), before.json());
+});
+
+test("a download sends only the signed-in person's own workouts, whatever cursor they send", async (t) => {
+  const { identity, ada, grace, adaWorkout } = await twoPeopleWithWorkouts(t);
+  const graceWorkout = (await pullAll(identity, grace.headers, { kind: SYNC_KIND_WORKOUT })).items.map((item) => item.itemId);
+
+  const adaDownload = await pullAll(identity, ada.headers, { kind: SYNC_KIND_WORKOUT });
+  const graceFromStart = await pullAll(identity, grace.headers, { kind: SYNC_KIND_WORKOUT, after: `0.${'0'.repeat(8)}-0000-7000-8000-${'0'.repeat(12)}` });
+  const graceAfterAdasCursor = await pullAll(identity, grace.headers, { kind: SYNC_KIND_WORKOUT, after: `0.${adaWorkout}` });
+
+  assert.deepEqual(adaDownload.items.map((item) => item.itemId), [adaWorkout]);
+  assert.equal(graceWorkout.length, 1);
+  assert.deepEqual(graceFromStart.items.map((item) => item.itemId), graceWorkout);
+  assert.ok(graceAfterAdasCursor.items.every((item) => item.itemId !== adaWorkout));
 });
 
 test("with the app's own user filter removed, row-level security still shows, changes and accepts only the person's own workout rows", async (t) => {

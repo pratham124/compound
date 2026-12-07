@@ -478,6 +478,42 @@ describe('run-flow.sh', () => {
     assert.ok(calls.some((line) => line.startsWith('docker compose exec') && line.includes(`w.id = '${PHONE_WORKOUT_ID}'`)), 'the server is asked for that workout by id');
   });
 
+  test('workouts-deep empties the phone database only after the server holds the workout, then reopens the app and finds the workout downloaded', () => {
+    const machine = makeMachine();
+
+    machine.startRun({});
+
+    const result = machine.run('run-flow.sh', 'workouts-deep');
+
+    assert.equal(result.status, 0, result.stderr);
+    const calls = machine.calls();
+    const serverIdx = calls.findIndex((line) => line.startsWith('docker compose exec') && line.includes(`w.id = '${PHONE_WORKOUT_ID}'`));
+    const clearIdx = calls.findIndex((line) => line.endsWith('rm -rf files/SQLite'));
+    const reinstallIdx = calls.findIndex((line) => line.includes('PHASE=reinstall'));
+    const readIdx = calls.findLastIndex((line) => line.endsWith('cat files/SQLite/compound.db'));
+    assert.ok(serverIdx >= 0 && clearIdx > serverIdx && reinstallIdx > clearIdx && readIdx > reinstallIdx, 'upload proven, then emptied, then reopened, then read');
+    assert.match(result.stdout, new RegExp(`The phone downloaded workout ${PHONE_WORKOUT_ID}`));
+  });
+
+  test('workouts-deep fails when the workout never comes back down to the emptied phone database', () => {
+    const empty = join(mkdtempSync(join(tmpdir(), 'verify-compound-empty-')), 'compound.db');
+    const db = new DatabaseSync(empty);
+
+    dirs.push(dirname(empty));
+    db.exec('CREATE TABLE workouts (id TEXT PRIMARY KEY, user_id TEXT, finished_at INTEGER, body TEXT)');
+    db.close();
+
+    const machine = makeMachine({ adbExtra: `case "$*" in *"rm -rf files/SQLite"*) cp "${slashed(empty)}" "$FAKE_PHONE_DB" ;; esac` });
+
+    machine.env.SYNC_WAIT = '1';
+    machine.startRun({});
+
+    const result = machine.run('run-flow.sh', 'workouts-deep');
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /did not come back down/);
+  });
+
   test('rejects an unknown option before touching the emulator', () => {
     const machine = makeMachine();
 

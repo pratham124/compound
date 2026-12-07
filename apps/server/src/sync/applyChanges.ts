@@ -30,13 +30,19 @@ export type SyncLogger = { warn: (fields: SyncRejectionLog, message: string) => 
 
 // Claims the item for this change only if it is newer than the stored winner, by (changedAt, key). The row lock it
 // takes holds a concurrent change for the same item until this transaction ends, which then compares against the
-// committed winner, so an older change can't overwrite a newer one even when both arrive at once.
-const CLAIM = `insert into sync_versions (user_id, kind, item_id, changed_at, change_key)
-  values ($1, $2, $3, $4, $5)
+// committed winner, so an older change can't overwrite a newer one even when both arrive at once. A win takes the next
+// number in the person's order for the kind, which downloads page by (see pullChanges.ts).
+const CLAIM = `insert into sync_versions (user_id, kind, item_id, changed_at, change_key, seq)
+  values ($1, $2, $3, $4, $5, (select coalesce(max(seq), 0) + 1 from sync_versions where user_id = $1 and kind = $2))
   on conflict (user_id, kind, item_id) do update
-    set changed_at = excluded.changed_at, change_key = excluded.change_key
+    set changed_at = excluded.changed_at, change_key = excluded.change_key, seq = excluded.seq
     where (sync_versions.changed_at, sync_versions.change_key) < (excluded.changed_at, excluded.change_key)
   returning 1`;
+
+// One upload at a time per person, held to commit, so their numbers are taken in commit order: a download that has seen
+// number n can never later find a committed change numbered below n. Two 32-bit keys, a key space apart from the
+// migration lock's single 64-bit key.
+const ONE_UPLOAD_PER_PERSON = 'select pg_advisory_xact_lock(4190002, hashtext($1))';
 
 type ApplyOne = { query: UserQuery; userId: UserId; kinds: ReadonlyMap<string, RegisteredKind>; log: SyncLogger; change: SyncChange };
 
@@ -113,6 +119,8 @@ function byItem(a: SyncChange, b: SyncChange) {
 export function applyChanges({ pool, userId, kinds, log, changes }: { pool: pg.Pool; userId: UserId; kinds: ReadonlyMap<string, RegisteredKind>; log: SyncLogger; changes: readonly SyncChange[] }) {
   return withUser(pool, userId, async (query) => {
     const outcomes: SyncOutcome[] = [];
+
+    await query(ONE_UPLOAD_PER_PERSON, [userId]);
 
     for (const change of [...changes].sort(byItem)) {
       outcomes.push(await applyOne({ query, userId, kinds, log, change }));

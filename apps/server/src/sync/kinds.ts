@@ -16,15 +16,22 @@ export type SyncKind<Body> = {
   kind: string;
   body: z.ZodType<Body>;
   write: (query: UserQuery, item: SyncTarget & { body: Body }) => Promise<void>;
+  /**
+   * A SQL expression giving the stored item as one json value shaped like `body`, for the `sync_versions` row `v`
+   * (`v.user_id`, `v.item_id`). It runs inside the download's single statement, so the item and the change that won it
+   * come from one snapshot.
+   */
+  storedBody: string;
 };
 
 /** A kind as the sync module sees it: parsing a change's body gives the write that stores it. */
-export type RegisteredKind = { kind: string; change: z.ZodType<SyncWrite> };
+export type RegisteredKind = { kind: string; change: z.ZodType<SyncWrite>; storedBody: string; stored: z.ZodType<unknown> };
 
 export function defineSyncKind<Body>({
   kind,
   body,
   write,
+  storedBody,
 }: SyncKind<Body>): RegisteredKind {
   return {
     kind,
@@ -33,5 +40,7 @@ export function defineSyncKind<Body>({
         (query, target) =>
           write(query, { ...target, body: parsed }),
     ),
+    storedBody,
+    stored: body,
   };
 }

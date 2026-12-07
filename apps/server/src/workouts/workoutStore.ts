@@ -53,6 +53,24 @@ export const workoutKind = defineSyncKind({
       await send(query, queries.insertInto('workout_sets').values(sets).compile());
     }
   },
+  storedBody: `(select json_build_object(
+      'startedAt', (extract(epoch from w.started_at) * 1000)::bigint,
+      'finishedAt', (extract(epoch from w.finished_at) * 1000)::bigint,
+      'exercises', coalesce((
+        select json_agg(json_build_object(
+          'id', e.id,
+          'exerciseId', e.exercise_id,
+          'sets', coalesce((
+            select json_agg(json_build_object('id', s.id, 'reps', s.reps, 'weight', s.weight, 'unit', s.unit) order by s.position)
+              from workout_sets s
+             where s.user_id = e.user_id and s.workout_exercise_id = e.id
+          ), '[]'::json)
+        ) order by e.position)
+          from workout_exercises e
+         where e.user_id = w.user_id and e.workout_id = w.id
+      ), '[]'::json))
+    from workouts w
+   where w.user_id = v.user_id and w.id = v.item_id)`,
 });
 
 const StoredWorkout = z.object({

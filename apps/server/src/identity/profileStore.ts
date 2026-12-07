@@ -42,7 +42,9 @@ export async function withUser<T>(pool: pg.Pool, userId: UserId, run: (query: Us
 
   try {
     const [begin, config, outcome] = await Promise.allSettled([
-      client.query('begin; set local role compound_api'),
+      // Pinned rather than left to default_transaction_isolation: the sync upload numbers its changes in commit order
+      // only if each statement sees what committed before it (applyChanges.ts).
+      client.query('begin isolation level read committed; set local role compound_api'),
       client.query("select set_config('app.user_id', $1, true)", [userId]),
       (async () => run(query))(),
     ]);

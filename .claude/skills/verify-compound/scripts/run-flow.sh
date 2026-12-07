@@ -161,8 +161,8 @@ server_psql() { # sql; as the owner, which (a superuser locally) sees every pers
 }
 
 # The newest finished workout in the phone's own database, read from a copy taken with run-as.
-phone_latest_workout() {
-  local copy="$RUN_DIR/$FEATURE$SUFFIX-phone-db" file
+phone_latest_workout() { # optional name for the copy's folder (default phone-db)
+  local copy="$RUN_DIR/$FEATURE$SUFFIX-${1:-phone-db}" file
   rm -rf "$copy"
   mkdir -p "$copy"
   for file in compound.db compound.db-wal compound.db-shm; do
@@ -191,6 +191,26 @@ wait_for_uploaded_workout() { # the phone's workout id
       return 0
     fi
     [ "$SECONDS" -ge "$deadline" ] && { echo "The server does not hold workout $id for $EMAIL after ${SYNC_WAIT:-45}s: the outbox did not upload by itself" >&2; return 1; }
+    sleep 1
+  done
+}
+
+# What a reinstall leaves: no local database, but the session kept, so the app opens signed in and anything in its
+# database afterwards came down from the server.
+clear_phone_database() {
+  "$ADB" -s "$SERIAL" shell am force-stop "$APP_ID" >/dev/null
+  "$ADB" -s "$SERIAL" shell run-as "$APP_ID" rm -rf files/SQLite >/dev/null
+}
+
+# Waits, with no app action, for the emptied phone database to hold the workout again.
+wait_for_downloaded_workout() { # the workout id
+  local id="$1" deadline=$((SECONDS + ${SYNC_WAIT:-45}))
+  while :; do
+    if [ "$(phone_latest_workout phone-db-downloaded)" = "$id" ]; then
+      echo "The phone downloaded workout $id from $FEATURE; its database copy is in $RUN_DIR/$FEATURE$SUFFIX-phone-db-downloaded"
+      return 0
+    fi
+    [ "$SECONDS" -ge "$deadline" ] && { echo "Workout $id did not come back down to the emptied phone database after ${SYNC_WAIT:-45}s" >&2; return 1; }
     sleep 1
   done
 }
@@ -245,6 +265,9 @@ case "$FEATURE" in
     enable_network
     run_phase relaunch
     wait_for_uploaded_workout "$WORKOUT_ID"
+    clear_phone_database
+    run_phase reinstall
+    wait_for_downloaded_workout "$WORKOUT_ID"
     ;;
   exercises-deep)
     run_phase prime
