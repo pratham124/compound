@@ -229,9 +229,12 @@ case "$FEATURE" in
     run_phase online
     disable_network 1
     run_phase offline -e "TODAY_DATE=$TODAY_DATE"
+    # Leaves a workout in progress, so the newest finished workout is still the one the offline phase finished.
+    run_phase last-time
     WORKOUT_ID="$(phone_latest_workout)"
     enable_network
     wait_for_uploaded_workout "$WORKOUT_ID"
+    run_phase last-time-finish
     ;;
   workouts-fixtures)
     run_phase fixtures
