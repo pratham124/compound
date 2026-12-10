@@ -232,6 +232,10 @@ appId: com.pratham124.compound
           visible: "2 of 2 sets done"
           timeout: 10000
       - takeScreenshot: workout-offline-sets
+      # Every set is done: the protein bar's wrapper slides off and Finish turns solid. Neither shows in the accessibility tree.
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: workout-all-done
 
       - tapOn:
           text: "Add set to Incline Dumbbell Press"
