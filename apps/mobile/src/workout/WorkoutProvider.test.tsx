@@ -1,4 +1,4 @@
-import { UserId } from '@compound/contracts';
+import { Exercise, UserId } from '@compound/contracts';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Pressable, Text, View } from 'react-native';
 
@@ -249,5 +249,117 @@ it('does not read the next account cookie after an old preference refresh was wa
     native.close();
     network.mockRestore();
     process.env.EXPO_PUBLIC_API_URL = previousUrl;
+  }
+});
+
+function LastTimeDriver() {
+  const { lastTimes, reload, finish } = useWorkouts();
+  const pushups = lastTimes.get(Exercise.shape.id.parse('Pushups'));
+
+  return (
+    <View>
+      <Text>{pushups === undefined ? 'Nothing from last time' : pushups.sets.map((set) => `${set.weight} × ${set.reps}`).join(', ')}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={reload}><Text>Reload</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Finish" onPress={() => void finish()}><Text>Finish</Text></Pressable>
+    </View>
+  );
+}
+
+function finishedPushups({ id, weight }: { id: string; weight: string }) {
+  return Workout.parse({
+    id: `00000000-0000-4000-8000-0000000000${id}`, startedAt: 1000, finishedAt: 2000 + Number(id),
+    exercises: [{ id: `00000000-0000-4000-8000-0000000001${id}`, exerciseId: 'Pushups', sets: [
+      { id: `00000000-0000-4000-8000-0000000002${id}`, reps: '6', weight, unit: 'kg', done: true },
+    ] }],
+  });
+}
+
+it('shows last time with no connection, from a finished workout that is still waiting to upload', async () => {
+  const { db, native } = openTestDatabase();
+  const network = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Network request failed'));
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    await store.save(finishedPushups({ id: '30', weight: '20' }));
+    await store.save(populatedWorkout);
+    expect(native.prepare("SELECT item_id FROM sync_outbox WHERE item_id = '00000000-0000-4000-8000-000000000030'").all()).toHaveLength(1);
+
+    const offline = async () => { throw new TypeError('Network request failed'); };
+
+    await render(<WorkoutStoreContext value={async () => store}><AccountWorkouts userId={person} refreshUnits={offline}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    expect(await screen.findByText('20 × 6')).toBeOnTheScreen();
+  } finally {
+    native.close();
+    network.mockRestore();
+  }
+});
+
+it('reads last time again on reload, so a workout stored since (such as one downloaded) shows', async () => {
+  const { db, native } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    await store.save(populatedWorkout);
+    await render(<WorkoutStoreContext value={async () => store}><AccountWorkouts userId={person}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    expect(await screen.findByText('Nothing from last time')).toBeOnTheScreen();
+
+    await store.save(finishedPushups({ id: '40', weight: '25' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('25 × 6')).toBeOnTheScreen();
+  } finally {
+    native.close();
+  }
+});
+
+it('drops last time when the workout finishes, so the next workout never shows the previous one\'s numbers', async () => {
+  const { db, native } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    await store.save(finishedPushups({ id: '50', weight: '20' }));
+    await store.save(populatedWorkout);
+    await render(<WorkoutStoreContext value={async () => store}><AccountWorkouts userId={person}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    expect(await screen.findByText('20 × 6')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
+    expect(await screen.findByText('Nothing from last time')).toBeOnTheScreen();
+  } finally {
+    native.close();
+  }
+});
+
+it('shows nothing from last time, not older numbers, when reading it again fails', async () => {
+  const { db, native } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+    let unreadable = false;
+
+    await store.save(finishedPushups({ id: '60', weight: '20' }));
+    await store.save(populatedWorkout);
+
+    const open = async () => ({ ...store, lastTimes: async (ids: Parameters<typeof store.lastTimes>[0]) => {
+      if (unreadable) {
+        throw new Error('database is locked');
+      }
+
+      return store.lastTimes(ids);
+    } });
+
+    await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    expect(await screen.findByText('20 × 6')).toBeOnTheScreen();
+
+    unreadable = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('Nothing from last time')).toBeOnTheScreen();
+  } finally {
+    native.close();
   }
 });

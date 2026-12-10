@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
+import { memo, useCallback, useState } from 'react';
+import { StyleSheet, TextInput, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { Easing, useReducedMotion, useSharedValue, withTiming, type ExitAnimationsValues, type LayoutAnimation, type SharedValue } from 'react-native-reanimated';
@@ -12,7 +12,7 @@ import { layout, press, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { closeGap, ringFade, ROW_EXIT_MS, ROW_SLIDE_MS, upNextColour } from './loggerMotion.ts';
 import { DELETE_WIDTH, pastDeletePoint, SwipeDelete } from './SwipeDelete.tsx';
-import { shownWeight, validSet, type WeightUnit, type WorkoutExerciseId, type WorkoutSet } from './workout.ts';
+import { shownWeight, validSet, type WeightUnit, type WorkoutExerciseId, type WorkoutSet, type WorkoutSetId } from './workout.ts';
 import type { WorkoutEdit } from './workoutEdit.ts';
 
 const CHECK_PATH = 'M5 12.5l4.5 4.5L19 7.5';
@@ -30,12 +30,12 @@ type SetRowProps = {
   unit: WeightUnit;
   disabled: boolean;
   onEdit: (edit: WorkoutEdit) => void;
-  onRemove: () => void;
-  onOpen: () => void;
-  register: (methods: SwipeableMethods | null) => void;
+  onRemove: (setId: WorkoutSetId) => void;
+  onOpen: (setId: WorkoutSetId) => void;
+  register: (setId: WorkoutSetId, methods: SwipeableMethods | null) => void;
 };
 
-export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit, onRemove, onOpen, register }: SetRowProps) {
+export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit, onRemove, onOpen, register }: SetRowProps) {
   const { palette } = useAppearance();
   const { fontScale } = useWindowDimensions();
   const label = `Set ${index + 1}`;
@@ -49,6 +49,10 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
   const reduceMotion = useReducedMotion();
   const canCheck = !disabled && validSet(set);
   const weight = shownWeight(set, unit);
+  const setId = set.id;
+  const removeSet = useCallback(() => onRemove(setId), [onRemove, setId]);
+  const openRow = useCallback(() => onOpen(setId), [onOpen, setId]);
+  const registerRow = useCallback((methods: SwipeableMethods | null) => register(setId, methods), [register, setId]);
 
   // The swipeable springs back to the Delete slot the moment the finger lifts, which clears `armed` before its JS callbacks run,
   // so whether a full swipe deletes is decided here, from where the finger let go.
@@ -63,7 +67,7 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
       swipedAway.set(deletes);
 
       if (deletes) {
-        scheduleOnRN(onRemove);
+        scheduleOnRN(removeSet);
       }
     },
   });
@@ -84,7 +88,7 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
 
   function removeWithoutSwipe() {
     swipedAway.set(false);
-    onRemove();
+    removeSet();
   }
 
   function deleteFromAccessibility(event: AccessibilityActionEvent) {
@@ -118,13 +122,13 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
       <GestureDetector gesture={release}>
         <View collapsable={false}>
           <ReanimatedSwipeable
-            ref={register}
+            ref={registerRow}
             enabled={!disabled}
             simultaneousWith={release}
             rightThreshold={DELETE_WIDTH / 2}
             dragOffsetFromRight={SWIPE_FROM_RIGHT}
             dragOffsetFromLeft={SWIPE_FROM_LEFT}
-            onSwipeableOpenStartDrag={onOpen}
+            onSwipeableOpenStartDrag={openRow}
             onSwipeableWillOpen={() => openOffset.set(-DELETE_WIDTH)}
             onSwipeableWillClose={() => openOffset.set(0)}
             containerStyle={styles.swipeRow}
@@ -145,10 +149,7 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
                     {index + 1}
                   </Animated.Text>
                 </View>
-                {wideText ? null : (
-                  <Text accessibilityLabel="No previous set available" style={[type.subheadline, styles.lastTime, { color: palette.secondary }]}>—</Text>
-                )}
-                <View style={wideText ? styles.flexColumn : styles.weightColumn}>
+                <View style={styles.flexColumn}>
                   <TextInput
                     accessibilityLabel={`${label} weight in ${weight.unit}`}
                     accessibilityHint="Optional; leave blank for bodyweight."
@@ -167,7 +168,7 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
                     style={[styles.focusRing, ringFade, { borderColor: palette.accent, opacity: typing === 'weight' ? 1 : 0 }]}
                   />
                 </View>
-                <View style={wideText ? styles.flexColumn : styles.repsColumn}>
+                <View style={styles.flexColumn}>
                   <TextInput
                     accessibilityLabel={`${label} reps`}
                     editable={!disabled && !set.done}
@@ -218,16 +219,13 @@ export function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit,
                   </View>
                 </PressableScale>
               </View>
-              {wideText ? (
-                <Text style={[type.footnote, styles.previousLarge, { color: palette.secondary }]}>Last time —</Text>
-              ) : null}
             </View>
           </ReanimatedSwipeable>
         </View>
       </GestureDetector>
     </Animated.View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   swipeRow: { borderRadius: radius.field },
@@ -236,9 +234,6 @@ const styles = StyleSheet.create({
   setNumber: { width: 30 },
   setNumberLarge: { width: 44 },
   strong: { fontWeight: '600' },
-  lastTime: { flex: 1, minWidth: 0, textAlign: 'center' },
-  weightColumn: { width: 76 },
-  repsColumn: { width: 66 },
   flexColumn: { flex: 1, minWidth: 0 },
   input: {
     minHeight: layout.fieldHeight,
@@ -252,5 +247,4 @@ const styles = StyleSheet.create({
   focusRing: { ...StyleSheet.absoluteFill, borderRadius: radius.field, borderWidth: 2 },
   checkTarget: { width: layout.minTouch, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   checkCircle: { width: 28, height: 28, borderWidth: 2, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center' },
-  previousLarge: { paddingLeft: 36, paddingBottom: space.xs },
 });

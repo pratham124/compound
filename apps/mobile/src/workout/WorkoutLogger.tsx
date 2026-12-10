@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +8,7 @@ import { PressableScale } from '../components/PressableScale.tsx';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { ExerciseCard } from './ExerciseCard.tsx';
+import type { LastTimes } from './lastTime.ts';
 import { closeGap } from './loggerMotion.ts';
 import { WorkoutBar } from './WorkoutBar.tsx';
 import { useJumpToCard } from './useJumpToCard.ts';
@@ -27,12 +29,14 @@ type LoggerProps = {
   onAddExercise: () => void;
   focus: WorkoutExerciseId | null;
   onFocusHandled: () => void;
+  lastTimes: LastTimes;
 };
 
-export function WorkoutLogger({ workout, unit, error, finishing, onEdit, onRemove, onRetry, onFinish, onAddExercise, focus, onFocusHandled }: LoggerProps) {
+export function WorkoutLogger({ workout, unit, error, finishing, onEdit, onRemove, onRetry, onFinish, onAddExercise, focus, onFocusHandled, lastTimes }: LoggerProps) {
   const { palette } = useAppearance();
   const { scrollRef, flashTokenFor, onCardLaidOut } = useJumpToCard({ cards: workout.exercises, focus, onFocusHandled });
   const upNext = upNextSet(workout);
+  const segments = useMemo(() => workout.exercises.map((exercise) => exercise.sets.length), [workout.exercises]);
   const empty = workout.exercises.length === 0;
 
   return (
@@ -42,6 +46,7 @@ export function WorkoutLogger({ workout, unit, error, finishing, onEdit, onRemov
           startedAt={workout.startedAt}
           done={completedSets(workout)}
           total={totalSets(workout)}
+          segments={segments}
           error={error}
           finishing={finishing}
           onFinish={onFinish}
@@ -67,9 +72,10 @@ export function WorkoutLogger({ workout, unit, error, finishing, onEdit, onRemov
             <ExerciseCard
               key={exercise.id}
               exercise={exercise}
+              lastTime={lastTimes.get(exercise.exerciseId)}
               flashToken={flashTokenFor(exercise.id)}
               onLaidOut={onCardLaidOut}
-              upNext={upNext}
+              upNext={upNext !== null && exercise.sets.some((set) => set.id === upNext) ? upNext : null}
               unit={unit}
               disabled={finishing}
               onEdit={onEdit}

@@ -1,0 +1,45 @@
+import type { Exercise } from '@compound/contracts';
+
+import { shownWeight, type WeightUnit, type WorkoutSet } from './workout.ts';
+
+/** The ticked sets of one exercise from the most recent finished workout that has any. An exercise never done has no entry. */
+export type LastTime = { finishedAt: number; sets: [WorkoutSet, ...WorkoutSet[]] };
+
+export type LastTimes = ReadonlyMap<Exercise['id'], LastTime>;
+
+export const noLastTimes: LastTimes = new Map();
+
+const shortDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const shortDayWithYear = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const longDay = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const longDayWithYear = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+function repsText(reps: string) {
+  return reps === '1' ? '1 rep' : `${reps} reps`;
+}
+
+// en-GB puts a comma after the weekday ("Tue, 3 Nov"); the label drops it.
+function dayText(format: Intl.DateTimeFormat, day: Date) {
+  return format.formatToParts(day).filter((part) => part.type !== 'literal').map((part) => part.value).join(' ');
+}
+
+/** "Last time · Tue 3 Nov" on the button, and "Last time, Tuesday 3 November, 7 sets" for VoiceOver. The year shows only when it isn't this year's. */
+export function lastTimeButton(lastTime: LastTime, now: Date = new Date()) {
+  const day = new Date(lastTime.finishedAt);
+  const thisYear = day.getFullYear() === now.getFullYear();
+  const count = lastTime.sets.length;
+
+  return {
+    text: `Last time · ${dayText(thisYear ? shortDay : shortDayWithYear, day)}`,
+    spoken: `Last time, ${dayText(thisYear ? longDay : longDayWithYear, day)}, ${count === 1 ? '1 set' : `${count} sets`}`,
+  };
+}
+
+/** "70 kg × 8", or "8 reps" for bodyweight, for one row of the Last time sheet. */
+export function lastTimeSet(set: WorkoutSet, unit: WeightUnit) {
+  const { weight, unit: shownUnit } = shownWeight(set, unit);
+
+  return weight.trim() === ''
+    ? { text: repsText(set.reps), spoken: `bodyweight for ${repsText(set.reps)}` }
+    : { text: `${weight} ${shownUnit} × ${set.reps}`, spoken: `${weight} ${shownUnit} for ${repsText(set.reps)}` };
+}

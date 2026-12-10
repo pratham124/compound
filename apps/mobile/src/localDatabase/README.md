@@ -38,6 +38,8 @@ Add a new file to `migrations/` with a unique stable name, then append its expor
 
 `sync_cursors` (`0005-sync-cursors`) holds, per person and kind, the server's cursor for the download, so each download asks only for what changed since the last one. `0006-workout-download` adds `workouts.from_server` and recreates `0004`'s triggers to skip rows written with it set: a downloaded workout is stored with `from_server = 1` and doesn't upload straight back, and `save` sets it to 0, so an edit made here queues like any other. A download never replaces a workout in progress, or one with a newer change here that the server hasn't taken (`../sync/`). `0007-sync-download-state` adds `sync_held`: per person and item, the change the copy is known to hold, recorded when the server applies this phone's upload or a download stores one. A download stores only a newer change, so the phone's own upload coming back down never replaces its fuller copy (unticked sets, typed weights). It also adds `sync_unreadable`: downloaded items this app version couldn't read, with that version. After an update, their kind's cursor is cleared so they come down again.
 
+`0008-workouts-finished-index` adds an index on one person's finished workouts, newest first, so the logger's last time (`lastTimes` in `../workout/workoutStore.ts`, one statement for all the workout's exercises) stops at the newest match instead of scanning and sorting every workout.
+
 `uuidv7.ts` makes the UUIDv7 ids local rows and outbox keys use, so they sort by creation time.
 
 ## Checking it

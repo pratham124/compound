@@ -9,13 +9,6 @@ export const ROW_SLIDE_MS = 200;
 
 export const closeGap = LinearTransition.duration(200).easing(Easing.bezier(...press.easing)).reduceMotion(ReduceMotion.System);
 
-// Width is animated rather than scaleX because the fill is absolutely positioned with no children, so nothing re-lays out, and scaleX would squash its rounded ends.
-export const progressGrow = {
-  transitionProperty: 'width',
-  transitionDuration: 250,
-  transitionTimingFunction: cubicBezier(...press.easing),
-} as const;
-
 export const ringFade = {
   transitionProperty: 'opacity',
   transitionDuration: 150,

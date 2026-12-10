@@ -118,6 +118,10 @@ html.larger .metrics{grid-template-columns:1fr}
 .nav-time .v{font-weight:600}
 .fin{min-height:44px;min-width:44px;border:0;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:.8824rem;padding:6px 18px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .summary{display:flex;flex-wrap:wrap;gap:2px 20px;color:var(--secondary);margin:0 4px}
+.summary.prog{flex-wrap:nowrap;align-items:center;gap:10px}
+.summary.prog svg{flex:1;min-width:0;height:40px;display:block}
+html.larger .summary.prog{flex-wrap:wrap}
+html.larger .summary.prog svg{flex:none;width:100%}
 /* Workout bar stays pinned while sets scroll under it */
 .lhead{position:absolute;left:0;right:0;top:0;z-index:13;padding:54px 16px 16px;background:linear-gradient(var(--bg) calc(100% - 14px),transparent)}
 .pad-log{padding-top:calc(70px + 4.6rem)}
@@ -126,20 +130,16 @@ html.larger .metrics{grid-template-columns:1fr}
 .ex-sub{color:var(--secondary);margin:0}
 .more{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--secondary);display:grid;place-items:center;margin-right:-10px;cursor:pointer}
 .more svg{width:22px;height:22px;fill:currentColor}
-.lastline{color:var(--secondary);margin:2px 0 10px}
-.tbl{--cols:30px minmax(0,1fr) 76px 66px 44px;display:block}
+.lastbtn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--accent);font-weight:500;padding:4px 0;margin:2px 0 8px;cursor:pointer;text-align:left}
+.lastbtn svg{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+.tbl{--cols:30px minmax(0,1fr) minmax(0,1fr) 44px;display:block}
 html.larger .tbl{--cols:2rem minmax(0,1fr) minmax(0,1fr) 44px}
-html.larger .th .c-last{display:none}
-/* Large text: last time's numbers move under the set instead of disappearing */
-html.larger .set .c-last{grid-column:2 / -1;grid-row:2;text-align:left;padding:0 0 2px}
-html.larger .set .c-last::before{content:"Last time "}
 .th,.set{display:grid;grid-template-columns:var(--cols);gap:6px;align-items:center}
 .th{color:var(--secondary);padding:0 0 2px}
 .th span{text-align:center}
 .th span:first-child{text-align:left}
 .set{min-height:52px;padding:4px 0;position:relative}
 .set .c-set{font-weight:600;font-variant-numeric:tabular-nums}
-.set .c-last{text-align:center;color:var(--secondary);font-variant-numeric:tabular-nums}
 .fld{width:100%;min-width:0;height:44px;border:0;border-radius:var(--r-fld);background:var(--bg);color:var(--label);text-align:center;font:inherit;font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;padding:0 4px;outline:none}
 .fld::placeholder{color:var(--secondary);opacity:1;font-weight:500}
 .fld.focus{box-shadow:0 0 0 2px var(--accent)}
@@ -783,26 +783,27 @@ const bestTag = '<span class="tag"><svg viewBox="0 0 12 12" style="fill:var(--wa
 function checkBtn(done, label) {
   return `<button class="chk${done?' done':''}" type="button" aria-label="${label}" aria-pressed="${done}"><i>${I.check}</i></button>`;
 }
-function setRow(n, last, kg, reps, state, tag) {
+function setRow(n, kg, reps, state, tag) {
   const done = state === 'done';
   const fld = (v, ph, focus, name) => done
     ? `<input class="fld" value="${v}" readonly aria-label="${name} set ${n}">`
     : `<input class="fld${focus?' focus':''}" placeholder="${ph}" inputmode="decimal" aria-label="${name} set ${n}">`;
   return `<div class="set${done?' done':''}">
-    <span class="c-set t-body">${n}</span><span class="c-last t-sub">${last}</span>
+    <span class="c-set t-body">${n}</span>
     ${fld(kg, kg, state==='focus', 'kg')}${fld(reps, reps, false, 'Reps')}
     ${checkBtn(done, done ? `Set ${n} done` : `Mark set ${n} done`)}
     ${tag ? `<div class="tagrow">${bestTag}</div>` : ''}
   </div>`;
 }
 function tblHead() {
-  return `<div class="th t-cap" aria-hidden="true"><span>Set</span><span class="c-last">Last time</span><span>kg</span><span>Reps</span><span></span></div>`;
+  return `<div class="th t-cap" aria-hidden="true"><span>Set</span><span>kg</span><span>Reps</span><span></span></div>`;
 }
-function exCard(title, sub, lastLine, rows, extra = '') {
+function exCard(title, sub, lastBtn, lastSpoken, rows, extra = '') {
+  const infoIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="8.2" r="1.1" fill="currentColor" stroke="none"/><path d="M12 11.5v5"/></svg>';
   return `<section class="card" aria-label="${title}">
     <div class="ex-h"><div><h2 class="t-head display">${title}</h2><p class="ex-sub t-foot">${sub}</p></div>
       <button class="more" type="button" aria-label="More for ${title}">${I.dots}</button></div>
-    <p class="lastline t-foot">${lastLine}</p>
+    ${lastBtn ? `<button class="lastbtn t-foot" type="button" aria-label="${lastSpoken}">${infoIcon}<span>${lastBtn}</span></button>` : ''}
     <div class="tbl">${tblHead()}${rows}</div>
     <button class="addset" type="button">Add set</button></section>`;
 }
@@ -826,14 +827,91 @@ function restHtml(now = 84, total = 120) {
     <div class="qs"><button class="qb" type="button" aria-label="15 seconds more">+15 s</button><button class="qb" type="button" aria-label="15 seconds less">−15 s</button></div></div>
     <button class="sk2" type="button" aria-label="Skip rest">Skip</button></div>`;
 }
+const PROTEIN = {
+  light: { wrapTop:'#3A8C76', wrapMid:'#276F5D', wrapBot:'#1D5546', foilIn:'#DCE6E2', foilShade:'#B7C6C0', choc:'#6E4631', chocTop:'#8C5C42', chocDark:'#4E2F20', drizzle:'#C79A7B', groove:'#3E2418' },
+  dark: { wrapTop:'#A9E0CE', wrapMid:'#8FD3BD', wrapBot:'#6DB39C', foilIn:'#CFD8D4', foilShade:'#9FAEA8', choc:'#7B5039', chocTop:'#9A6649', chocDark:'#563424', drizzle:'#D3A887', groove:'#3A2216' },
+};
+let proteinId = 0;
+function proteinBar(t, segments, done, id) {
+  const total = segments.reduce((a, b) => a + b, 0);
+  const W = 250, H = 40, crimp = 9, y0 = 6, h = 28, x0 = crimp, x1 = W - crimp;
+  const inner = x1 - x0, gapS = 2, gapE = 6;
+  const gaps = (total - 1) * gapS + (segments.length - 1) * (gapE - gapS);
+  const cw = (inner - 4 - gaps) / total;
+  // chunk rects
+  let chunks = [], x = x0 + 2, k = 0;
+  segments.forEach((n, si) => { for (let i = 0; i < n; i++) { chunks.push({ x, w: cw }); x += cw + gapS; k++; } if (si < segments.length - 1) x += gapE - gapS; });
+  const tearX = done === 0 ? x0 : done >= total ? W : chunks[done - 1].x + cw + (gapS / 2);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+  <defs>
+    <linearGradient id="w${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.wrapTop}"/><stop offset=".55" stop-color="${t.wrapMid}"/><stop offset="1" stop-color="${t.wrapBot}"/></linearGradient>
+    <linearGradient id="c${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.chocTop}"/><stop offset=".5" stop-color="${t.choc}"/><stop offset="1" stop-color="${t.chocDark}"/></linearGradient>
+    <clipPath id="r${id}"><rect x="${tearX}" y="0" width="${W}" height="${H}"/></clipPath>
+  </defs>`;
+  // bar base (groove colour under chunks)
+  s += `<rect x="${x0}" y="${y0 + 1}" width="${inner}" height="${h - 2}" rx="4" fill="${t.groove}"/>`;
+  chunks.forEach(c => {
+    s += `<rect x="${c.x}" y="${y0 + 2}" width="${c.w}" height="${h - 4}" rx="2.5" fill="url(#c${id})"/>`;
+    s += `<rect x="${c.x + 1.5}" y="${y0 + 3}" width="${c.w - 3}" height="2" rx="1" fill="${t.chocTop}" opacity=".9"/>`;
+  });
+  // drizzle across the bar
+  let d = `M ${x0 + 2} ${y0 + 9}`;
+  for (let px = x0 + 2; px <= x1 - 2; px += 6) d += ` Q ${px + 3} ${y0 + (Math.floor(px / 6) % 2 ? 5 : 13)} ${px + 6} ${y0 + 9}`;
+  s += `<path d="${d}" fill="none" stroke="${t.drizzle}" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>`;
+  if (done < total) {
+    // wrapper, clipped to the right of the tear
+    let tear = '';
+    const jag = [0, 2.5, -1, 3, 0.5, 2, -1.5, 2.5, 0];
+    jag.forEach((j, i) => { tear += ` L ${tearX + j} ${y0 - 1 + (i * (h + 2)) / (jag.length - 1)}`; });
+    const leftEdge = done === 0;
+    s += `<g>`;
+    // body
+    if (leftEdge) {
+      s += `<rect x="${x0}" y="${y0 - 1}" width="${inner}" height="${h + 2}" rx="3" fill="url(#w${id})"/>`;
+    } else {
+      s += `<path d="M ${x1} ${y0 - 1}${tear.replace(/^ L/, ' L')} L ${x1} ${y0 + h + 1} Z" fill="url(#w${id})"/>`;
+    }
+    // sheen
+    s += `<rect x="${Math.max(tearX, x0) + 3}" y="${y0 + 2}" width="${x1 - Math.max(tearX, x0) - 6}" height="3" rx="1.5" fill="#fff" opacity=".22"/>`;
+    // label band
+    const lx = (x0 + x1) / 2 - 22;
+    if (lx > tearX + 6) s += `<rect x="${lx}" y="${y0 + 7}" width="44" height="8" rx="4" fill="${t.foilIn}" opacity=".9"/><text x="${lx + 22}" y="${y0 + 13.4}" font-size="6.5" font-weight="700" text-anchor="middle" fill="${t.wrapBot}" letter-spacing=".6">PROTEIN</text>`;
+    // right crimp
+    s += proteinCrimp(x1, y0, h, +1, t, id);
+    if (leftEdge) s += proteinCrimp(x0, y0, h, -1, t, id);
+    else {
+      // peeled flap folded back over the bar, showing the foil inside
+      const fx = tearX;
+      s += `<path d="M ${fx + 1} ${y0 - 1} L ${fx - 11} ${y0 + 3} L ${fx - 7} ${y0 + 14} L ${fx + 2.5} ${y0 + 9} Z" fill="${t.foilIn}"/>`;
+      s += `<path d="M ${fx - 11} ${y0 + 3} L ${fx - 7} ${y0 + 14}" stroke="${t.foilShade}" stroke-width="1"/>`;
+      s += `<path d="M ${fx + 1} ${y0 - 1} L ${fx - 11} ${y0 + 3}" stroke="${t.foilShade}" stroke-width=".8"/>`;
+    }
+    s += `</g>`;
+  } else {
+    // crumbs where the wrapper came off
+    [[x1 + 3, y0 + h - 1, 1.4], [x1 + 6.5, y0 + h + 2, 1], [x0 - 4, y0 + h, 1.2]].forEach(([cx, cy, r]) => { s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.choc}"/>`; });
+  }
+  s += `</svg>`;
+  return s;
+}
+function proteinCrimp(x, y0, h, dir, t, id) {
+  // heat-sealed end: slightly taller, ridged, zigzag outer edge
+  const outer = x + dir * 9; let p = `M ${x} ${y0 - 3}`;
+  const n = 7;
+  for (let i = 0; i <= n; i++) { const yy = y0 - 3 + (i * (h + 6)) / n; p += ` L ${outer + (i % 2 ? -dir * 2.5 : 0)} ${yy}`; }
+  p += ` L ${x} ${y0 + h + 3} Z`;
+  let s = `<path d="${p}" fill="url(#w${id})"/>`;
+  for (let i = 1; i <= 3; i++) { const lx = x + dir * i * 2.2; s += `<line x1="${lx}" y1="${y0 - 1.5}" x2="${lx}" y2="${y0 + h + 1.5}" stroke="${t.wrapBot}" stroke-width=".7" opacity=".8"/>`; }
+  return s;
+}
 function logger(theme) {
-  const rows1 = setRow(1,'70 × 8','72.5','8','done',true) + setRow(2,'70 × 8','72.5','7','done',false) + setRow(3,'70 × 7','72.5','7','focus',false);
-  const rows2 = setRow(1,'55 × 10','55','10','todo',false) + setRow(2,'55 × 10','55','10','todo',false) + setRow(3,'55 × 9','55','9','todo',false);
+  const rows1 = setRow(1,'72.5','8','done',true) + setRow(2,'72.5','7','done',false) + setRow(3,'72.5','7','focus',false);
+  const rows2 = setRow(1,'55','10','todo',false) + setRow(2,'55','10','todo',false) + setRow(3,'55','9','todo',false);
   const right = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="t-sub">3 sets</span>';
   const body = `<div class="pad pad-log">
 
-    ${exCard(DATA.logger.ex1,'Barbell','Last time, Tue 3 Nov: 70 kg for 8, 8, 7',rows1)}
-    ${exCard(DATA.logger.ex2,'Cable','Last time, Tue 3 Nov: 55 kg for 10, 10, 9',rows2)}
+    ${exCard(DATA.logger.ex1,'Barbell','Last time · Tue 3 Nov','Last time, Tuesday 3 November, 3 sets',rows1)}
+    ${exCard(DATA.logger.ex2,'Cable','Last time · Tue 3 Nov','Last time, Tuesday 3 November, 3 sets',rows2)}
     <section class="card" aria-label="${DATA.logger.ex3}">
       <button class="collapsed" type="button" aria-expanded="false">
         <span><span class="t-head display" style="display:block">${DATA.logger.ex3}</span><span class="t-foot sec" style="display:block">Dumbbells</span><span class="t-foot sec" style="display:block;margin-top:2px">Last time: 24 kg for 10, 10, 10</span></span>
@@ -847,7 +925,7 @@ function logger(theme) {
       <h1 class="t-head display" style="font-size:1.0588rem" title="${DATA.logger.title}">${DATA.logger.title}</h1>
       <button class="fin" type="button">Finish</button>
     </div>
-    <p class="summary t-foot"><span class="num">4 of 11 sets done</span></p>
+    <div class="summary prog t-foot" role="progressbar" aria-valuemin="0" aria-valuemax="11" aria-valuenow="4" aria-label="4 of 11 sets done">${proteinBar(PROTEIN[theme], [3, 3, 5], 4, proteinId++)}<span class="num">4 of 11 sets</span></div>
   </div>`;
   return frame(theme, body, lhead + rest + tabbar('Train'), 'logger');
 }

@@ -8,6 +8,23 @@
  * Plain TypeScript with no imports. Units are iOS points, which are React Native units.
  */
 
+/** The wrapper foil, the chocolate chunks and the drizzle on the workout header's protein bar. */
+export type ProteinBarColours = {
+  wrapTop: string;
+  wrapMid: string;
+  wrapBot: string;
+  /** The inside of the torn flap. */
+  foilIn: string;
+  /** Fold lines on the flap. */
+  foilShade: string;
+  choc: string;
+  chocTop: string;
+  chocDark: string;
+  drizzle: string;
+  /** The base showing between chunks. */
+  groove: string;
+};
+
 /** Colours for one appearance. Every text colour passes 4.5:1 on bg, card, accentSoft and charTint. */
 export type Palette = {
   /** Screen background (grouped background). */
@@ -60,6 +77,8 @@ export type Palette = {
   glassEdge: string;
   /** Hairline around the glass. */
   glassLine: string;
+  /** The protein bar in the workout header. Decorative, never text. */
+  proteinBar: ProteinBarColours;
 };
 
 /** Both appearances; screens pick one with `useAppearance()`. */
@@ -92,6 +111,18 @@ export const colors: ColorSchemes = {
     glass: 'rgba(255,255,255,0.62)',
     glassEdge: 'rgba(255,255,255,0.9)',
     glassLine: 'rgba(0,0,0,0.06)',
+    proteinBar: {
+      wrapTop: '#3A8C76',
+      wrapMid: '#276F5D',
+      wrapBot: '#1D5546',
+      foilIn: '#DCE6E2',
+      foilShade: '#B7C6C0',
+      choc: '#6E4631',
+      chocTop: '#8C5C42',
+      chocDark: '#4E2F20',
+      drizzle: '#C79A7B',
+      groove: '#3E2418',
+    },
   },
   // "Cocoa": warm brown-grey, like a room lit by a lamp.
   dark: {
@@ -120,6 +151,18 @@ export const colors: ColorSchemes = {
     glass: 'rgba(36,32,29,0.62)',
     glassEdge: 'rgba(255,255,255,0.22)',
     glassLine: 'rgba(255,255,255,0.08)',
+    proteinBar: {
+      wrapTop: '#A9E0CE',
+      wrapMid: '#8FD3BD',
+      wrapBot: '#6DB39C',
+      foilIn: '#CFD8D4',
+      foilShade: '#9FAEA8',
+      choc: '#7B5039',
+      chocTop: '#9A6649',
+      chocDark: '#563424',
+      drizzle: '#D3A887',
+      groove: '#3A2216',
+    },
   },
 };
 
@@ -190,6 +233,9 @@ export const type: Record<
  * of their size, instead of wrapping mid-word.
  */
 export const titleFit = { minimumFontScale: 0.7 } as const;
+
+/** A number in a narrow table cell (last time's "154.5 × 12") shrinks to fit, down to this share, so the reps are never cut off. */
+export const cellFit = { minimumFontScale: 0.75 } as const;
 
 /** Every number that lines up in a column (sets, money, timers) uses tabular figures. */
 export const numberVariant = ['tabular-nums'] as const;
@@ -263,6 +309,17 @@ export const radius = {
   capsule: 999,
   /** Progress bars. */
   bar: 4,
+  /** The top corners of a bottom sheet (`.sheet` in the mockup). */
+  sheet: 28,
+} as const;
+
+/** A bottom sheet drawn inside a screen (`.sheet` and `.dim` in the mockup). */
+export const sheet = {
+  /** The dimmed page behind the sheet. The same in light and dark, as in the mockup. */
+  scrim: 'rgba(10,8,8,0.45)',
+  maxHeight: '86%',
+  grabberWidth: 36,
+  grabberHeight: 5,
 } as const;
 
 /**
@@ -377,6 +434,13 @@ export const motion = {
   /** The thumb of a two-option control sliding to the other side, with a strong ease-in-out (it moves on screen). */
   segmentSlideMs: 200,
   segmentSlideEasing: [0.77, 0, 0.175, 1] as const,
+  /**
+   * A bottom sheet drawn inside a screen sliding up over a dimming page, and leaving faster than it came.
+   * The curve is the iOS sheet ease-out. Under Reduce Motion it fades in place.
+   */
+  sheetEnterMs: 280,
+  sheetExitMs: 200,
+  sheetEasing: [0.32, 0.72, 0, 1] as const,
   /** Hold-to-delete: how long to hold, and how fast the fill snaps back on an early release (with the press easing). */
   holdToDeleteMs: 1500,
   holdReleaseMs: 200,
