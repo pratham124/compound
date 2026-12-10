@@ -838,9 +838,8 @@ function proteinBar(t, segments, done, id) {
   const inner = x1 - x0, gapS = 2, gapE = 6;
   const gaps = (total - 1) * gapS + (segments.length - 1) * (gapE - gapS);
   const cw = (inner - 4 - gaps) / total;
-  // chunk rects
-  let chunks = [], x = x0 + 2, k = 0;
-  segments.forEach((n, si) => { for (let i = 0; i < n; i++) { chunks.push({ x, w: cw }); x += cw + gapS; k++; } if (si < segments.length - 1) x += gapE - gapS; });
+  let chunks = [], x = x0 + 2;
+  segments.forEach((n, si) => { for (let i = 0; i < n; i++) { chunks.push({ x, w: cw }); x += cw + gapS; } if (si < segments.length - 1) x += gapE - gapS; });
   const tearX = done === 0 ? x0 : done >= total ? W : chunks[done - 1].x + cw + (gapS / 2);
   let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
   <defs>
@@ -848,39 +847,31 @@ function proteinBar(t, segments, done, id) {
     <linearGradient id="c${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.chocTop}"/><stop offset=".5" stop-color="${t.choc}"/><stop offset="1" stop-color="${t.chocDark}"/></linearGradient>
     <clipPath id="r${id}"><rect x="${tearX}" y="0" width="${W}" height="${H}"/></clipPath>
   </defs>`;
-  // bar base (groove colour under chunks)
   s += `<rect x="${x0}" y="${y0 + 1}" width="${inner}" height="${h - 2}" rx="4" fill="${t.groove}"/>`;
   chunks.forEach(c => {
     s += `<rect x="${c.x}" y="${y0 + 2}" width="${c.w}" height="${h - 4}" rx="2.5" fill="url(#c${id})"/>`;
     s += `<rect x="${c.x + 1.5}" y="${y0 + 3}" width="${c.w - 3}" height="2" rx="1" fill="${t.chocTop}" opacity=".9"/>`;
   });
-  // drizzle across the bar
   let d = `M ${x0 + 2} ${y0 + 9}`;
   for (let px = x0 + 2; px <= x1 - 2; px += 6) d += ` Q ${px + 3} ${y0 + (Math.floor(px / 6) % 2 ? 5 : 13)} ${px + 6} ${y0 + 9}`;
   s += `<path d="${d}" fill="none" stroke="${t.drizzle}" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>`;
   if (done < total) {
-    // wrapper, clipped to the right of the tear
     let tear = '';
     const jag = [0, 2.5, -1, 3, 0.5, 2, -1.5, 2.5, 0];
     jag.forEach((j, i) => { tear += ` L ${tearX + j} ${y0 - 1 + (i * (h + 2)) / (jag.length - 1)}`; });
     const leftEdge = done === 0;
     s += `<g>`;
-    // body
     if (leftEdge) {
       s += `<rect x="${x0}" y="${y0 - 1}" width="${inner}" height="${h + 2}" rx="3" fill="url(#w${id})"/>`;
     } else {
       s += `<path d="M ${x1} ${y0 - 1}${tear.replace(/^ L/, ' L')} L ${x1} ${y0 + h + 1} Z" fill="url(#w${id})"/>`;
     }
-    // sheen
     s += `<rect x="${Math.max(tearX, x0) + 3}" y="${y0 + 2}" width="${x1 - Math.max(tearX, x0) - 6}" height="3" rx="1.5" fill="#fff" opacity=".22"/>`;
-    // label band
     const lx = (x0 + x1) / 2 - 22;
     if (lx > tearX + 6) s += `<rect x="${lx}" y="${y0 + 7}" width="44" height="8" rx="4" fill="${t.foilIn}" opacity=".9"/><text x="${lx + 22}" y="${y0 + 13.4}" font-size="6.5" font-weight="700" text-anchor="middle" fill="${t.wrapBot}" letter-spacing=".6">PROTEIN</text>`;
-    // right crimp
     s += proteinCrimp(x1, y0, h, +1, t, id);
     if (leftEdge) s += proteinCrimp(x0, y0, h, -1, t, id);
     else {
-      // peeled flap folded back over the bar, showing the foil inside
       const fx = tearX;
       s += `<path d="M ${fx + 1} ${y0 - 1} L ${fx - 11} ${y0 + 3} L ${fx - 7} ${y0 + 14} L ${fx + 2.5} ${y0 + 9} Z" fill="${t.foilIn}"/>`;
       s += `<path d="M ${fx - 11} ${y0 + 3} L ${fx - 7} ${y0 + 14}" stroke="${t.foilShade}" stroke-width="1"/>`;
@@ -888,14 +879,12 @@ function proteinBar(t, segments, done, id) {
     }
     s += `</g>`;
   } else {
-    // crumbs where the wrapper came off
     [[x1 + 3, y0 + h - 1, 1.4], [x1 + 6.5, y0 + h + 2, 1], [x0 - 4, y0 + h, 1.2]].forEach(([cx, cy, r]) => { s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${t.choc}"/>`; });
   }
   s += `</svg>`;
   return s;
 }
 function proteinCrimp(x, y0, h, dir, t, id) {
-  // heat-sealed end: slightly taller, ridged, zigzag outer edge
   const outer = x + dir * 9; let p = `M ${x} ${y0 - 3}`;
   const n = 7;
   for (let i = 0; i <= n; i++) { const yy = y0 - 3 + (i * (h + 6)) / n; p += ` L ${outer + (i % 2 ? -dir * 2.5 : 0)} ${yy}`; }

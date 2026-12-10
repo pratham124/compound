@@ -1,5 +1,5 @@
 import { Workout, WorkoutSetId } from './workout.ts';
-import { addEmptySet, totalSets, upNextSet } from './workoutProgress.ts';
+import { addEmptySet, finalSet, totalSets, upNextSet } from './workoutProgress.ts';
 
 const SET_A = '00000000-0000-4000-8000-00000000000a';
 const SET_B = '00000000-0000-4000-8000-00000000000b';
@@ -28,6 +28,18 @@ describe('upNextSet', () => {
   it('is null when every set is done or there are none', () => {
     expect(upNextSet(workoutWith([[[SET_A, true]]]))).toBeNull();
     expect(upNextSet(workoutWith([]))).toBeNull();
+  });
+});
+
+describe('finalSet', () => {
+  it('is the only set not yet done, in any exercise', () => {
+    expect(finalSet(workoutWith([[[SET_A, true]], [[SET_B, true], [SET_C, false]]]))).toBe(SET_C);
+  });
+
+  it('is null while two or more sets are left, and once none are', () => {
+    expect(finalSet(workoutWith([[[SET_A, false]], [[SET_B, false], [SET_C, true]]]))).toBeNull();
+    expect(finalSet(workoutWith([[[SET_A, true]]]))).toBeNull();
+    expect(finalSet(workoutWith([]))).toBeNull();
   });
 });
 

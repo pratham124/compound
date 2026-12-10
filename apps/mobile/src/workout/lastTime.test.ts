@@ -1,4 +1,6 @@
-import { lastTimeButton, lastTimeSet, type LastTime } from './lastTime.ts';
+import { Exercise } from '@compound/contracts';
+
+import { lastTimeButton, lastTimeParams, lastTimeSet, parseLastTimeParams, type LastTime, type LastTimeTarget } from './lastTime.ts';
 import { WorkoutSet } from './workout.ts';
 
 function set(weight: string, reps: string, unit: 'kg' | 'lb' = 'kg') {
@@ -36,5 +38,27 @@ describe('one set in the Last time sheet', () => {
 
   it('shows a bodyweight set as its reps', () => {
     expect(lastTimeSet(set('', '8'), 'kg')).toEqual({ text: '8 reps', spoken: 'bodyweight for 8 reps' });
+  });
+
+  it('says "1 rep", not "1 reps"', () => {
+    expect(lastTimeSet(set('', '1'), 'kg')).toEqual({ text: '1 rep', spoken: 'bodyweight for 1 rep' });
+  });
+});
+
+describe('the params that carry last time to its sheet', () => {
+  const target: LastTimeTarget = { exerciseId: Exercise.shape.id.parse('Pushups'), unit: 'lb', lastTime: { finishedAt: tuesday, sets: [set('70', '8'), set('', '1')] } };
+
+  it('read back as what was written', () => {
+    expect(parseLastTimeParams(lastTimeParams(target))).toEqual(target);
+  });
+
+  it.each([
+    ['no params', {}],
+    ['an exercise repeated', { ...lastTimeParams(target), exerciseId: ['Pushups', 'Lunges'] }],
+    ['an unknown unit', { ...lastTimeParams(target), unit: 'stone' }],
+    ['numbers that are not JSON', { ...lastTimeParams(target), lastTime: '{' }],
+    ['numbers with no sets', { ...lastTimeParams(target), lastTime: JSON.stringify({ finishedAt: tuesday, sets: [] }) }],
+  ])('read %s as none', (_case, params) => {
+    expect(parseLastTimeParams(params)).toBeNull();
   });
 });

@@ -18,6 +18,7 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as S
 
 import { press } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { WRAPPER_OFF_MS } from './loggerMotion.ts';
 import {
   BAR_HEIGHT,
   BODY_HEIGHT,
@@ -45,14 +46,12 @@ const TEAR_SPRING = { damping: 20, stiffness: 320, mass: 0.5 };
 const UNTEAR = { duration: 200, easing: Easing.bezier(...press.easing) };
 const FLIP = { duration: 160, easing: Easing.out(Easing.cubic) };
 const FLIP_DELAY_MS = 90;
-const WRAPPER_OFF_MS = 220;
 const WRAPPER_ON_MS = 200;
 const CRUMBS_MS = 150;
 const SLIDE_OFF = 12;
-// Reduce Motion would snap these to their end value, but a fade is the reduced-motion design.
 
+// Reduce Motion would snap this to its end value, but a fade is the reduced-motion design.
 const FADE = { duration: 150, reduceMotion: ReduceMotion.Never };
-const SETTLE = { duration: 150, reduceMotion: ReduceMotion.Never };
 const LABEL_FADE_MS = 120;
 
 type ProteinBarProps = {
@@ -91,20 +90,14 @@ function Bar({ width, done, total, segments }: BarProps) {
   const gone = useSharedValue(full ? 1 : 0);
   const crumbs = useSharedValue(full ? 1 : 0);
   const crossfade = useSharedValue(1);
-  const settle = useSharedValue(1);
-  const signature = segments.join(',');
-  const previous = useRef({ done, full, target, signature });
+  const previous = useRef({ done, full, target });
 
   useEffect(() => {
     const before = previous.current;
-    previous.current = { done, full, target, signature };
+    previous.current = { done, full, target };
     const rose = done > before.done;
 
-    if (signature !== before.signature) {
-      settle.set(0.5);
-      settle.set(withTiming(1, SETTLE));
-    }
-
+    // SetRow skips its own tick haptic for the set that completes the workout, so this is the only one.
     if (rose && full) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
@@ -142,48 +135,44 @@ function Bar({ width, done, total, segments }: BarProps) {
       gone.set(withTiming(0, { duration: WRAPPER_ON_MS }));
       crumbs.set(withTiming(0, { duration: WRAPPER_ON_MS }));
     }
-  }, [done, full, target, signature, reduceMotion, tear, flip, gone, crumbs, crossfade, settle]);
+  }, [done, full, target, reduceMotion, tear, flip, gone, crumbs, crossfade]);
 
   const wrapperStyle = useAnimatedStyle(() => ({
     opacity: (1 - gone.get()) * crossfade.get(),
     transform: [{ translateX: reduceMotion ? 0 : gone.get() * SLIDE_OFF }],
   }));
 
-  const chunksStyle = useAnimatedStyle(() => ({ opacity: settle.get() }));
-
   const crumbsStyle = useAnimatedStyle(() => ({ opacity: crumbs.get() }));
 
   return (
     <View style={styles.canvas}>
-      <Animated.View style={chunksStyle}>
-        <Svg width={width} height={BAR_HEIGHT} accessible={false}>
-          <Defs>
-            <LinearGradient id="chunk" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colours.chocTop} />
-              <Stop offset="0.5" stopColor={colours.choc} />
-              <Stop offset="1" stopColor={colours.chocDark} />
-            </LinearGradient>
-          </Defs>
-          <Base layout={layout} groove={colours.groove} />
-          {layout.chunks.map((chunk) => (
-            <G key={chunk.x}>
-              <Rect x={chunk.x} y={BODY_TOP + 2} width={chunk.width} height={BODY_HEIGHT - 4} rx={2.5} fill="url(#chunk)" />
-              <Rect
-                x={chunk.x + 1.5}
-                y={BODY_TOP + 3}
-                width={Math.max(0, chunk.width - 3)}
-                height={2}
-                rx={1}
-                fill={colours.chocTop}
-                opacity={0.9}
-              />
-            </G>
-          ))}
-          {layout.chunks.length === 0 ? null : (
-            <Path d={drizzlePath(layout)} fill="none" stroke={colours.drizzle} strokeWidth={1.4} strokeLinecap="round" opacity={0.85} />
-          )}
-        </Svg>
-      </Animated.View>
+      <Svg width={width} height={BAR_HEIGHT} accessible={false}>
+        <Defs>
+          <LinearGradient id="chunk" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colours.chocTop} />
+            <Stop offset="0.5" stopColor={colours.choc} />
+            <Stop offset="1" stopColor={colours.chocDark} />
+          </LinearGradient>
+        </Defs>
+        <Base layout={layout} groove={colours.groove} />
+        {layout.chunks.map((chunk) => (
+          <G key={chunk.x}>
+            <Rect x={chunk.x} y={BODY_TOP + 2} width={chunk.width} height={BODY_HEIGHT - 4} rx={2.5} fill="url(#chunk)" />
+            <Rect
+              x={chunk.x + 1.5}
+              y={BODY_TOP + 3}
+              width={Math.max(0, chunk.width - 3)}
+              height={2}
+              rx={1}
+              fill={colours.chocTop}
+              opacity={0.9}
+            />
+          </G>
+        ))}
+        {layout.chunks.length === 0 ? null : (
+          <Path d={drizzlePath(layout)} fill="none" stroke={colours.drizzle} strokeWidth={1.4} strokeLinecap="round" opacity={0.85} />
+        )}
+      </Svg>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, crumbsStyle]}>
         <Svg width={width} height={BAR_HEIGHT} accessible={false}>
           <Circle cx={layout.x1 + 3} cy={BODY_TOP + BODY_HEIGHT - 1} r={1.4} fill={colours.choc} />

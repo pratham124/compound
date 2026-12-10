@@ -309,17 +309,6 @@ export const radius = {
   capsule: 999,
   /** Progress bars. */
   bar: 4,
-  /** The top corners of a bottom sheet (`.sheet` in the mockup). */
-  sheet: 28,
-} as const;
-
-/** A bottom sheet drawn inside a screen (`.sheet` and `.dim` in the mockup). */
-export const sheet = {
-  /** The dimmed page behind the sheet. The same in light and dark, as in the mockup. */
-  scrim: 'rgba(10,8,8,0.45)',
-  maxHeight: '86%',
-  grabberWidth: 36,
-  grabberHeight: 5,
 } as const;
 
 /**
@@ -434,13 +423,6 @@ export const motion = {
   /** The thumb of a two-option control sliding to the other side, with a strong ease-in-out (it moves on screen). */
   segmentSlideMs: 200,
   segmentSlideEasing: [0.77, 0, 0.175, 1] as const,
-  /**
-   * A bottom sheet drawn inside a screen sliding up over a dimming page, and leaving faster than it came.
-   * The curve is the iOS sheet ease-out. Under Reduce Motion it fades in place.
-   */
-  sheetEnterMs: 280,
-  sheetExitMs: 200,
-  sheetEasing: [0.32, 0.72, 0, 1] as const,
   /** Hold-to-delete: how long to hold, and how fast the fill snaps back on an early release (with the press easing). */
   holdToDeleteMs: 1500,
   holdReleaseMs: 200,

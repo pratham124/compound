@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,9 +11,10 @@ import type { LastTimes } from './lastTime.ts';
 import { closeGap } from './loggerMotion.ts';
 import { WorkoutBar } from './WorkoutBar.tsx';
 import { useJumpToCard } from './useJumpToCard.ts';
+import { useSegmentCounts } from './useSegmentCounts.ts';
 import { completedSets, type WeightUnit, type Workout, type WorkoutExerciseId } from './workout.ts';
 import type { WorkoutEdit } from './workoutEdit.ts';
-import { totalSets, upNextSet } from './workoutProgress.ts';
+import { finalSet, totalSets, upNextSet } from './workoutProgress.ts';
 import type { WorkoutRemoval } from './workoutRemoval.ts';
 
 type LoggerProps = {
@@ -36,7 +36,8 @@ export function WorkoutLogger({ workout, unit, error, finishing, onEdit, onRemov
   const { palette } = useAppearance();
   const { scrollRef, flashTokenFor, onCardLaidOut } = useJumpToCard({ cards: workout.exercises, focus, onFocusHandled });
   const upNext = upNextSet(workout);
-  const segments = useMemo(() => workout.exercises.map((exercise) => exercise.sets.length), [workout.exercises]);
+  const last = finalSet(workout);
+  const segments = useSegmentCounts(workout);
   const empty = workout.exercises.length === 0;
 
   return (
@@ -76,6 +77,7 @@ export function WorkoutLogger({ workout, unit, error, finishing, onEdit, onRemov
               flashToken={flashTokenFor(exercise.id)}
               onLaidOut={onCardLaidOut}
               upNext={upNext !== null && exercise.sets.some((set) => set.id === upNext) ? upNext : null}
+              finalSet={last !== null && exercise.sets.some((set) => set.id === last) ? last : null}
               unit={unit}
               disabled={finishing}
               onEdit={onEdit}

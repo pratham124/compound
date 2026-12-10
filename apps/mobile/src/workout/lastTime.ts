@@ -1,6 +1,7 @@
-import type { Exercise } from '@compound/contracts';
+import { Exercise } from '@compound/contracts';
+import { z } from 'zod';
 
-import { shownWeight, type WeightUnit, type WorkoutSet } from './workout.ts';
+import { shownWeight, WeightUnit, WorkoutSet } from './workout.ts';
 
 /** The ticked sets of one exercise from the most recent finished workout that has any. An exercise never done has no entry. */
 export type LastTime = { finishedAt: number; sets: [WorkoutSet, ...WorkoutSet[]] };
@@ -8,6 +9,34 @@ export type LastTime = { finishedAt: number; sets: [WorkoutSet, ...WorkoutSet[]]
 export type LastTimes = ReadonlyMap<Exercise['id'], LastTime>;
 
 export const noLastTimes: LastTimes = new Map();
+
+const lastTimeSchema: z.ZodType<LastTime> = z.object({ finishedAt: z.number(), sets: z.tuple([WorkoutSet], WorkoutSet) });
+
+const lastTimeText = z.string().transform((text, context) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    context.addIssue({ code: 'custom', message: 'The numbers are not JSON' });
+
+    return z.NEVER;
+  }
+}).pipe(lastTimeSchema);
+
+const lastTimeParamsSchema = z.object({ exerciseId: Exercise.shape.id, unit: WeightUnit, lastTime: lastTimeText });
+
+/** What the `train/last-time` sheet shows. It travels in the route's params, so the sheet needs nothing from the logger's state. */
+export type LastTimeTarget = { exerciseId: Exercise['id']; unit: WeightUnit; lastTime: LastTime };
+
+export function lastTimeParams({ exerciseId, unit, lastTime }: LastTimeTarget) {
+  return { exerciseId, unit, lastTime: JSON.stringify(lastTime) };
+}
+
+/** The target a `train/last-time` link carries, or null when a param is missing, repeated or not what `lastTimeParams` wrote. */
+export function parseLastTimeParams(params: Partial<Record<string, string | string[]>>): LastTimeTarget | null {
+  const parsed = lastTimeParamsSchema.safeParse(params);
+
+  return parsed.success ? parsed.data : null;
+}
 
 const shortDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const shortDayWithYear = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });

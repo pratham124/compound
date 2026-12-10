@@ -15,14 +15,14 @@ import Svg, { Path } from 'react-native-svg';
 import { PressableScale } from '../components/PressableScale.tsx';
 import { layout, press, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { WRAPPER_OFF_MS } from './loggerMotion.ts';
 
 const FINISH_HEIGHT = 36;
 const FINISH_SLOP = { top: (layout.minTouch - FINISH_HEIGHT) / 2, bottom: (layout.minTouch - FINISH_HEIGHT) / 2 };
 const CHECK_PATH = 'M5 12.5l4.5 4.5L19 7.5';
-// Starts as the protein bar's wrapper finishes sliding off. Never, because the colour change is the only cue under Reduce Motion.
 
+// ReduceMotion.Never, because the colour change is the only cue under Reduce Motion.
 const READY = { duration: 200, easing: Easing.bezier(...press.easing), reduceMotion: ReduceMotion.Never };
-const READY_DELAY_MS = 220;
 const UNREADY = { duration: 150, reduceMotion: ReduceMotion.Never };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -39,7 +39,7 @@ export function FinishButton({ complete, finishing, onFinish }: FinishButtonProp
   const ready = useSharedValue(complete ? 1 : 0);
 
   useEffect(() => {
-    ready.set(complete ? withDelay(READY_DELAY_MS, withTiming(1, READY)) : withTiming(0, UNREADY));
+    ready.set(complete ? withDelay(WRAPPER_OFF_MS, withTiming(1, READY)) : withTiming(0, UNREADY));
   }, [complete, ready]);
 
   const fillStyle = useAnimatedStyle(() => ({ opacity: ready.get() }));

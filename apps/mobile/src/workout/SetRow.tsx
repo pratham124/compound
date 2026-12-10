@@ -27,6 +27,8 @@ type SetRowProps = {
   set: WorkoutSet;
   index: number;
   upNext: boolean;
+  /** Ticking this set completes the workout, so the progress bar's own haptic is the only one. */
+  finishesWorkout: boolean;
   unit: WeightUnit;
   disabled: boolean;
   onEdit: (edit: WorkoutEdit) => void;
@@ -35,7 +37,7 @@ type SetRowProps = {
   register: (setId: WorkoutSetId, methods: SwipeableMethods | null) => void;
 };
 
-export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, unit, disabled, onEdit, onRemove, onOpen, register }: SetRowProps) {
+export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, finishesWorkout, unit, disabled, onEdit, onRemove, onOpen, register }: SetRowProps) {
   const { palette } = useAppearance();
   const { fontScale } = useWindowDimensions();
   const label = `Set ${index + 1}`;
@@ -98,7 +100,7 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, uni
   }
 
   function toggleDone() {
-    if (!set.done) {
+    if (!set.done && !finishesWorkout) {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
 

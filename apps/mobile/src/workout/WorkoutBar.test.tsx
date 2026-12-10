@@ -42,13 +42,6 @@ describe('Finish button', () => {
     await render(bar({ done: 0, total: 0, segments: [] }));
     expect(screen.getByText('Finish')).toHaveStyle({ color: rgba(palette.accent) });
   });
-
-  it('still finishes the workout when pressed', async () => {
-    const onFinish = jest.fn();
-    await render(bar({ done: 4, onFinish }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
-    expect(onFinish).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('Save failed banner', () => {

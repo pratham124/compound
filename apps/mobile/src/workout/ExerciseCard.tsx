@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -9,9 +9,8 @@ import { uuidv7 } from '../localDatabase/uuidv7.ts';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { ExerciseHeader } from './ExerciseHeader.tsx';
-import type { LastTime } from './lastTime.ts';
+import { lastTimeParams, type LastTime } from './lastTime.ts';
 import { LastTimeButton } from './LastTimeButton.tsx';
-import { LastTimeSheet } from './LastTimeSheet.tsx';
 import { closeGap } from './loggerMotion.ts';
 import { SetRow } from './SetRow.tsx';
 import { useFlash } from './useFlash.ts';
@@ -29,12 +28,14 @@ type ExerciseCardProps = {
   flashToken: number;
   /** The set to highlight as up next, or null when it is in another card. */
   upNext: WorkoutSetId | null;
+  /** The only set left in the workout, or null when it is in another card or more than one is left. */
+  finalSet: WorkoutSetId | null;
   onLaidOut: (id: WorkoutExerciseId, top: number) => void;
   onEdit: (edit: WorkoutEdit) => void;
   onRemove: (removal: WorkoutRemoval) => void;
 };
 
-export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, unit, disabled, flashToken, upNext, onLaidOut, onEdit, onRemove }: ExerciseCardProps) {
+export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, unit, disabled, flashToken, upNext, finalSet, onLaidOut, onEdit, onRemove }: ExerciseCardProps) {
   const { palette } = useAppearance();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
@@ -43,7 +44,6 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
   const name = entry?.name ?? 'Exercise unavailable';
   const equipment = entry === undefined ? exercise.exerciseId : displayEquipment(entry.equipment);
   const addSetLabel = `Add set to ${entry?.name ?? 'exercise'}`;
-  const [showingLastTime, setShowingLastTime] = useState(false);
   const cardStyle = useFlash(flashToken);
   const { closeOtherRows, registerRow } = useSwipeRows();
   const exerciseId = exercise.id;
@@ -70,8 +70,11 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
     onRemove({ kind: 'set', exerciseId, setId });
   }, [onRemove, exerciseId]);
 
-  const showLastTime = useCallback(() => setShowingLastTime(true), []);
-  const hideLastTime = useCallback(() => setShowingLastTime(false), []);
+  const showLastTime = useCallback(() => {
+    if (lastTime !== undefined) {
+      router.push({ pathname: '/train/last-time', params: lastTimeParams({ exerciseId: exercise.exerciseId, unit, lastTime }) });
+    }
+  }, [router, exercise.exerciseId, unit, lastTime]);
 
   return (
     <Animated.View layout={closeGap} onLayout={reportLayout} style={[styles.card, cardStyle]}>
@@ -84,9 +87,6 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
         onOpenMenu={openMenu}
       />
       {lastTime === undefined ? null : <LastTimeButton lastTime={lastTime} disabled={disabled} onPress={showLastTime} />}
-      {showingLastTime && lastTime !== undefined ? (
-        <LastTimeSheet exerciseName={name} lastTime={lastTime} unit={unit} onClose={hideLastTime} />
-      ) : null}
       <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.tableRow, styles.tableHeader]}>
         <Text style={[type.caption, styles.setNumber, large ? styles.setNumberLarge : null, { color: palette.secondary }]}>Set</Text>
         <Text style={[type.caption, styles.flexColumn, styles.columnTitle, { color: palette.secondary }]}>{unit}</Text>
@@ -100,6 +100,7 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
           set={set}
           index={index}
           upNext={set.id === upNext}
+          finishesWorkout={set.id === finalSet}
           unit={unit}
           disabled={disabled}
           onEdit={onEdit}

@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { Dimensions } from 'react-native';
@@ -217,58 +218,6 @@ describe('last time', () => {
     expect(screen.queryByLabelText(/^Last time \d/)).toBeNull();
   });
 
-  it('opens the Last time sheet with every set in the display unit, and closes on Close, outside tap, and swipe down', async () => {
-    Dimensions.set({ window: { ...window, fontScale: 1 } });
-
-    const threeSetsLastTime: LastTime = {
-      finishedAt: new Date(new Date().getFullYear(), 0, 6, 10).getTime(),
-      sets: [lastSet('70', '8'), lastSet('', '8'), lastSet('72.5', '6')],
-    };
-
-    const threeLastTimes = new Map([[Exercise.shape.id.parse('Pushups'), threeSetsLastTime]]);
-
-    await render(<WorkoutLogger workout={twoSets} unit="lb" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={threeLastTimes} />, { wrapper: Root });
-
-    const trigger = screen.getByRole('button', { name: /^Last time, \w+ 6 January, 3 sets$/ });
-
-    await fireEvent.press(trigger);
-    expect(screen.getByRole('header', { name: /^Last time · \w{3} 6 Jan$/ })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Set 1, 154.5 lb for 8 reps')).toHaveTextContent('1154.5 lb × 8');
-    expect(screen.getByLabelText('Set 2, bodyweight for 8 reps')).toHaveTextContent('28 reps');
-    expect(screen.getByLabelText('Set 3, 160 lb for 6 reps')).toHaveTextContent('3160 lb × 6');
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() => expect(screen.queryByLabelText('Set 1, 154.5 lb for 8 reps')).toBeNull());
-
-    await fireEvent.press(trigger);
-    expect(screen.getByLabelText('Set 1, 154.5 lb for 8 reps')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('last-workout-scrim', { includeHiddenElements: true }));
-    await waitFor(() => expect(screen.queryByLabelText('Set 1, 154.5 lb for 8 reps')).toBeNull());
-
-    await fireEvent.press(trigger);
-    const sheetHeader = screen.getByRole('header', { name: /^Last time · \w{3} 6 Jan$/ });
-    const sheetContainer = measuredRow(sheetHeader);
-
-    await fireEvent(sheetContainer, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } } });
-
-    const shortPan = createGestureController('last-workout-sheet-pan');
-
-    shortPan.begin();
-    shortPan.activate({ translationY: 15 });
-    shortPan.update({ translationY: 40 });
-    shortPan.end({ translationY: 40, velocityY: 0 });
-    await act(async () => { await new Promise(setImmediate); });
-    expect(screen.getByLabelText('Set 1, 154.5 lb for 8 reps')).toBeOnTheScreen();
-
-    const dismissPan = createGestureController('last-workout-sheet-pan');
-
-    dismissPan.begin();
-    dismissPan.activate({ translationY: 20 });
-    dismissPan.update({ translationY: 160 });
-    dismissPan.end({ translationY: 160, velocityY: 200 });
-    await waitFor(() => expect(screen.queryByLabelText('Set 1, 154.5 lb for 8 reps')).toBeNull());
-  });
-
   it.each([1, 2])('shows no button, and no zeros or dashes, for an exercise done for the first time (text size %d)', async (fontScale) => {
     Dimensions.set({ window: { ...window, fontScale } });
 
@@ -283,5 +232,35 @@ describe('last time', () => {
 
     expect(screen.getAllByRole('button', { name: /^Last time, / })).toHaveLength(1);
     expect(screen.queryAllByText(/^(—|0|Last time —)$/)).toEqual([]);
+  });
+});
+
+describe('the tick haptic', () => {
+  const sets = (done: boolean) => Workout.parse({ ...workout, exercises: [{ ...workout.exercises[0], sets: [
+    { id: '00000000-0000-4000-8000-000000000005', reps: '8', weight: '', unit: 'kg', done: false },
+    { id: '00000000-0000-4000-8000-000000000006', reps: '8', weight: '', unit: 'kg', done },
+  ] }] });
+
+  async function tickFirstSet(current: Workout) {
+    const impact = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
+
+    await render(<WorkoutLogger workout={current} unit="kg" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />, { wrapper: Root });
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 1 done' }));
+
+    return impact;
+  }
+
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it('taps lightly when a tick leaves sets to do', async () => {
+    const impact = await tickFirstSet(sets(false));
+
+    expect(impact).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+  });
+
+  it('stays silent on the tick that completes the workout, because the protein bar notifies instead', async () => {
+    const impact = await tickFirstSet(sets(true));
+
+    expect(impact).not.toHaveBeenCalled();
   });
 });

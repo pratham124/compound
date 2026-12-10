@@ -7,6 +7,9 @@ export const FLASH_MS = 700;
 export const ROW_EXIT_MS = 150;
 export const ROW_SLIDE_MS = 200;
 
+/** How long the protein bar's wrapper takes to slide off. The Finish button starts filling when it ends. */
+export const WRAPPER_OFF_MS = 220;
+
 export const closeGap = LinearTransition.duration(200).easing(Easing.bezier(...press.easing)).reduceMotion(ReduceMotion.System);
 
 export const ringFade = {

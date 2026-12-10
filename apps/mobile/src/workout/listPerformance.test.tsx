@@ -90,13 +90,11 @@ it('keeps the actions the same through edits and saves, so memoised rows are not
     await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
     await act(async () => { await store.byId(workout.id); });
 
-    const readyRenders = seen.slice(seen.findIndex((_, index) => index > 0) - 1);
-
-    expect(readyRenders.length).toBeGreaterThan(2);
-    expect(new Set(readyRenders.map((actions) => actions.edit)).size).toBe(1);
-    expect(new Set(readyRenders.map((actions) => actions.remove)).size).toBe(1);
-    expect(new Set(readyRenders.map((actions) => actions.finish)).size).toBe(1);
-    expect(new Set(readyRenders.map((actions) => actions.addExercise)).size).toBe(1);
+    expect(seen.length).toBeGreaterThan(2);
+    expect(new Set(seen.map((actions) => actions.edit)).size).toBe(1);
+    expect(new Set(seen.map((actions) => actions.remove)).size).toBe(1);
+    expect(new Set(seen.map((actions) => actions.finish)).size).toBe(1);
+    expect(new Set(seen.map((actions) => actions.addExercise)).size).toBe(1);
   } finally {
     native.close();
   }
