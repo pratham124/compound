@@ -503,13 +503,13 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 @keyframes archify-relay-comet-9 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
   1.332% { opacity: var(--flow-peak, 0.9); }
-  9.99% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  11.766%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  8.894% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  10.671%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-9 { 
-  0%, 2.997% { opacity: 0; }
-  9.99% { opacity: var(--flow-peak, 0.3); }
-  19.981%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  0%, 2.668% { opacity: 0; }
+  8.894% { opacity: var(--flow-peak, 0.3); }
+  18.885%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-10 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
@@ -594,9 +594,9 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 }
 @keyframes archify-relay-node-8 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  62.708% { filter: var(--ambient-node-base-filter, none); }
-  64.04%, 67.37% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  76.029% { filter: var(--ambient-node-base-filter, none); }
+  61.613% { filter: var(--ambient-node-base-filter, none); }
+  62.945%, 66.275% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  74.934% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-9 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
@@ -1028,11 +1028,11 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         <text x="54" y="200" class="t-muted" font-size="10" font-weight="600">02 / Pratham</text>
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="304" width="804" height="106" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="326" class="t-muted" font-size="10" font-weight="600">03 / Claude window</text>
+        <text x="54" y="326" class="t-muted" font-size="10" font-weight="600">03 / Claude thread in T3</text>
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="430" width="804" height="106" rx="10" class="c-lane" stroke-width="1"/>
         <rect data-graph-role="structural-frame" data-composition-frame-kind="exception-lane" data-composition-frame-id="lane-3-exception" x="46" y="436" width="792" height="94" rx="8" class="c-security-group" stroke-width="1"/>
-        <text x="54" y="452" class="t-security" font-size="10" font-weight="600">EX / Neon (agy, 2nd terminal)</text>
+        <text x="54" y="452" class="t-security" font-size="10" font-weight="600">EX / Neon thread in T3</text>
 
         <!-- Phase headers -->
         <path d="M 56 35 H 132" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
@@ -1041,9 +1041,9 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         <path d="M 180 35 H 256" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
         <rect x="196" y="27" width="44" height="16" rx="8" class="c-mask phase-chip"/>
         <text x="218" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Start</text>
-        <path d="M 322 35 H 398" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
-        <rect x="320" y="27" width="80" height="16" rx="8" class="c-mask phase-chip"/>
-        <text x="360" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Build: /ticket</text>
+        <path d="M 322 35 H 409.2" class="a-emphasis phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
+        <rect x="320" y="27" width="91.19999999999999" height="16" rx="8" class="c-mask phase-chip"/>
+        <text x="365.6" y="38.5" class="t-backend" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Build: /implement</text>
         <path d="M 464 35 H 579.2" class="a-default phase-rule" stroke-width="1" stroke-linecap="round" fill="none"/>
         <rect x="462" y="27" width="119.19999999999999" height="16" rx="8" class="c-mask phase-chip"/>
         <text x="521.6" y="38.5" class="t-muted" font-size="8" font-weight="600" text-anchor="middle" letter-spacing=".04em">Review: /review-ticket</text>
@@ -1058,7 +1058,7 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
 
 
         <!-- Edge paths -->
-        <path data-edge-from="build" data-edge-to="neoncode" data-edge-label="you run agy" data-edge-key="0" data-edge-id="e-build-neon" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="360,406;360,472" d="M 360 406 L 360 472" class="a-security" data-animate="edge" style="--step: 8;" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="build" data-edge-to="neoncode" data-edge-label="reviewer thread" data-edge-key="0" data-edge-id="e-build-neon" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="360,406;360,472" d="M 360 406 L 360 472" class="a-security" data-animate="edge" style="--step: 8;" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <path data-edge-from="build" data-edge-to="yourreview" data-edge-label="handback" data-edge-key="1" data-edge-id="e-build-review" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="360,338;360,246;454,246" d="M 360 338 L 360 254 Q 360 246 368 246 L 454 246" class="a-emphasis" data-animate="edge" style="--step: 3;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="issues" data-edge-to="worktree" data-edge-label="pick one" data-edge-key="2" data-edge-id="e-issues-worktree" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="140,120;218,120;218,346" d="M 140 120 L 210 120 Q 218 120 218 128 L 218 346" class="a-default" data-animate="edge" style="--step: 1;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="merge" data-edge-to="msend" data-edge-label="last ticket?" data-edge-key="3" data-edge-id="e-merge-msend" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="785.2,272;785.2,338" d="M 785.2 272 L 785.2 338" class="a-dashed" data-animate="edge" style="--step: 11;" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
@@ -1067,7 +1067,7 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         <path data-edge-from="pr" data-edge-to="merge" data-edge-key="6" data-edge-id="e-pr-merge" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="707.2,120;785.2,120;785.2,220" d="M 707.2 120 L 777.2 120 Q 785.2 120 785.2 128 L 785.2 220" class="a-emphasis" data-animate="edge" style="--step: 6;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="yourreview" data-edge-to="helpers" data-edge-label="requests" data-edge-key="7" data-edge-id="e-review-helpers" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="502,272;502,346" d="M 502 272 L 502 346" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="yourreview" data-edge-to="ship" data-edge-label="commit" data-edge-key="8" data-edge-id="e-review-ship" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="550,246;570.6,246;570.6,372;615.2,372" d="M 550 246 L 562.6 246 Q 570.6 246 570.6 254 L 570.6 364 Q 570.6 372 578.6 372 L 615.2 372" class="a-emphasis" data-animate="edge" style="--step: 4;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-        <path data-edge-from="ship" data-edge-to="neonship" data-edge-label="you run agy" data-edge-key="9" data-edge-id="e-ship-neon" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="707.2,372;723.2,372;723.2,552;723.2,498;707.2,498" d="M 707.2 372 L 715.2 372 Q 723.2 372 723.2 380 L 723.2 544 Q 723.2 552 723.2 544 L 723.2 506 Q 723.2 498 715.2 498 L 707.2 498" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
+        <path data-edge-from="ship" data-edge-to="neonship" data-edge-label="reviewer thread" data-edge-key="9" data-edge-id="e-ship-neon" data-composition-routing="workflow-v2-auto" data-edge-role="branch" data-composition-points="637.2,398;637.2,414;556,414;556,456;637.2,456;637.2,472" d="M 637.2 398 L 637.2 406 Q 637.2 414 629.2 414 L 564 414 Q 556 414 556 422 L 556 448 Q 556 456 564 456 L 629.2 456 Q 637.2 456 637.2 464 L 637.2 472" class="a-security" data-animate="edge" style="--step: 12;" stroke-width="1.4" marker-end="url(#arrowhead-security)"/>
         <path data-edge-from="ship" data-edge-to="pr" data-edge-label="push + open" data-edge-key="10" data-edge-id="e-ship-pr" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="661.2,346;661.2,146" d="M 661.2 346 L 661.2 146" class="a-emphasis" data-animate="edge" style="--step: 5;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <path data-edge-from="slices" data-edge-to="issues" data-edge-label="creates" data-edge-key="11" data-edge-id="e-slices-issues" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="94,398;94,426;32,426;32,120;48,120" d="M 94 398 L 94 418 Q 94 426 86 426 L 40 426 Q 32 426 32 418 L 32 128 Q 32 120 40 120 L 48 120" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <path data-edge-from="worktree" data-edge-to="build" data-edge-key="12" data-edge-id="e-worktree-build" data-composition-routing="workflow-v2-auto" data-edge-role="" data-composition-points="264,372;296,372" d="M 264 372 L 296 372" class="a-emphasis" data-animate="edge" style="--step: 2;" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
@@ -1119,8 +1119,8 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
           <text data-node-label="" x="785.2" y="251" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">Pratham merges</text>
         </g>
 
-        <g id="node-slices" data-node-id="slices" data-node-label="/to-tickets" tabindex="0" role="button" aria-label="Focus /to-tickets, splits M&lt;n&gt; of the PRD, Claude window › Milestone start" aria-pressed="false" data-node-kind="backend" data-node-sublabel="splits M&lt;n&gt; of the PRD" data-node-context="Claude window › Milestone start">
-          <title>/to-tickets · splits M&lt;n&gt; of the PRD · Claude window › Milestone start</title>
+        <g id="node-slices" data-node-id="slices" data-node-label="/to-tickets" tabindex="0" role="button" aria-label="Focus /to-tickets, splits M&lt;n&gt; of the PRD, Claude thread in T3 › Milestone start" aria-pressed="false" data-node-kind="backend" data-node-sublabel="splits M&lt;n&gt; of the PRD" data-node-context="Claude thread in T3 › Milestone start">
+          <title>/to-tickets · splits M&lt;n&gt; of the PRD · Claude thread in T3 › Milestone start</title>
           <rect x="48" y="346" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="48" y="346" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-0;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(54 352) scale(0.6875)">
@@ -1130,8 +1130,8 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
           <text x="94" y="391.1" class="t-muted" font-size="6.3" text-anchor="middle">splits M&lt;n&gt; of the PRD</text>
         </g>
 
-        <g id="node-worktree" data-node-id="worktree" data-node-label="/worktree &lt;n&gt;" tabindex="0" role="button" aria-label="Focus /worktree &lt;n&gt;, own folder + branch, Claude window › Start" aria-pressed="false" data-node-kind="backend" data-node-sublabel="own folder + branch" data-node-context="Claude window › Start">
-          <title>/worktree &lt;n&gt; · own folder + branch · Claude window › Start</title>
+        <g id="node-worktree" data-node-id="worktree" data-node-label="/worktree &lt;n&gt;" tabindex="0" role="button" aria-label="Focus /worktree &lt;n&gt;, own folder + branch, Claude thread in T3 › Start" aria-pressed="false" data-node-kind="backend" data-node-sublabel="own folder + branch" data-node-context="Claude thread in T3 › Start">
+          <title>/worktree &lt;n&gt; · own folder + branch · Claude thread in T3 › Start</title>
           <rect x="172" y="346" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="172" y="346" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-2;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(178 352) scale(0.6875)">
@@ -1141,8 +1141,8 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
           <text x="218" y="391.9" class="t-muted" font-size="7.3" text-anchor="middle">own folder + branch</text>
         </g>
 
-        <g id="node-build" data-node-id="build" data-node-label="Opus builds" tabindex="0" role="button" aria-label="Focus Opus builds, test first, per criterion, Claude window › Build: /ticket" aria-pressed="false" data-node-kind="backend" data-node-sublabel="test first, per criterion" data-node-tag="handback.md" data-node-context="Claude window › Build: /ticket">
-          <title>Opus builds · test first, per criterion · Claude window › Build: /ticket · handback.md</title>
+        <g id="node-build" data-node-id="build" data-node-label="Opus builds" tabindex="0" role="button" aria-label="Focus Opus builds, test first, per criterion, Claude thread in T3 › Build: /implement" aria-pressed="false" data-node-kind="backend" data-node-sublabel="test first, per criterion" data-node-tag="handback.md" data-node-context="Claude thread in T3 › Build: /implement">
+          <title>Opus builds · test first, per criterion · Claude thread in T3 › Build: /implement · handback.md</title>
           <rect x="296" y="338" width="128" height="68" rx="8" class="c-mask"/>
           <rect x="296" y="338" width="128" height="68" rx="8" class="c-backend" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-3;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(302 344) scale(0.6875)">
@@ -1153,19 +1153,19 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         <text x="360" y="394" class="t-backend" font-size="7" text-anchor="middle">handback.md</text>
         </g>
 
-        <g id="node-helpers" data-node-id="helpers" data-node-label="Agents" tabindex="0" role="button" aria-label="Focus Agents, look up + edit, Claude window › Review: /review-ticket" aria-pressed="false" data-node-kind="backend" data-node-sublabel="look up + edit" data-node-context="Claude window › Review: /review-ticket">
-          <title>Agents · look up + edit · Claude window › Review: /review-ticket</title>
+        <g id="node-helpers" data-node-id="helpers" data-node-label="Role threads" tabindex="0" role="button" aria-label="Focus Role threads, look up + edit, Claude thread in T3 › Review: /review-ticket" aria-pressed="false" data-node-kind="backend" data-node-sublabel="look up + edit" data-node-context="Claude thread in T3 › Review: /review-ticket">
+          <title>Role threads · look up + edit · Claude thread in T3 › Review: /review-ticket</title>
           <rect x="456" y="346" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="456" y="346" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(462 352) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" x="502" y="367" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Agents</text>
-          <text x="502" y="384" class="t-muted" font-size="8" text-anchor="middle">look up + edit</text>
+          <text data-node-label="" x="502" y="378.2" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Role threads</text>
+          <text x="502" y="393.1" class="t-muted" font-size="8" text-anchor="middle">look up + edit</text>
         </g>
 
-        <g id="node-ship" data-node-id="ship" data-node-label="/ship" tabindex="0" role="button" aria-label="Focus /ship, checks, emulator, gates, Claude window › Ship: /ship" aria-pressed="false" data-node-kind="backend" data-node-sublabel="checks, emulator, gates" data-node-context="Claude window › Ship: /ship">
-          <title>/ship · checks, emulator, gates · Claude window › Ship: /ship</title>
+        <g id="node-ship" data-node-id="ship" data-node-label="/ship" tabindex="0" role="button" aria-label="Focus /ship, checks, emulator, gates, Claude thread in T3 › Ship: /ship" aria-pressed="false" data-node-kind="backend" data-node-sublabel="checks, emulator, gates" data-node-context="Claude thread in T3 › Ship: /ship">
+          <title>/ship · checks, emulator, gates · Claude thread in T3 › Ship: /ship</title>
           <rect x="615.2" y="346" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="615.2" y="346" width="92" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 5; --flow-node-name: archify-relay-node-7;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(621.2 352) scale(0.6875)">
@@ -1175,8 +1175,8 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
           <text x="661.2" y="384" class="t-muted" font-size="6" text-anchor="middle">checks, emulator, gates</text>
         </g>
 
-        <g id="node-msend" data-node-id="msend" data-node-label="Milestone end" tabindex="0" role="button" aria-label="Focus Milestone end, /retro + sweeps, Claude window › Merge + milestone end" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/retro + sweeps" data-node-tag="then next milestone" data-node-context="Claude window › Merge + milestone end">
-          <title>Milestone end · /retro + sweeps · Claude window › Merge + milestone end · then next milestone</title>
+        <g id="node-msend" data-node-id="msend" data-node-label="Milestone end" tabindex="0" role="button" aria-label="Focus Milestone end, /retro + sweeps, Claude thread in T3 › Merge + milestone end" aria-pressed="false" data-node-kind="backend" data-node-sublabel="/retro + sweeps" data-node-tag="then next milestone" data-node-context="Claude thread in T3 › Merge + milestone end">
+          <title>Milestone end · /retro + sweeps · Claude thread in T3 › Merge + milestone end · then next milestone</title>
           <rect x="739.2" y="338" width="92" height="68" rx="8" class="c-mask"/>
           <rect x="739.2" y="338" width="92" height="68" rx="8" class="c-backend" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-11;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(745.2 344) scale(0.6875)">
@@ -1187,8 +1187,8 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         <text x="785.2" y="397.6" class="t-backend" font-size="7" text-anchor="middle">then next milestone</text>
         </g>
 
-        <g id="node-neoncode" data-node-id="neoncode" data-node-label="Neon reviews code" tabindex="0" role="button" aria-label="Focus Neon reviews code, review, then re-check, Neon (agy, 2nd terminal) › Build: /ticket" aria-pressed="false" data-node-kind="security" data-node-sublabel="review, then re-check" data-node-context="Neon (agy, 2nd terminal) › Build: /ticket">
-          <title>Neon reviews code · review, then re-check · Neon (agy, 2nd terminal) › Build: /ticket</title>
+        <g id="node-neoncode" data-node-id="neoncode" data-node-label="Neon reviews code" tabindex="0" role="button" aria-label="Focus Neon reviews code, review, then re-check, Neon thread in T3 › Build: /implement" aria-pressed="false" data-node-kind="security" data-node-sublabel="review, then re-check" data-node-context="Neon thread in T3 › Build: /implement">
+          <title>Neon reviews code · review, then re-check · Neon thread in T3 › Build: /implement</title>
           <rect x="304" y="472" width="112" height="52" rx="8" class="c-mask"/>
           <rect x="304" y="472" width="112" height="52" rx="8" class="c-security" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(310 478) scale(0.6875)">
@@ -1199,8 +1199,8 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
           <text x="360" y="517.9" class="t-muted" font-size="8" text-anchor="middle">review, then re-check</text>
         </g>
 
-        <g id="node-neonship" data-node-id="neonship" data-node-label="Neon reviews" tabindex="0" role="button" aria-label="Focus Neon reviews, fixes + his changes, Neon (agy, 2nd terminal) › Ship: /ship" aria-pressed="false" data-node-kind="security" data-node-sublabel="fixes + his changes" data-node-context="Neon (agy, 2nd terminal) › Ship: /ship">
-          <title>Neon reviews · fixes + his changes · Neon (agy, 2nd terminal) › Ship: /ship</title>
+        <g id="node-neonship" data-node-id="neonship" data-node-label="Neon reviews" tabindex="0" role="button" aria-label="Focus Neon reviews, fixes + his changes, Neon thread in T3 › Ship: /ship" aria-pressed="false" data-node-kind="security" data-node-sublabel="fixes + his changes" data-node-context="Neon thread in T3 › Ship: /ship">
+          <title>Neon reviews · fixes + his changes · Neon thread in T3 › Ship: /ship</title>
           <rect x="615.2" y="472" width="92" height="52" rx="8" class="c-mask"/>
           <rect x="615.2" y="472" width="92" height="52" rx="8" class="c-security" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-8;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(621.2 478) scale(0.6875)">
@@ -1212,9 +1212,9 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
         </g>
 
         <!-- Edge labels -->
-        <g data-edge-from="build" data-edge-to="neoncode" data-edge-label="you run agy" data-edge-key="0" data-edge-id="e-build-neon">
-          <rect x="328.6" y="429" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="360" y="439" class="t-edge-security" font-size="8" text-anchor="middle">you run agy</text>
+        <g data-edge-from="build" data-edge-to="neoncode" data-edge-label="reviewer thread" data-edge-key="0" data-edge-id="e-build-neon">
+          <rect x="319" y="429" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="360" y="439" class="t-edge-security" font-size="8" text-anchor="middle">reviewer thread</text>
         </g>
         <g data-edge-from="build" data-edge-to="yourreview" data-edge-label="handback" data-edge-key="1" data-edge-id="e-build-review">
           <rect x="382.8" y="226" width="48.4" height="14" rx="3" class="c-mask"/>
@@ -1245,9 +1245,9 @@ been cleared for every commercial, promotional, or redistributive use.</metadata
           <rect x="573.5000000000001" y="352" width="38.8" height="14" rx="3" class="c-mask"/>
           <text x="592.9000000000001" y="362" class="t-edge-emphasis" font-size="8" text-anchor="middle">commit</text>
         </g>
-        <g data-edge-from="ship" data-edge-to="neonship" data-edge-label="you run agy" data-edge-key="9" data-edge-id="e-ship-neon">
-          <rect x="691.8000000000001" y="452" width="62.8" height="14" rx="3" class="c-mask"/>
-          <text x="723.2" y="462" class="t-edge-security" font-size="8" text-anchor="middle">you run agy</text>
+        <g data-edge-from="ship" data-edge-to="neonship" data-edge-label="reviewer thread" data-edge-key="9" data-edge-id="e-ship-neon">
+          <rect x="555.6" y="436" width="82" height="14" rx="3" class="c-mask"/>
+          <text x="596.6" y="446" class="t-edge-security" font-size="8" text-anchor="middle">reviewer thread</text>
         </g>
         <g data-edge-from="ship" data-edge-to="pr" data-edge-label="push + open" data-edge-key="10" data-edge-id="e-ship-pr">
           <rect x="629.8000000000001" y="236" width="62.8" height="14" rx="3" class="c-mask"/>

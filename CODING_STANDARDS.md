@@ -1,6 +1,6 @@
 # Coding standards
 
-The reviewers apply these: the /ticket reviewer and the /ship review of changes made after the handback. Authors follow them too, but this file is read at review time rather than loaded every turn.
+The reviewers apply these: the /implement reviewer and the /ship review of changes made after the handback. Authors follow them too, but this file is read at review time rather than loaded every turn.
 
 ## Tests: no vacuous or redundant ones
 
