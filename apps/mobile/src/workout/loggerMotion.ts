@@ -7,14 +7,10 @@ export const FLASH_MS = 700;
 export const ROW_EXIT_MS = 150;
 export const ROW_SLIDE_MS = 200;
 
-export const closeGap = LinearTransition.duration(200).easing(Easing.bezier(...press.easing)).reduceMotion(ReduceMotion.System);
+/** How long the protein bar's wrapper takes to slide off. The Finish button starts filling when it ends. */
+export const WRAPPER_OFF_MS = 220;
 
-// Width is animated rather than scaleX because the fill is absolutely positioned with no children, so nothing re-lays out, and scaleX would squash its rounded ends.
-export const progressGrow = {
-  transitionProperty: 'width',
-  transitionDuration: 250,
-  transitionTimingFunction: cubicBezier(...press.easing),
-} as const;
+export const closeGap = LinearTransition.duration(200).easing(Easing.bezier(...press.easing)).reduceMotion(ReduceMotion.System);
 
 export const ringFade = {
   transitionProperty: 'opacity',

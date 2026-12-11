@@ -33,7 +33,7 @@ function Driver() {
   }
 
   return <GestureHandlerRootView>
-    <WorkoutLogger workout={workouts.state.active} unit={workouts.state.unit} error={workouts.error} finishing={false} onEdit={workouts.edit} onRemove={workouts.remove} onRetry={workouts.retry} onFinish={() => void workouts.finish()} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} />
+    <WorkoutLogger workout={workouts.state.active} unit={workouts.state.unit} error={workouts.error} finishing={false} onEdit={workouts.edit} onRemove={workouts.remove} onRetry={workouts.retry} onFinish={() => void workouts.finish()} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={workouts.lastTimes} />
     <Pressable accessibilityRole="button" accessibilityLabel="Reload persisted workout" onPress={workouts.reload}><Text>Reload persisted workout</Text></Pressable>
   </GestureHandlerRootView>;
 }

@@ -62,6 +62,7 @@ function ActiveWorkout({ workout, unit }: { workout: Workout; unit: WeightUnit }
       // Only jump to a card once the Add exercise sheet has closed and Train is showing again.
       focus={isFocused ? workouts.focus : null}
       onFocusHandled={workouts.clearFocus}
+      lastTimes={workouts.lastTimes}
     />
   );
 }

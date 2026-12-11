@@ -8,6 +8,23 @@
  * Plain TypeScript with no imports. Units are iOS points, which are React Native units.
  */
 
+/** The wrapper foil, the chocolate chunks and the drizzle on the workout header's protein bar. */
+export type ProteinBarColours = {
+  wrapTop: string;
+  wrapMid: string;
+  wrapBot: string;
+  /** The inside of the torn flap. */
+  foilIn: string;
+  /** Fold lines on the flap. */
+  foilShade: string;
+  choc: string;
+  chocTop: string;
+  chocDark: string;
+  drizzle: string;
+  /** The base showing between chunks. */
+  groove: string;
+};
+
 /** Colours for one appearance. Every text colour passes 4.5:1 on bg, card, accentSoft and charTint. */
 export type Palette = {
   /** Screen background (grouped background). */
@@ -60,6 +77,8 @@ export type Palette = {
   glassEdge: string;
   /** Hairline around the glass. */
   glassLine: string;
+  /** The protein bar in the workout header. Decorative, never text. */
+  proteinBar: ProteinBarColours;
 };
 
 /** Both appearances; screens pick one with `useAppearance()`. */
@@ -92,6 +111,18 @@ export const colors: ColorSchemes = {
     glass: 'rgba(255,255,255,0.62)',
     glassEdge: 'rgba(255,255,255,0.9)',
     glassLine: 'rgba(0,0,0,0.06)',
+    proteinBar: {
+      wrapTop: '#3A8C76',
+      wrapMid: '#276F5D',
+      wrapBot: '#1D5546',
+      foilIn: '#DCE6E2',
+      foilShade: '#B7C6C0',
+      choc: '#6E4631',
+      chocTop: '#8C5C42',
+      chocDark: '#4E2F20',
+      drizzle: '#C79A7B',
+      groove: '#3E2418',
+    },
   },
   // "Cocoa": warm brown-grey, like a room lit by a lamp.
   dark: {
@@ -120,6 +151,18 @@ export const colors: ColorSchemes = {
     glass: 'rgba(36,32,29,0.62)',
     glassEdge: 'rgba(255,255,255,0.22)',
     glassLine: 'rgba(255,255,255,0.08)',
+    proteinBar: {
+      wrapTop: '#A9E0CE',
+      wrapMid: '#8FD3BD',
+      wrapBot: '#6DB39C',
+      foilIn: '#CFD8D4',
+      foilShade: '#9FAEA8',
+      choc: '#7B5039',
+      chocTop: '#9A6649',
+      chocDark: '#563424',
+      drizzle: '#D3A887',
+      groove: '#3A2216',
+    },
   },
 };
 
@@ -190,6 +233,9 @@ export const type: Record<
  * of their size, instead of wrapping mid-word.
  */
 export const titleFit = { minimumFontScale: 0.7 } as const;
+
+/** A number in a narrow table cell (last time's "154.5 × 12") shrinks to fit, down to this share, so the reps are never cut off. */
+export const cellFit = { minimumFontScale: 0.75 } as const;
 
 /** Every number that lines up in a column (sets, money, timers) uses tabular figures. */
 export const numberVariant = ['tabular-nums'] as const;

@@ -8,6 +8,7 @@ import TabsLayout from '../../app/(tabs)/_layout.tsx';
 import Train from '../../app/(tabs)/train.tsx';
 import Today from '../../app/(tabs)/index.tsx';
 import AddExercise from '../../app/train/add-exercise.tsx';
+import LastTime from '../../app/train/last-time.tsx';
 import Finished from '../../app/train/workout-finished.tsx';
 import ExerciseInfo from '../../app/exercises/[id].tsx';
 import { AuthClientContext, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
@@ -15,6 +16,9 @@ import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
 import { WorkoutStoreContext } from './WorkoutStoreContext.ts';
 import { createWorkoutStore } from './workoutStore.ts';
 import { openTestDatabase } from './workoutTestDatabase.ts';
+
+// About 2 s on a quiet machine, but the whole mobile suite runs beside the server's in CI and starves it, so Jest's 5 s default isn't enough.
+const LONG_FLOW_MS = 30_000;
 
 it('returns from exercise info to the checked and partially typed workout, then finishes with chat hidden until Done', async () => {
   const { db, native } = openTestDatabase();
@@ -35,7 +39,7 @@ it('returns from exercise info to the checked and partially typed workout, then 
       return <AuthClientContext value={client}><WorkoutStoreContext value={open}>{children}</WorkoutStoreContext></AuthClientContext>;
     }
 
-    const app = await renderRouter({ _layout: RootLayout, '(tabs)/_layout': TabsLayout, '(tabs)/index': Today, '(tabs)/train': Train, 'train/add-exercise': AddExercise, 'train/workout-finished': Finished, 'exercises/[id]': ExerciseInfo }, { initialUrl: '/train', wrapper: Wrapper });
+    const app = await renderRouter({ _layout: RootLayout, '(tabs)/_layout': TabsLayout, '(tabs)/index': Today, '(tabs)/train': Train, 'train/add-exercise': AddExercise, 'train/last-time': LastTime, 'train/workout-finished': Finished, 'exercises/[id]': ExerciseInfo }, { initialUrl: '/train', wrapper: Wrapper });
 
     await screen.findByRole('button', { name: 'Ask Compound' });
     await fireEvent.press(screen.getByRole('button', { name: 'Start workout' }));
@@ -76,4 +80,4 @@ it('returns from exercise info to the checked and partially typed workout, then 
   } finally {
     native.close();
   }
-});
+}, LONG_FLOW_MS);

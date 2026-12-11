@@ -1,10 +1,13 @@
-import { UserId } from '@compound/contracts';
+import { Exercise, UserId } from '@compound/contracts';
 import { z } from 'zod';
 
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
+import type { LastTime, LastTimes } from './lastTime.ts';
 import { WeightUnit, Workout, type WorkoutId } from './workout.ts';
 
 const StoredWorkout = z.object({ body: z.string() });
+
+const LastTimeRow = z.object({ exerciseId: Exercise.shape.id, body: z.string().nullable() });
 
 export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function active() {
@@ -24,6 +27,36 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
       'INSERT INTO workouts (id, user_id, finished_at, body) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET finished_at = excluded.finished_at, body = excluded.body, from_server = 0 WHERE workouts.user_id = excluded.user_id',
       workout.id, userId, workout.finishedAt, JSON.stringify(workout),
     );
+  }
+
+  /** For each exercise, its ticked sets from the newest finished workout that has any. One statement for all of them. */
+  async function lastTimes(exerciseIds: readonly Exercise['id'][]): Promise<LastTimes> {
+    const rows = await db.getAllAsync(
+      `SELECT wanted.value AS exerciseId, (
+        SELECT w.body FROM workouts AS w WHERE w.user_id = ? AND w.finished_at IS NOT NULL AND EXISTS (
+          SELECT 1 FROM json_each(w.body, '$.exercises') AS e, json_each(e.value, '$.sets') AS s
+          WHERE json_extract(e.value, '$.exerciseId') = wanted.value AND json_extract(s.value, '$.done') = 1
+        ) ORDER BY w.finished_at DESC, w.id DESC LIMIT 1
+      ) AS body FROM json_each(?) AS wanted`,
+      userId, JSON.stringify(exerciseIds),
+    );
+
+    const found = new Map<Exercise['id'], LastTime>();
+
+    for (const row of z.array(LastTimeRow).parse(rows)) {
+      if (row.body === null) {
+        continue;
+      }
+
+      const workout = Workout.parse(JSON.parse(row.body));
+      const [first, ...rest] = workout.exercises.filter((exercise) => exercise.exerciseId === row.exerciseId).flatMap((exercise) => exercise.sets.filter((set) => set.done));
+
+      if (first !== undefined && workout.finishedAt !== null) {
+        found.set(row.exerciseId, { finishedAt: workout.finishedAt, sets: [first, ...rest] });
+      }
+    }
+
+    return found;
   }
 
   async function unit() {
@@ -46,7 +79,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     await db.runAsync('INSERT INTO workout_preferences (user_id, unit, revision) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET unit = excluded.unit, revision = workout_preferences.revision + 1', userId, unit);
   }
 
-  return { active, byId, save, unit, saveUnit, preference, refreshUnit };
+  return { active, byId, save, lastTimes, unit, saveUnit, preference, refreshUnit };
 }
 
 export type WorkoutStore = ReturnType<typeof createWorkoutStore>;

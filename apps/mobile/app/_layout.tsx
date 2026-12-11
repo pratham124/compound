@@ -62,6 +62,10 @@ export default function RootLayout() {
           <Stack.Protected guard={session !== null}>
             <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: motion.screenFadeMs }} />
             <Stack.Screen name="train/add-exercise" options={{ presentation: 'modal' }} />
+            <Stack.Screen
+              name="train/last-time"
+              options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }}
+            />
             <Stack.Screen name="train/workout-finished" options={{ gestureEnabled: false }} />
             <Stack.Screen
               name="exercises/index"

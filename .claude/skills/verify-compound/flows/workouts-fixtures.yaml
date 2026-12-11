@@ -20,7 +20,23 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Barbell Bench Press - Medium Grip"
           timeout: 15000
+      - assertVisible: "Last time, .*, 3 sets"
       - takeScreenshot: workout-fixture-demo
+      - tapOn:
+          text: "Last time, .*, 3 sets"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Set 1, 70 kg for 8 reps"
+          timeout: 10000
+      - assertVisible: "Set 3, 70 kg for 7 reps"
+      - tapOn:
+          text: "Close"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          notVisible: "Set 3, 70 kg for 7 reps"
+          timeout: 10000
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Empty"
       - extendedWaitUntil:
@@ -50,6 +66,7 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Barbell Bench Press - Medium Grip"
           timeout: 15000
+      - assertVisible: "Last time, .*, 3 sets"
       - takeScreenshot: workout-fixture-demo-large
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Empty"

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 import type { ScrollViewInstance } from 'react-native';
 
 import { space } from '../theme/tokens.ts';
+import { useLatest } from './useLatest.ts';
 import type { WorkoutExercise, WorkoutExerciseId } from './workout.ts';
 
 type JumpToCardOptions = {
@@ -47,13 +48,16 @@ export function useJumpToCard({ cards, focus, onFocusHandled }: JumpToCardOption
     }
   }, [focus]);
 
-  function onCardLaidOut(id: WorkoutExerciseId, top: number) {
+  const latestShow = useLatest(show);
+
+  // Cards are memoised, so this must keep its identity; `show` is read through a ref for that.
+  const onCardLaidOut = useCallback((id: WorkoutExerciseId, top: number) => {
     tops.current.set(id, top);
 
     if (waiting.current === id) {
-      show(id);
+      latestShow.current(id);
     }
-  }
+  }, [latestShow]);
 
   function flashTokenFor(id: WorkoutExerciseId) {
     return flash.id === id ? flash.token : 0;

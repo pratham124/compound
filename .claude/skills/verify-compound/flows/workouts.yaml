@@ -136,9 +136,11 @@ appId: com.pratham124.compound
       - repeat:
           times: 5
           commands:
-            - scrollUntilVisible:
-                element: "Add set to Pushups"
-                direction: DOWN
+            # A drag that starts on a weight or reps field doesn't scroll the logger on Android, so swipe up the left margin.
+            - swipe:
+                start: 2%, 75%
+                end: 2%, 25%
+                duration: 400
             - tapOn:
                 text: "Add set to Pushups"
                 waitToSettleTimeoutMs: 250
@@ -153,9 +155,10 @@ appId: com.pratham124.compound
             - repeat:
                 times: 3
                 commands:
-                  - scrollUntilVisible:
-                      element: "Add set to Pushups"
-                      direction: DOWN
+                  - swipe:
+                      start: 2%, 75%
+                      end: 2%, 25%
+                      duration: 400
                   - tapOn:
                       text: "Add set to Pushups"
                       waitToSettleTimeoutMs: 250
@@ -232,6 +235,10 @@ appId: com.pratham124.compound
           visible: "2 of 2 sets done"
           timeout: 10000
       - takeScreenshot: workout-offline-sets
+      # Every set is done: the protein bar's wrapper slides off and Finish turns solid. Neither shows in the accessibility tree.
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: workout-all-done
 
       - tapOn:
           text: "Add set to Incline Dumbbell Press"
@@ -264,6 +271,72 @@ appId: com.pratham124.compound
       - assertVisible: "Sets done: 2"
       - assertNotVisible: "Ask Compound"
       - takeScreenshot: workout-finished
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 15000
+
+- runFlow:
+    when:
+      true: ${PHASE == 'last-time'}
+    commands:
+      # Step 6c (still offline, before the finished workout uploads): a new workout shows it as last time.
+      - tapOn:
+          text: "Start workout"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 10000
+      - tapOn:
+          text: "Add exercise"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "incline dumbbell press"
+      - extendedWaitUntil:
+          visible: "Incline Dumbbell Press, Dumbbell"
+          timeout: 10000
+      - tapOn:
+          text: "Incline Dumbbell Press, Dumbbell"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Last time, .*, 2 sets"
+          timeout: 10000
+      - takeScreenshot: workout-last-time
+      - tapOn:
+          text: "Last time, .*, 2 sets"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Set 1, bodyweight for 8 reps"
+          timeout: 10000
+      - assertVisible: "Set 2, 22.5 lb for 7 reps"
+      - takeScreenshot: workout-last-time-sheet
+      - tapOn:
+          text: "Close"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          notVisible: "Set 2, 22.5 lb for 7 reps"
+          timeout: 10000
+
+- runFlow:
+    when:
+      true: ${PHASE == 'last-time-finish'}
+    commands:
+      # Ends step 6c's workout once the step 6a upload is checked, so the next run starts on Train.
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 15000
       - tapOn: "Done"
       - extendedWaitUntil:
           visible: "Start workout"
