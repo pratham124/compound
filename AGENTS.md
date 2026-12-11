@@ -33,10 +33,8 @@ Put each test file next to the file it tests, named `<file>.test.ts`, such as `a
 
 Before keeping a new test, break the behaviour it names (temporarily, with Edit) and confirm the test fails, then say in the PR which break you tried. The full rules on vacuous, redundant and flaky tests and on property tests for the promises are in `CODING_STANDARDS.md`; the reviewer enforces them.
 
-## Starting a ticket
+## Tickets, shipping and verification
 
-Start each `ready-for-agent` issue from a session on `main` with `/worktree <n>`, which opens the issue's worktree and moves the session into it. Then run `/ticket <n>` there. It claims the issue, then a builder agent builds it test-first, one acceptance criterion at a time, and a separate reviewer (Gemini 4 Neon or a Claude agent, as `~/.claude/agent-roles.yaml` sets) reviews it once with Addy Osmani's skills. It ends at `.ticket/handback.md`. Review the work in a fresh session with `/review-ticket <n>`, commit, then ship it in another fresh session with `/ship`. All three are user skills in `~/.claude/skills/`. For parallel tickets, use one pane per ticket. A hook, `.claude/hooks/require-worktree.mjs`, blocks edits to tracked files in the main checkout, because other sessions work there. Gitignored files are still editable there.
+Each `ready-for-agent` issue gets its own worktree, then `/implement <n>`, `/review-ticket <n>` and `/ship`, each in a fresh Claude thread in T3 Code. `docs/agents/workflow.md` explains how they fit together; the skills are Pratham's, in `~/.claude/skills/`. A hook, `.claude/hooks/require-worktree.mjs`, blocks edits to tracked files in the main checkout, because other sessions work there; gitignored files are still editable there.
 
-## Verification and shipping
-
-Ship every PR with `/ship`, from the PR's worktree once its work is committed. It has Neon review the changes made after `/ticket`'s handback, runs the checks CI runs, updates and drives the touched features with `verify-compound`, runs the verification gates, opens the PR and watches CI. Read `docs/agents/verification.md` when a PR implements a promise from its "Promises to verify" list or touches code in a formal check's `covers.txt`, and at the end of each milestone (both maintain sweeps). It also covers `verify-compound`, `depends.txt` and the `No verification update:` escape.
+Read `docs/agents/verification.md` when a PR implements a promise from its "Promises to verify" list or touches code in a formal check's `covers.txt`, and at the end of each milestone (both maintain sweeps). It also covers `verify-compound`, `depends.txt` and the `No verification update:` escape.

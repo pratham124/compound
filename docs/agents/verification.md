@@ -7,7 +7,7 @@ Pstack's verification skills are marked so they can't be invoked as skills. Foll
 Ship every PR with `/ship` (a user skill in `~/.claude/skills/ship/`), from the PR's worktree once its work is committed. Start Docker Desktop first if `docker info` fails, because the checks and live driving need the local stack.
 
 What it does, in order:
-- **Post-handback review:** Neon reviews only the changes made after `/ticket`'s handback, against the `refs/ticket/<n>-handback` snapshot. The rest was reviewed in `/ticket`.
+- **Post-review changes:** `/ship` reviews only the changes made after `/implement`'s review, against the `refs/ticket/<n>-reviewed` snapshot. The rest was reviewed in `/implement`.
 - **Rebase** onto `origin/main`, then the **checks** CI runs.
 - **Feature files:** creates or updates the feature-map files in `.claude/skills/verify-*/features/`, following `document.instructions` in `docs/agents/ship-settings.yaml`. Skipped when `node scripts/verification/pipeline-skips.mjs` prints `test` (docs or tooling only).
 - **Live driving:** drives each touched feature with `verify-compound`, following `test.instructions`, and keeps the screenshots under `.ticket/evidence/`.
