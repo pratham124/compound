@@ -136,9 +136,11 @@ appId: com.pratham124.compound
       - repeat:
           times: 5
           commands:
-            - scrollUntilVisible:
-                element: "Add set to Pushups"
-                direction: DOWN
+            # A drag that starts on a weight or reps field doesn't scroll the logger on Android, so swipe up the left margin.
+            - swipe:
+                start: 2%, 75%
+                end: 2%, 25%
+                duration: 400
             - tapOn:
                 text: "Add set to Pushups"
                 waitToSettleTimeoutMs: 250
@@ -153,9 +155,10 @@ appId: com.pratham124.compound
             - repeat:
                 times: 3
                 commands:
-                  - scrollUntilVisible:
-                      element: "Add set to Pushups"
-                      direction: DOWN
+                  - swipe:
+                      start: 2%, 75%
+                      end: 2%, 25%
+                      duration: 400
                   - tapOn:
                       text: "Add set to Pushups"
                       waitToSettleTimeoutMs: 250

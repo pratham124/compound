@@ -32,9 +32,9 @@ Open Train, tap Start workout, then Add exercise. Search and tap a bundled exerc
 
 ## Driving it with Maestro (`flows/workouts.yaml`)
 
-**Fixtures flow:** run `workouts-fixtures` when the change touches the logger's or Train's screen components (`WorkoutLogger`, `ExerciseCard`, `SetRow`, `SwipeDelete`, `TrainHome`, `trainSections/`, `WorkoutFixtures`), and at milestone end.
+**Fixtures flow:** run `workouts-fixtures` when the change touches the logger's or Train's screen components (`WorkoutLogger`, `WorkoutBar`, `ProteinBar`, `FinishButton`, `ExerciseCard`, `LastTimeButton`, `LastTimeSheet`, `SetRow`, `SwipeDelete`, `TrainHome`, `trainSections/`, `WorkoutFixtures`, `app/train/last-time.tsx`), and at milestone end.
 
-**Deep flow:** run `--deep` when the change touches the local workout store, its migrations, WorkoutProvider persistence or the upload outbox (`apps/mobile/src/workout/deviceWorkoutStore.ts`, `apps/mobile/src/localDatabase/`, `apps/mobile/src/workout/WorkoutProvider.tsx`, `apps/mobile/src/sync/`), and at milestone end.
+**Deep flow:** run `--deep` when the change touches the local workout store, its migrations, WorkoutProvider persistence or the upload outbox (`apps/mobile/src/workout/deviceWorkoutStore.ts`, `apps/mobile/src/localDatabase/`, `apps/mobile/src/workout/WorkoutProvider.tsx`, `useSaveQueue.ts`, `useWorkoutStore.ts`, `useLastTimes.ts`, `apps/mobile/src/sync/`), and at milestone end.
 
 Use Launch and Doctor from `../SKILL.md`, then run:
 
