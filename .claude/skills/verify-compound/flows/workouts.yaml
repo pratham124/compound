@@ -102,9 +102,9 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "How to do it"
           timeout: 10000
-      - assertVisible: "Done"
+      - assertVisible: "Back"
       - tapOn:
-          text: "Done"
+          text: "Back"
           waitToSettleTimeoutMs: 250
           retryTapIfNoChange: false
       - extendedWaitUntil:

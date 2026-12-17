@@ -83,6 +83,11 @@ appId: com.pratham124.compound
           text: "Train"
           waitToSettleTimeoutMs: 250
           retryTapIfNoChange: false
+      - runFlow: _dismiss-dev-menu.yaml
+      - tapOn:
+          text: "Train"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
       - extendedWaitUntil:
           visible: "2 of 2 sets done"
           timeout: 15000
@@ -108,6 +113,11 @@ appId: com.pratham124.compound
           visible: "Train"
           timeout: 90000
       - runFlow: _park-tools.yaml
+      - tapOn:
+          text: "Train"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - runFlow: _dismiss-dev-menu.yaml
       - tapOn:
           text: "Train"
           waitToSettleTimeoutMs: 250
