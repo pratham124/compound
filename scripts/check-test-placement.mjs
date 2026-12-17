@@ -6,14 +6,17 @@ import { posix } from 'node:path';
 
 const testName = /\.test\.(ts|tsx|mjs|js)$/;
 
-const importSpecifier = /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
+const importSpecifier =
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/gm;
 
 function packageOf(file) {
   const parts = file.split('/');
 
   if (parts.length < 2) return '';
 
-  return ['apps', 'packages', 'infra'].includes(parts[0]) && parts.length > 2 ? `${parts[0]}/${parts[1]}` : parts[0];
+  return ['apps', 'packages', 'infra'].includes(parts[0]) && parts.length > 2
+    ? `${parts[0]}/${parts[1]}`
+    : parts[0];
 }
 
 // The relative imports of a test, split by whether they land in the test's own package. A test may
@@ -38,7 +41,8 @@ function relativeImports(file) {
   return { inside, outside };
 }
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const git = (...args) =>
+  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 const tracked = git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0');
 
@@ -53,18 +57,24 @@ for (const file of files) {
   if (!isTest) continue;
 
   if (file.startsWith('apps/mobile/app/')) {
-    problems.push(`${file}: Expo Router turns every file in apps/mobile/app/ into a screen. Move the test under apps/mobile/src/ next to the logic it covers.`);
+    problems.push(
+      `${file}: Expo Router turns every file in apps/mobile/app/ into a screen. Move the test under apps/mobile/src/ next to the logic it covers.`,
+    );
     continue;
   }
 
   const { inside, outside } = relativeImports(file);
 
   if (inside.length === 0 && outside.length > 0) {
-    problems.push(`${file}: imports nothing from its own package (${packageOf(file)}), only ${outside.join(', ')}. Move the test into the package of the code it tests.`);
+    problems.push(
+      `${file}: imports nothing from its own package (${packageOf(file)}), only ${outside.join(', ')}. Move the test into the package of the code it tests.`,
+    );
   }
 }
 
 if (problems.length > 0) {
-  console.error(`Test placement problems (AGENTS.md, "Where tests live"):\n${problems.map((p) => `  ${p}`).join('\n')}`);
+  console.error(
+    `Test placement problems (AGENTS.md, "Where tests live"):\n${problems.map((p) => `  ${p}`).join('\n')}`,
+  );
   process.exit(1);
 }

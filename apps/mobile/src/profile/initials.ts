@@ -10,7 +10,11 @@ function firstGrapheme(word: string): string {
  * Empty when the name is blank or doesn't start with a letter or digit, so the caller shows the person icon instead.
  */
 export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter((word) => word !== '');
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word !== '');
+
   const first = firstGrapheme(words[0] ?? '');
 
   if (!/^[\p{L}\p{N}]/u.test(first)) {

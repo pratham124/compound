@@ -32,10 +32,22 @@ export function LastTimeButton({ lastTime, disabled, onPress }: LastTimeButtonPr
       onPress={onPress}
       style={styles.button}
     >
-      <Svg width={ICON_SIZE} height={ICON_SIZE} viewBox="0 0 24 24" accessible={false} style={styles.icon}>
+      <Svg
+        width={ICON_SIZE}
+        height={ICON_SIZE}
+        viewBox="0 0 24 24"
+        accessible={false}
+        style={styles.icon}
+      >
         <Circle cx={12} cy={12} r={9.5} fill="none" stroke={palette.accent} strokeWidth={1.8} />
         <Circle cx={12} cy={8.2} r={1.1} fill={palette.accent} />
-        <Path d="M12 11.5v5" fill="none" stroke={palette.accent} strokeWidth={1.8} strokeLinecap="round" />
+        <Path
+          d="M12 11.5v5"
+          fill="none"
+          stroke={palette.accent}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+        />
       </Svg>
       <Text style={[type.footnote, styles.label, { color: palette.accent }]}>{text}</Text>
     </PressableScale>

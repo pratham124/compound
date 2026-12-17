@@ -28,17 +28,24 @@ function fakeNative({ excludedFolders }: { excludedFolders: string[] }) {
 
 describe('resolveBackupExclusion', () => {
   it('throws on iOS when the native module is missing, instead of opening a backed-up database', () => {
-    expect(() => resolveBackupExclusion({ os: 'ios', load: () => null })).toThrow('BackupExclusion');
+    expect(() => resolveBackupExclusion({ os: 'ios', load: () => null })).toThrow(
+      'BackupExclusion',
+    );
   });
 
   it('uses the module on iOS', () => {
     const { native } = fakeNative({ excludedFolders: [] });
 
-    expect(resolveBackupExclusion({ os: 'ios', load: () => native })).toEqual({ platform: 'ios', native });
+    expect(resolveBackupExclusion({ os: 'ios', load: () => native })).toEqual({
+      platform: 'ios',
+      native,
+    });
   });
 
   it('needs no module on Android', () => {
-    expect(resolveBackupExclusion({ os: 'android', load: () => null })).toEqual({ platform: 'other' });
+    expect(resolveBackupExclusion({ os: 'android', load: () => null })).toEqual({
+      platform: 'other',
+    });
   });
 });
 
@@ -46,13 +53,21 @@ describe('localDatabaseDirectory', () => {
   it('is the folder the native side prepared on iOS, the same one the database opens in', () => {
     const { native } = fakeNative({ excludedFolders: [] });
 
-    expect(localDatabaseDirectory({ backupExclusion: { platform: 'ios', native }, defaultDirectory: '/documents/SQLite' })).toBe(
-      '/app-support/compound-db',
-    );
+    expect(
+      localDatabaseDirectory({
+        backupExclusion: { platform: 'ios', native },
+        defaultDirectory: '/documents/SQLite',
+      }),
+    ).toBe('/app-support/compound-db');
   });
 
   it('is the default folder on Android', () => {
-    expect(localDatabaseDirectory({ backupExclusion: { platform: 'other' }, defaultDirectory: '/data/SQLite' })).toBe('/data/SQLite');
+    expect(
+      localDatabaseDirectory({
+        backupExclusion: { platform: 'other' },
+        defaultDirectory: '/data/SQLite',
+      }),
+    ).toBe('/data/SQLite');
   });
 });
 
@@ -102,7 +117,12 @@ describe('checkBackupExclusion', () => {
   it('reports excluded when the folder the database is in carries the flag', () => {
     const { native } = fakeNative({ excludedFolders: ['/app-support/compound-db'] });
 
-    expect(checkBackupExclusion({ databasePath: '/app-support/compound-db/logger.db', backupExclusion: ios(native) })).toEqual({
+    expect(
+      checkBackupExclusion({
+        databasePath: '/app-support/compound-db/logger.db',
+        backupExclusion: ios(native),
+      }),
+    ).toEqual({
       kind: 'excluded',
       directory: '/app-support/compound-db',
     });
@@ -111,7 +131,12 @@ describe('checkBackupExclusion', () => {
   it('reports included when the database is in a folder without the flag, even though the right folder is flagged', () => {
     const { native } = fakeNative({ excludedFolders: ['/app-support/compound-db'] });
 
-    expect(checkBackupExclusion({ databasePath: '/documents/SQLite/logger.db', backupExclusion: ios(native) })).toEqual({
+    expect(
+      checkBackupExclusion({
+        databasePath: '/documents/SQLite/logger.db',
+        backupExclusion: ios(native),
+      }),
+    ).toEqual({
       kind: 'included',
       directory: '/documents/SQLite',
     });
@@ -120,13 +145,21 @@ describe('checkBackupExclusion', () => {
   it('only reads the flag, so the check can not make a wrong answer come out right', () => {
     const { native, calls } = fakeNative({ excludedFolders: [] });
 
-    checkBackupExclusion({ databasePath: '/documents/SQLite/logger.db', backupExclusion: ios(native) });
+    checkBackupExclusion({
+      databasePath: '/documents/SQLite/logger.db',
+      backupExclusion: ios(native),
+    });
 
     expect(calls).toEqual(['read']);
   });
 
   it('reports unsupported on Android', () => {
-    expect(checkBackupExclusion({ databasePath: '/data/SQLite/logger.db', backupExclusion: { platform: 'other' } })).toEqual({
+    expect(
+      checkBackupExclusion({
+        databasePath: '/data/SQLite/logger.db',
+        backupExclusion: { platform: 'other' },
+      }),
+    ).toEqual({
       kind: 'unsupported',
     });
   });

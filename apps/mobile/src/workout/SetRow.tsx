@@ -1,9 +1,25 @@
 import * as Haptics from 'expo-haptics';
 import { memo, useCallback, useState } from 'react';
-import { StyleSheet, TextInput, View, useWindowDimensions, type AccessibilityActionEvent } from 'react-native';
+import {
+  StyleSheet,
+  TextInput,
+  View,
+  useWindowDimensions,
+  type AccessibilityActionEvent,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { Easing, useReducedMotion, useSharedValue, withTiming, type ExitAnimationsValues, type LayoutAnimation, type SharedValue } from 'react-native-reanimated';
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, {
+  Easing,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+  type ExitAnimationsValues,
+  type LayoutAnimation,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -12,7 +28,14 @@ import { layout, press, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { closeGap, ringFade, ROW_EXIT_MS, ROW_SLIDE_MS, upNextColour } from './loggerMotion.ts';
 import { DELETE_WIDTH, pastDeletePoint, SwipeDelete } from './SwipeDelete.tsx';
-import { shownWeight, validSet, type WeightUnit, type WorkoutExerciseId, type WorkoutSet, type WorkoutSetId } from './workout.ts';
+import {
+  shownWeight,
+  validSet,
+  type WeightUnit,
+  type WorkoutExerciseId,
+  type WorkoutSet,
+  type WorkoutSetId,
+} from './workout.ts';
 import type { WorkoutEdit } from './workoutEdit.ts';
 
 const CHECK_PATH = 'M5 12.5l4.5 4.5L19 7.5';
@@ -37,7 +60,19 @@ type SetRowProps = {
   register: (setId: WorkoutSetId, methods: SwipeableMethods | null) => void;
 };
 
-export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, finishesWorkout, unit, disabled, onEdit, onRemove, onOpen, register }: SetRowProps) {
+export const SetRow = memo(function SetRow({
+  exerciseId,
+  set,
+  index,
+  upNext,
+  finishesWorkout,
+  unit,
+  disabled,
+  onEdit,
+  onRemove,
+  onOpen,
+  register,
+}: SetRowProps) {
   const { palette } = useAppearance();
   const { fontScale } = useWindowDimensions();
   const label = `Set ${index + 1}`;
@@ -54,7 +89,11 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
   const setId = set.id;
   const removeSet = useCallback(() => onRemove(setId), [onRemove, setId]);
   const openRow = useCallback(() => onOpen(setId), [onOpen, setId]);
-  const registerRow = useCallback((methods: SwipeableMethods | null) => register(setId, methods), [register, setId]);
+
+  const registerRow = useCallback(
+    (methods: SwipeableMethods | null) => register(setId, methods),
+    [register, setId],
+  );
 
   // The swipeable springs back to the Delete slot the moment the finger lifts, which clears `armed` before its JS callbacks run,
   // so whether a full swipe deletes is decided here, from where the finger let go.
@@ -64,7 +103,10 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
     activeOffsetX: [SWIPE_FROM_RIGHT, SWIPE_FROM_LEFT],
     onDeactivate: (event) => {
       'worklet';
-      const deletes = !event.canceled && pastDeletePoint(Math.min(0, openOffset.get() + event.translationX), rowWidth.get());
+
+      const deletes =
+        !event.canceled &&
+        pastDeletePoint(Math.min(0, openOffset.get() + event.translationX), rowWidth.get());
 
       swipedAway.set(deletes);
 
@@ -83,7 +125,14 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
       initialValues: { opacity: 1, transform: [{ translateX: 0 }] },
       animations: {
         opacity: withTiming(0, { duration: ROW_EXIT_MS, easing: Easing.bezier(...press.easing) }),
-        transform: [{ translateX: withTiming(slide, { duration: ROW_SLIDE_MS, easing: Easing.bezier(...press.easing) }) }],
+        transform: [
+          {
+            translateX: withTiming(slide, {
+              duration: ROW_SLIDE_MS,
+              easing: Easing.bezier(...press.easing),
+            }),
+          },
+        ],
       },
     };
   };
@@ -116,7 +165,14 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
   }
 
   function renderDelete(_progress: SharedValue<number>, translation: SharedValue<number>) {
-    return <SwipeDelete translation={translation} armed={armed} rowWidth={rowWidth} onDelete={removeWithoutSwipe} />;
+    return (
+      <SwipeDelete
+        translation={translation}
+        armed={armed}
+        rowWidth={rowWidth}
+        onDelete={removeWithoutSwipe}
+      />
+    );
   }
 
   return (
@@ -147,7 +203,14 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
                   onAccessibilityAction={deleteFromAccessibility}
                   style={[styles.setNumber, wideText ? styles.setNumberLarge : null]}
                 >
-                  <Animated.Text style={[type.body, styles.strong, upNextColour, { color: upNext ? palette.accent : palette.label }]}>
+                  <Animated.Text
+                    style={[
+                      type.body,
+                      styles.strong,
+                      upNextColour,
+                      { color: upNext ? palette.accent : palette.label },
+                    ]}
+                  >
                     {index + 1}
                   </Animated.Text>
                 </View>
@@ -163,11 +226,19 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
                     onFocus={() => setTyping('weight')}
                     onBlur={() => setTyping(null)}
                     onChangeText={changeWeight}
-                    style={[type.body, styles.input, { color: palette.label, backgroundColor: palette.bg }]}
+                    style={[
+                      type.body,
+                      styles.input,
+                      { color: palette.label, backgroundColor: palette.bg },
+                    ]}
                   />
                   <Animated.View
                     pointerEvents="none"
-                    style={[styles.focusRing, ringFade, { borderColor: palette.accent, opacity: typing === 'weight' ? 1 : 0 }]}
+                    style={[
+                      styles.focusRing,
+                      ringFade,
+                      { borderColor: palette.accent, opacity: typing === 'weight' ? 1 : 0 },
+                    ]}
                   />
                 </View>
                 <View style={styles.flexColumn}>
@@ -181,11 +252,19 @@ export const SetRow = memo(function SetRow({ exerciseId, set, index, upNext, fin
                     onFocus={() => setTyping('reps')}
                     onBlur={() => setTyping(null)}
                     onChangeText={changeReps}
-                    style={[type.body, styles.input, { color: palette.label, backgroundColor: palette.bg }]}
+                    style={[
+                      type.body,
+                      styles.input,
+                      { color: palette.label, backgroundColor: palette.bg },
+                    ]}
                   />
                   <Animated.View
                     pointerEvents="none"
-                    style={[styles.focusRing, ringFade, { borderColor: palette.accent, opacity: typing === 'reps' ? 1 : 0 }]}
+                    style={[
+                      styles.focusRing,
+                      ringFade,
+                      { borderColor: palette.accent, opacity: typing === 'reps' ? 1 : 0 },
+                    ]}
                   />
                 </View>
                 <PressableScale
@@ -247,6 +326,18 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   focusRing: { ...StyleSheet.absoluteFill, borderRadius: radius.field, borderWidth: 2 },
-  checkTarget: { width: layout.minTouch, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  checkCircle: { width: 28, height: 28, borderWidth: 2, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center' },
+  checkTarget: {
+    width: layout.minTouch,
+    minHeight: layout.minTouch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkCircle: {
+    width: 28,
+    height: 28,
+    borderWidth: 2,
+    borderRadius: radius.capsule,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

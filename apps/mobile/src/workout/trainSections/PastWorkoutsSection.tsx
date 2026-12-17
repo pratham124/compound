@@ -10,10 +10,17 @@ export function PastWorkoutsSection() {
   const { palette } = useAppearance();
 
   return (
-    <View accessibilityLabel="Past workouts" style={[sectionStyles.card, { backgroundColor: palette.card }]}>
-      <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>This week</Text>
+    <View
+      accessibilityLabel="Past workouts"
+      style={[sectionStyles.card, { backgroundColor: palette.card }]}
+    >
+      <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>
+        This week
+      </Text>
       <WeekStrip />
-      <Text style={[type.subheadline, sectionStyles.empty, { color: palette.secondary }]}>Finished workouts aren't shown here yet.</Text>
+      <Text style={[type.subheadline, sectionStyles.empty, { color: palette.secondary }]}>
+        Finished workouts aren't shown here yet.
+      </Text>
     </View>
   );
 }
@@ -23,7 +30,9 @@ function WeekStrip() {
 
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.week}>
-      {WEEK_DAYS.map((letter, index) => <WeekDay key={index} letter={letter} isToday={index === today} />)}
+      {WEEK_DAYS.map((letter, index) => (
+        <WeekDay key={index} letter={letter} isToday={index === today} />
+      ))}
     </View>
   );
 }
@@ -34,8 +43,18 @@ function WeekDay({ letter, isToday }: { letter: string; isToday: boolean }) {
 
   return (
     <View style={styles.day}>
-      <Text style={[type.caption, isToday ? styles.todayLabel : styles.dayLabel, { color: colour }]}>{letter}</Text>
-      <View style={[styles.dayRing, isToday ? styles.todayRing : null, { borderColor: isToday ? palette.accent : palette.separatorStrong }]} />
+      <Text
+        style={[type.caption, isToday ? styles.todayLabel : styles.dayLabel, { color: colour }]}
+      >
+        {letter}
+      </Text>
+      <View
+        style={[
+          styles.dayRing,
+          isToday ? styles.todayRing : null,
+          { borderColor: isToday ? palette.accent : palette.separatorStrong },
+        ]}
+      />
     </View>
   );
 }

@@ -21,14 +21,20 @@ export function startTickWorker({ sqs, queueUrl, logger }: TickWorkerOptions) {
 
   async function poll(): Promise<void> {
     const { Messages: messages = [] } = await sqs.send(
-      new ReceiveMessageCommand({ QueueUrl: queueUrl, WaitTimeSeconds: LONG_POLL_SECONDS, MaxNumberOfMessages: 10 }),
+      new ReceiveMessageCommand({
+        QueueUrl: queueUrl,
+        WaitTimeSeconds: LONG_POLL_SECONDS,
+        MaxNumberOfMessages: 10,
+      }),
       { abortSignal: signal },
     );
 
     for (const message of messages) {
       try {
         handleTick(parseTick(message.Body ?? ''), logger);
-        await sqs.send(new DeleteMessageCommand({ QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle }));
+        await sqs.send(
+          new DeleteMessageCommand({ QueueUrl: queueUrl, ReceiptHandle: message.ReceiptHandle }),
+        );
       } catch (error) {
         // Left undeleted on purpose: the queue redelivers it, then moves it to the dead-letter queue.
         logger.error({ error: String(error) }, 'tick not handled');

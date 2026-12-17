@@ -12,7 +12,10 @@ test('the session token reveals nothing about the person and is kept in Valkey',
 
   assert.match(token, /^[A-Za-z0-9]{20,}$/);
   assert.ok(!token.includes(email));
-  assert.ok(stored !== null && stored.includes(email), 'the session record, with the person, is in Valkey under the token');
+  assert.ok(
+    stored !== null && stored.includes(email),
+    'the session record, with the person, is in Valkey under the token',
+  );
 });
 
 test('every request looks the session up in Valkey, so removing it there ends the session at once', async (t) => {

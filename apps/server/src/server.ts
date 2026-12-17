@@ -30,10 +30,20 @@ const auth = createAuth({
   mailer: mailerFor(config.signInMailer),
 });
 
-const app = buildApp({ logger: true, healthChecks: connections.healthChecks, auth, apiPool: connections.apiPool, syncKinds: SYNC_KINDS });
+const app = buildApp({
+  logger: true,
+  healthChecks: connections.healthChecks,
+  auth,
+  apiPool: connections.apiPool,
+  syncKinds: SYNC_KINDS,
+});
 
 // The laptop runs the api and worker roles in one process (PRD section 12).
-const worker = startTickWorker({ sqs: connections.sqs, queueUrl: connections.ticksQueueUrl, logger: app.log });
+const worker = startTickWorker({
+  sqs: connections.sqs,
+  queueUrl: connections.ticksQueueUrl,
+  logger: app.log,
+});
 
 app.addHook('onClose', async () => {
   await worker.stop();

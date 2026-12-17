@@ -1,7 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
+import {
+  GestureDetector,
+  useCompetingGestures,
+  usePanGesture,
+  useTapGesture,
+} from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -17,7 +22,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { chatButton, motion, press, shadow } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { Mochi } from './Mochi.tsx';
-import { positionFromRelease, restingPoint, type ButtonPosition, type ScreenBox } from './position.ts';
+import {
+  positionFromRelease,
+  restingPoint,
+  type ButtonPosition,
+  type ScreenBox,
+} from './position.ts';
 
 /** How the button arrives when it mounts: the first time after launch, or at once. */
 export type ChatButtonAppear = 'entrance' | 'instant';
@@ -86,7 +96,10 @@ export function ChatButton({
             motion.splashFadeMs,
             reduceMotion
               ? withTiming(1, { duration: chatButton.fade.durationMs, easing: FADE_EASING })
-              : withTiming(1, { duration: chatButton.entrance.durationMs, easing: ENTRANCE_EASING }),
+              : withTiming(1, {
+                  duration: chatButton.entrance.durationMs,
+                  easing: ENTRANCE_EASING,
+                }),
           ),
         );
         break;
@@ -111,7 +124,12 @@ export function ChatButton({
       const timing = { duration: chatButton.popBack.durationMs, easing: ENTRANCE_EASING };
 
       if (!reduceMotion) {
-        pop.set(withSequence(withTiming(chatButton.entrance.fromScale, { duration: 0 }), withTiming(1, timing)));
+        pop.set(
+          withSequence(
+            withTiming(chatButton.entrance.fromScale, { duration: 0 }),
+            withTiming(1, timing),
+          ),
+        );
       }
 
       fade.set(withTiming(1, timing));
@@ -119,7 +137,9 @@ export function ChatButton({
       return;
     }
 
-    fade.set(withTiming(faded ? 0 : 1, { duration: chatButton.fade.durationMs, easing: FADE_EASING }));
+    fade.set(
+      withTiming(faded ? 0 : 1, { duration: chatButton.fade.durationMs, easing: FADE_EASING }),
+    );
   }, [visibility, faded, reduceMotion, fade, pop]);
 
   function commit(next: ButtonPosition) {
@@ -135,7 +155,12 @@ export function ChatButton({
       'worklet';
 
       if (reduceMotion) {
-        dim.set(withTiming(press.reducedMotionOpacity, { duration: press.durationMs, easing: PRESS_EASING }));
+        dim.set(
+          withTiming(press.reducedMotionOpacity, {
+            duration: press.durationMs,
+            easing: PRESS_EASING,
+          }),
+        );
       } else {
         scale.set(withTiming(press.scale, { duration: press.durationMs, easing: PRESS_EASING }));
       }
@@ -151,8 +176,18 @@ export function ChatButton({
     },
     onUpdate: (event) => {
       'worklet';
-      x.set(Math.min(Math.max(dragFromX.get() + event.translationX, 0), screen.width - chatButton.touch));
-      y.set(Math.min(Math.max(dragFromY.get() + event.translationY, screen.insetTop), screen.height - chatButton.touch));
+      x.set(
+        Math.min(
+          Math.max(dragFromX.get() + event.translationX, 0),
+          screen.width - chatButton.touch,
+        ),
+      );
+      y.set(
+        Math.min(
+          Math.max(dragFromY.get() + event.translationY, screen.insetTop),
+          screen.height - chatButton.touch,
+        ),
+      );
     },
     onDeactivate: (event) => {
       'worklet';
@@ -168,7 +203,10 @@ export function ChatButton({
         x.set(target.x);
         y.set(target.y);
       } else {
-        const spring = { duration: chatButton.snapSpring.response * 1000, dampingRatio: chatButton.snapSpring.dampingRatio };
+        const spring = {
+          duration: chatButton.snapSpring.response * 1000,
+          dampingRatio: chatButton.snapSpring.dampingRatio,
+        };
 
         x.set(withSpring(target.x, { ...spring, velocity: event.velocityX }));
         y.set(withSpring(target.y, { ...spring, velocity: event.velocityY }));
@@ -201,7 +239,11 @@ export function ChatButton({
 
     return {
       opacity: intro.get() * fade.get() * dim.get(),
-      transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: introScale * pop.get() * scale.get() }],
+      transform: [
+        { translateX: x.get() },
+        { translateY: y.get() },
+        { scale: introScale * pop.get() * scale.get() },
+      ],
     };
   });
 

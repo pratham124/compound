@@ -1,23 +1,47 @@
 import { StyleSheet, View } from 'react-native';
 
+import type { Routine } from '../routines/routine.ts';
+import type { RoutinesState } from '../routines/RoutinesProvider.tsx';
 import { layout } from '../theme/tokens.ts';
 import { NextDaySection } from './trainSections/NextDaySection.tsx';
 import { PastWorkoutsSection } from './trainSections/PastWorkoutsSection.tsx';
 import { PersonalRecordsSection } from './trainSections/PersonalRecordsSection.tsx';
+import { RoutinesSection } from './trainSections/RoutinesSection.tsx';
 import { StartWorkoutRow } from './trainSections/StartWorkoutRow.tsx';
 
 type TrainHomeProps = {
   starting: boolean;
   disabled: boolean;
   onStart: () => void;
+  routines: RoutinesState;
+  onNewRoutine: () => void;
+  onOpenRoutine: (routine: Routine) => void;
+  onRetryRoutines: () => void;
 };
 
-export function TrainHome({ starting, disabled, onStart }: TrainHomeProps) {
+export function TrainHome({
+  starting,
+  disabled,
+  onStart,
+  routines,
+  onNewRoutine,
+  onOpenRoutine,
+  onRetryRoutines,
+}: TrainHomeProps) {
+  // Which day is next comes with the current routine (#59); until then the card only invites a first routine.
+  const noRoutines = routines.kind === 'ready' && routines.routines.length === 0;
+
   return (
     <View style={styles.sections}>
-      <NextDaySection />
+      {noRoutines ? <NextDaySection onNewRoutine={onNewRoutine} /> : null}
       <StartWorkoutRow starting={starting} disabled={disabled} onStart={onStart} />
       <PastWorkoutsSection />
+      <RoutinesSection
+        routines={routines}
+        onNewRoutine={onNewRoutine}
+        onOpenRoutine={onOpenRoutine}
+        onRetry={onRetryRoutines}
+      />
       <PersonalRecordsSection />
     </View>
   );

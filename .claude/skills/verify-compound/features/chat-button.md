@@ -1,11 +1,11 @@
 # Chat button and quick chat
 
-A small mochi button floats over the app. Tapping it opens the Ask Compound sheet, which shows which screen it was opened from and a `Close` button. The button can be dragged and snaps to a screen edge. It is hidden on the Chat tab, Settings, the sign-in screens, and while a workout is in progress, and fades while the keyboard is up.
+A small mochi button floats over the app. Tapping it opens the Ask Compound sheet, which shows which screen it was opened from and a `Close` button. The button can be dragged and snaps to a screen edge. It is hidden on the Chat tab, Settings, the sign-in screens, the task screens (New routine and its exercise picker, Workout done), and while a workout is in progress, and fades while the keyboard is up.
 
 ## Sub-features
 
 - `chat-button-shown` shows the button on Today, Train, Money and Trends.
-- `chat-button-hidden` hides the button on the Chat tab, on Settings and on the sign-in screens.
+- `chat-button-hidden` hides the button on the Chat tab, on Settings, on the sign-in screens, on New routine and its exercise picker (`/train/new-routine`, `/train/routine-exercise`; `flows/routines.yaml` asserts `Ask Compound` is absent there), and on Workout done.
 - `chat-sheet-open` opens the sheet from the button and says which screen it came from.
 - `chat-sheet-close` closes the sheet with `Close` and the button comes back.
 - `chat-button-drag` moves the button and snaps it to an edge, remembered after a restart.

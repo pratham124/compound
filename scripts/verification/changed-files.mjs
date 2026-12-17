@@ -2,7 +2,8 @@
 // and whether the change is docs/tooling only.
 import { execFileSync } from 'node:child_process';
 
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const git = (cwd, ...args) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 export function baseRef(cwd) {
   const exists = (ref) => {
@@ -18,10 +19,14 @@ export function baseRef(cwd) {
   for (const ref of ['origin/main', 'main']) if (exists(ref)) return ref;
 
   try {
-    const remotes = git(cwd, 'for-each-ref', '--format=%(refname)', 'refs/remotes/*/main').split('\n').filter(Boolean);
+    const remotes = git(cwd, 'for-each-ref', '--format=%(refname)', 'refs/remotes/*/main')
+      .split('\n')
+      .filter(Boolean);
 
     return remotes.find(exists) ?? null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export function mergeBase(cwd) {
@@ -29,7 +34,11 @@ export function mergeBase(cwd) {
 
   if (!ref) return null;
 
-  try { return git(cwd, 'merge-base', 'HEAD', ref); } catch { return null; }
+  try {
+    return git(cwd, 'merge-base', 'HEAD', ref);
+  } catch {
+    return null;
+  }
 }
 
 // Repo-relative paths changed between the merge-base with main and HEAD, or null if no base.

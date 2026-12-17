@@ -2,7 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 
-import { ChatButton, type ChatButtonAppear, type ChatButtonVisibility, PAN_TEST_ID, TAP_TEST_ID } from './ChatButton.tsx';
+import {
+  ChatButton,
+  type ChatButtonAppear,
+  type ChatButtonVisibility,
+  PAN_TEST_ID,
+  TAP_TEST_ID,
+} from './ChatButton.tsx';
 import { chatButton, motion, press } from '../theme/tokens.ts';
 import { currentStyle } from '../testing/animatedStyle.ts';
 import type { ButtonPosition } from './position.ts';
@@ -66,7 +72,10 @@ describe('ChatButton tap', () => {
     const moved: ButtonPosition[] = [];
     let presses = 0;
 
-    await renderButton({ onMoved: (position) => moved.push(position), onPress: () => (presses += 1) });
+    await renderButton({
+      onMoved: (position) => moved.push(position),
+      onPress: () => (presses += 1),
+    });
 
     const tap = createGestureController(TAP_TEST_ID);
 
@@ -161,7 +170,9 @@ describe('ChatButton first appearance', () => {
     await renderButton({ appear: 'entrance' });
     await screen.rerender(buttonTree({ appear: 'instant' }));
 
-    await act(() => jest.advanceTimersByTime(motion.splashFadeMs + chatButton.entrance.durationMs / 4));
+    await act(() =>
+      jest.advanceTimersByTime(motion.splashFadeMs + chatButton.entrance.durationMs / 4),
+    );
 
     const { scale } = currentStyle(button()).transform[2];
 

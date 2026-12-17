@@ -1,4 +1,4 @@
-// Written by hand to match migrations/0004_workouts.sql. A migration that changes a column changes this file in the same commit.
+// Written by hand to match migrations/0004_workouts.sql and 0006_routines.sql. A migration that changes a column changes this file in the same commit.
 
 export type WorkoutsTable = {
   user_id: string;
@@ -26,8 +26,35 @@ export type WorkoutSetsTable = {
   unit: 'kg' | 'lb';
 };
 
+export type RoutinesTable = {
+  user_id: string;
+  id: string;
+  name: string;
+};
+
+export type RoutineDaysTable = {
+  user_id: string;
+  routine_id: string;
+  id: string;
+  position: number;
+  name: string;
+};
+
+export type RoutineDayExercisesTable = {
+  user_id: string;
+  routine_day_id: string;
+  id: string;
+  position: number;
+  exercise_id: string;
+  target_sets: number;
+  target_reps: number;
+};
+
 export type WorkoutsDatabase = {
   workouts: WorkoutsTable;
   workout_exercises: WorkoutExercisesTable;
   workout_sets: WorkoutSetsTable;
+  routines: RoutinesTable;
+  routine_days: RoutineDaysTable;
+  routine_day_exercises: RoutineDayExercisesTable;
 };

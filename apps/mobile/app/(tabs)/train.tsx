@@ -1,13 +1,22 @@
 import { Platform, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TabScreen } from '../../src/components/TabScreen.tsx';
 import { ExerciseSearchButton } from '../../src/exercises/ExerciseSearchButton.tsx';
 import { useAppearance } from '../../src/theme/useAppearance.ts';
 import { Button } from '../../src/components/Button.tsx';
+import { ClayButton } from '../../src/components/ClayButton.tsx';
+import { useRoutines } from '../../src/routines/RoutinesProvider.tsx';
+import {
+  holdFinishedWorkout,
+  releaseFinishedWorkoutHold,
+  useFinishedWorkoutHold,
+  type FinishedWorkoutSnapshot,
+} from '../../src/workout/finishedWorkoutHold.ts';
 import { useWorkouts } from '../../src/workout/WorkoutProvider.tsx';
+import type { WorkoutState } from '../../src/workout/useWorkoutStore.ts';
 import { WorkoutLogger } from '../../src/workout/WorkoutLogger.tsx';
 import { TrainHome } from '../../src/workout/TrainHome.tsx';
 import type { WeightUnit, Workout } from '../../src/workout/workout.ts';
@@ -15,19 +24,58 @@ import type { WeightUnit, Workout } from '../../src/workout/workout.ts';
 export default function TrainScreen() {
   const { palette } = useAppearance();
   const { state, reload } = useWorkouts();
+  const { reload: reloadRoutines } = useRoutines();
+  const held = useFinishedWorkoutHold();
 
-  useFocusEffect(useCallback(() => { reload(); }, [reload]));
+  useFocusEffect(
+    useCallback(() => {
+      releaseFinishedWorkoutHold();
+      reload();
+      reloadRoutines();
+    }, [reload, reloadRoutines]),
+  );
 
   const active = state.kind === 'ready' ? state.active : null;
 
+  useEffect(() => {
+    if (active !== null && held !== null && active.id !== held.workout.id) {
+      releaseFinishedWorkoutHold();
+    }
+  }, [active, held]);
+
+  useEffect(() => () => releaseFinishedWorkoutHold(), []);
+
+  const shown = shownWorkout(state, held);
+
   return (
     <View style={[styles.screen, { backgroundColor: palette.bg }]}>
-      {state.kind === 'ready' && active !== null ? <ActiveWorkout workout={active} unit={state.unit} /> : <NoActiveWorkout />}
+      {shown !== null ? (
+        <ActiveWorkout workout={shown.workout} unit={shown.unit} held={shown.held} />
+      ) : (
+        <NoActiveWorkout />
+      )}
     </View>
   );
 }
 
-function ActiveWorkout({ workout, unit }: { workout: Workout; unit: WeightUnit }) {
+type ShownWorkout = { workout: Workout; unit: WeightUnit; held: boolean };
+
+function shownWorkout(
+  state: WorkoutState,
+  held: FinishedWorkoutSnapshot | null,
+): ShownWorkout | null {
+  if (state.kind === 'ready' && state.active !== null) {
+    return { workout: state.active, unit: state.unit, held: false };
+  }
+
+  if (held !== null) {
+    return { workout: held.workout, unit: held.unit, held: true };
+  }
+
+  return null;
+}
+
+function ActiveWorkout({ workout, unit, held }: ShownWorkout) {
   const router = useRouter();
   const isFocused = useIsFocused();
   const workouts = useWorkouts();
@@ -35,13 +83,24 @@ function ActiveWorkout({ workout, unit }: { workout: Workout; unit: WeightUnit }
 
   async function finish() {
     setFinishing(true);
-    const id = await workouts.finish();
+    holdFinishedWorkout({ workout, unit });
 
-    if (id !== null) {
+    try {
+      const id = await workouts.finish();
+
+      if (id === null) {
+        releaseFinishedWorkoutHold();
+        setFinishing(false);
+
+        return;
+      }
+
       router.push({ pathname: '/train/workout-finished', params: { id } });
+    } catch (caught) {
+      releaseFinishedWorkoutHold();
+      setFinishing(false);
+      throw caught;
     }
-
-    setFinishing(false);
   }
 
   function addExercise() {
@@ -53,7 +112,7 @@ function ActiveWorkout({ workout, unit }: { workout: Workout; unit: WeightUnit }
       workout={workout}
       unit={unit}
       error={workouts.error}
-      finishing={finishing}
+      finishing={finishing || held}
       onEdit={workouts.edit}
       onRemove={workouts.remove}
       onRetry={workouts.retry}
@@ -69,18 +128,44 @@ function ActiveWorkout({ workout, unit }: { workout: Workout; unit: WeightUnit }
 
 function NoActiveWorkout() {
   const { palette } = useAppearance();
+  const router = useRouter();
   const { state, error, saving, reload, start } = useWorkouts();
+  const routines = useRoutines();
 
   function startWorkout() {
     void start();
   }
 
+  function newRoutine() {
+    routines.openDraft();
+    router.push('/train/new-routine');
+  }
+
   return (
     <SafeAreaView edges={Platform.OS === 'android' ? ['top'] : []} style={styles.screen}>
       <TabScreen title="Train" trailing={<ExerciseSearchButton />}>
-        {state.kind === 'failed' ? <Button palette={palette} label="Could not open workouts. Retry" onPress={reload} /> : null}
-        {error ? <Button palette={palette} label="Could not save the workout. Retry" variant="quiet" onPress={startWorkout} /> : null}
-        <TrainHome starting={saving} disabled={state.kind !== 'ready'} onStart={startWorkout} />
+        {state.kind === 'failed' ? (
+          <ClayButton fit="block" label="Could not open workouts. Retry" onPress={reload} />
+        ) : null}
+        {error ? (
+          <Button
+            palette={palette}
+            label="Could not save the workout. Retry"
+            variant="quiet"
+            onPress={startWorkout}
+          />
+        ) : null}
+        <TrainHome
+          starting={saving}
+          disabled={state.kind !== 'ready'}
+          onStart={startWorkout}
+          routines={routines.state}
+          onNewRoutine={newRoutine}
+          onOpenRoutine={(routine) =>
+            router.push({ pathname: '/train/routine', params: { id: routine.id } })
+          }
+          onRetryRoutines={routines.reload}
+        />
       </TabScreen>
     </SafeAreaView>
   );

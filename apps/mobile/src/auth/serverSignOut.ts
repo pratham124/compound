@@ -5,7 +5,10 @@ export type EndSessionOptions = {
   cookie: string;
 };
 
-export async function endSessionOnServer({ baseUrl, cookie }: EndSessionOptions): Promise<ServerAnswer> {
+export async function endSessionOnServer({
+  baseUrl,
+  cookie,
+}: EndSessionOptions): Promise<ServerAnswer> {
   if (baseUrl === undefined || baseUrl === '') {
     throw new Error('EXPO_PUBLIC_API_URL is not set');
   }

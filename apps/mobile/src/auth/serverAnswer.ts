@@ -1,4 +1,5 @@
-export type ServerAnswer = { status: 'ok' } | { status: 'refused' } | { status: 'rate-limited' } | { status: 'error' };
+export type ServerAnswer =
+  { status: 'ok' } | { status: 'refused' } | { status: 'rate-limited' } | { status: 'error' };
 
 export function answerFrom({ error }: { error: { status: number } | null }): ServerAnswer {
   if (error === null) {

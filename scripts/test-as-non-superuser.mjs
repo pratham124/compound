@@ -21,7 +21,9 @@ if (adminUrl === undefined) {
 const ownerUrl = new URL(adminUrl);
 
 if (!LOCAL_HOSTS.includes(ownerUrl.hostname)) {
-  throw new Error(`Refusing to create a login role on ${ownerUrl.hostname}; this check only runs against a local database.`);
+  throw new Error(
+    `Refusing to create a login role on ${ownerUrl.hostname}; this check only runs against a local database.`,
+  );
 }
 
 // The role can sign in to the whole server for as long as it exists, so its password is never written down.
@@ -42,7 +44,9 @@ try {
 
   await admin.query(`drop role if exists ${OWNER}`);
 
-  await admin.query(`create role ${OWNER} login nosuperuser nobypassrls createdb createrole password '${ownerUrl.password}'`);
+  await admin.query(
+    `create role ${OWNER} login nosuperuser nobypassrls createdb createrole password '${ownerUrl.password}'`,
+  );
 
   await admin.query(`create database ${OWNER} owner ${OWNER}`);
 
@@ -58,7 +62,12 @@ try {
 
   const suite = spawnSync(
     process.execPath,
-    ['--env-file=../../.env.example', '--env-file-if-exists=../../.env', '--test', 'src/**/*.test.ts'],
+    [
+      '--env-file=../../.env.example',
+      '--env-file-if-exists=../../.env',
+      '--test',
+      'src/**/*.test.ts',
+    ],
     { cwd: serverDir, env: { ...process.env, DATABASE_URL: ownerUrl.href }, stdio: 'inherit' },
   );
 
@@ -100,12 +109,18 @@ try {
   const withoutSwitching = await owner.query('select count(*)::int as n from accounts');
 
   if (signedUp.rows[0]?.n === 0) {
-    failures.push('No accounts were created by the tests, so the owner check below would prove nothing.');
+    failures.push(
+      'No accounts were created by the tests, so the owner check below would prove nothing.',
+    );
   } else if (withoutSwitching.rows[0]?.n !== 0) {
-    failures.push(`The owner reads ${withoutSwitching.rows[0]?.n} accounts rows without switching role.`);
+    failures.push(
+      `The owner reads ${withoutSwitching.rows[0]?.n} accounts rows without switching role.`,
+    );
   }
 } catch (error) {
-  failures.push(`The check itself failed: ${error instanceof Error ? error.message : String(error)}`);
+  failures.push(
+    `The check itself failed: ${error instanceof Error ? error.message : String(error)}`,
+  );
 } finally {
   await owner?.end().catch(() => {});
 

@@ -26,10 +26,14 @@ describe('workoutDateText', () => {
   const now = new Date(2026, 11, 1);
 
   it('names the weekday, day and month of the start, without a year, in the current year', () => {
-    expect(workoutDateText(new Date(2026, 10, 19, 18, 30).getTime(), now)).toBe('Thursday, 19 November');
+    expect(workoutDateText(new Date(2026, 10, 19, 18, 30).getTime(), now)).toBe(
+      'Thursday, 19 November',
+    );
   });
 
   it('adds the year when the workout is from another year', () => {
-    expect(workoutDateText(new Date(2025, 10, 19, 18, 30).getTime(), now)).toBe('Wednesday, 19 November 2025');
+    expect(workoutDateText(new Date(2025, 10, 19, 18, 30).getTime(), now)).toBe(
+      'Wednesday, 19 November 2025',
+    );
   });
 });

@@ -1,0 +1,120 @@
+appId: com.pratham124.compound
+---
+# Mirrors features/routines.md steps 1-4. Run via scripts/run-flow.sh routines, which removes the API reverse and
+# turns off Wi-Fi and data before PHASE=offline and restores both afterwards, even on failure.
+# Pixel_5_API_34 has hw.keyboard=yes, so no soft keyboard opens and hideKeyboard would send BACK and close modals.
+
+- runFlow:
+    when:
+      true: ${PHASE == 'offline'}
+    commands:
+      - runFlow: _park-tools.yaml
+      # Step 1: Train with no routines; Make a routine opens the name step with the chat button gone.
+      - tapOn: "Train"
+      - extendedWaitUntil:
+          visible: "No routines yet"
+          timeout: 10000
+      - takeScreenshot: routines-train-empty
+      - tapOn: "Make a routine"
+      - extendedWaitUntil:
+          visible: "What do you want to call it?"
+          timeout: 10000
+      - assertNotVisible: "Ask Compound"
+      - assertVisible: "Routine name"
+      - takeScreenshot: routines-new-empty
+
+      # Step 2: Name it, go on to the days, rename Day 1, add Barbell Squat and set it to 5 sets.
+      - tapOn: "Routine name"
+      - inputText: "Push pull"
+      - tapOn: "Next"
+      - extendedWaitUntil:
+          visible: "Day 1 name"
+          timeout: 10000
+      - tapOn: "Day 1 name"
+      - eraseText: 10
+      - inputText: "Push"
+      - tapOn: "Add an exercise"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - assertNotVisible: "Ask Compound"
+      - tapOn: "Search exercises"
+      - inputText: "barbell squat"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, Barbell"
+          timeout: 10000
+      - tapOn: "Barbell Squat, Barbell"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, 3 sets of 10 reps"
+          timeout: 10000
+      - tapOn: "5 sets"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, 5 sets of 10 reps"
+          timeout: 5000
+      - takeScreenshot: routines-new-editing
+
+      # Step 3: Add a second day with Pushups, open its hold menu and close it again, then Save.
+      - tapOn: "Add a day"
+      - extendedWaitUntil:
+          visible: "Day 2 name"
+          timeout: 5000
+      - tapOn: "Add an exercise"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "pushups"
+      - extendedWaitUntil:
+          visible: "Pushups, Body only"
+          timeout: 10000
+      - tapOn: "Pushups, Body only"
+      - extendedWaitUntil:
+          visible: "Pushups, 3 sets of 10 reps"
+          timeout: 10000
+      - longPressOn: "Day 2"
+      - extendedWaitUntil:
+          visible: "Remove day"
+          timeout: 5000
+      - assertNotVisible: "Move left"
+      - takeScreenshot: routines-new-hold-menu
+      - tapOn: "Close menu"
+      - takeScreenshot: routines-new-two-days
+      - tapOn: "Save"
+      - extendedWaitUntil:
+          visible: "Push pull, 2 days"
+          timeout: 10000
+      - assertNotVisible: "No routines yet"
+      - takeScreenshot: routines-train-saved
+
+      # Step 4: Open the routine and its first day, start it, and the logger holds the day's 5 sets.
+      - tapOn: "Push pull, 2 days"
+      - extendedWaitUntil:
+          visible: "Push, 1 exercise"
+          timeout: 10000
+      - takeScreenshot: routines-routine
+      - tapOn: "Push, 1 exercise"
+      - extendedWaitUntil:
+          visible: "Start Push"
+          timeout: 10000
+      - assertVisible: "Barbell Squat, 5 sets of 10 reps"
+      - takeScreenshot: routines-day
+      - tapOn: "Start Push"
+      - extendedWaitUntil:
+          visible: "0 of 5 sets done"
+          timeout: 10000
+      - assertVisible: "Set 1 reps"
+      - takeScreenshot: routines-logger
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 10000
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 10000
+      # Ends on Today: _to-today stops on any screen whose tab bar matches "Today", so a flow left on Train would hand
+      # Train to the next feature.
+      - tapOn: "Today"

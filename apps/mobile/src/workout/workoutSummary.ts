@@ -7,7 +7,13 @@ function minutesText(minutes: number) {
 }
 
 /** "Under 1 min", "1 min", "45 mins" or "1 h 35 mins". An unfinished workout counts as zero. */
-export function durationText({ startedAt, finishedAt }: { startedAt: number; finishedAt: number | null }): string {
+export function durationText({
+  startedAt,
+  finishedAt,
+}: {
+  startedAt: number;
+  finishedAt: number | null;
+}): string {
   const minutes = Math.max(0, Math.floor(((finishedAt ?? startedAt) - startedAt) / msPerMinute));
 
   if (minutes < 1) {

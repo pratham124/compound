@@ -18,7 +18,11 @@ type PoolSizes = { owner: number; auth: number; api: number };
  * traffic, gets the rest.
  */
 function poolSizes(total: number): PoolSizes {
-  return { owner: OWNER_POOL_MAX, auth: AUTH_POOL_MAX, api: total - OWNER_POOL_MAX - AUTH_POOL_MAX };
+  return {
+    owner: OWNER_POOL_MAX,
+    auth: AUTH_POOL_MAX,
+    api: total - OWNER_POOL_MAX - AUTH_POOL_MAX,
+  };
 }
 
 export type Connections = {
@@ -76,7 +80,11 @@ export function connect(config: Config): Connections {
 
   authPool.on('error', () => {});
 
-  const apiPool = createApiPool({ databaseUrl: config.databaseUrl, timeoutMs: TIMEOUT_MS, max: sizes.api });
+  const apiPool = createApiPool({
+    databaseUrl: config.databaseUrl,
+    timeoutMs: TIMEOUT_MS,
+    max: sizes.api,
+  });
 
   // Without a listener, an error on an idle pooled connection crashes the process.
   pool.on('error', () => {});

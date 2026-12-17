@@ -8,3 +8,6 @@ minimumReleaseAgeExclude:
   - expo-sqlite@58.0.18
 allowBuilds:
   "@parcel/watcher": false
+# react-native-sortables lists this native haptics module as optional; the app fires its own haptics through expo-haptics.
+ignoredOptionalDependencies:
+  - react-native-haptic-feedback

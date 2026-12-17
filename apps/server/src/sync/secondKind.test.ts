@@ -44,7 +44,10 @@ test('a second kind syncs through the same upload, idempotency and last-write-wi
   for (const batch of [[first], [first], [older], [newer]]) {
     const response = await upload(identity, person.headers, batch);
 
-    seen.push([response.json<{ results: { outcome: string }[] }>().results[0]?.outcome, notes.stored.get(`${person.userId}/${noteId}`)]);
+    seen.push([
+      response.json<{ results: { outcome: string }[] }>().results[0]?.outcome,
+      notes.stored.get(`${person.userId}/${noteId}`),
+    ]);
   }
 
   assert.deepEqual(seen, [
@@ -53,6 +56,8 @@ test('a second kind syncs through the same upload, idempotency and last-write-wi
     ['stale', 'Squat felt heavy'],
     ['applied', 'Squat felt fine after all'],
   ]);
-  assert.equal((await upload(identity, { cookie: '' }, [noteChange(uuidv7(), 'no session', 3000)])).statusCode, 401);
+  assert.equal(
+    (await upload(identity, { cookie: '' }, [noteChange(uuidv7(), 'no session', 3000)])).statusCode,
+    401,
+  );
 });
-

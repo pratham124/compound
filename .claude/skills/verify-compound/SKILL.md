@@ -106,12 +106,12 @@ A feature that fails is rerun once on the same Launch after `_to-today`, with it
 
 `--deep` also runs each feature's `flows/<feature>-deep.yaml` after its base flow. These hold the slow durability steps (app restarts, offline recovery) and exist for `workouts` and `exercises`. Use `--deep` when the diff touches the paths named in that feature file's "Deep flow" line, and at milestone end for every feature.
 
-`<feature>` matches a file under `.claude/skills/verify-compound/flows/<feature>.yaml`: `workouts`, `workouts-fixtures`, `sign-in`, `tab-shell`, `profile`, `chat-button`, `exercises`, or `device-checks`; `workouts` and `exercises` also have `<feature>-deep`. `workouts-fixtures` is the worst-case-data and large-text pass: run it when the diff touches the paths in that line of `features/workouts.md`, and at milestone end.
+`<feature>` matches a file under `.claude/skills/verify-compound/flows/<feature>.yaml`: `workouts`, `workouts-fixtures`, `routines`, `routines-fixtures`, `sign-in`, `tab-shell`, `profile`, `chat-button`, `exercises`, or `device-checks`; `workouts` and `exercises` also have `<feature>-deep`. `workouts-fixtures` is the worst-case-data and large-text pass: run it when the diff touches the paths in that line of `features/workouts.md`, and at milestone end.
 
 `run-flow.sh`:
 - Writes Maestro's output to `$EVIDENCE_DIR/<feature>-maestro.log` and artifacts to `$EVIDENCE_DIR/maestro-<feature>/`.
 - Copies every explicit `takeScreenshot` PNG directly to `$EVIDENCE_DIR/<name>.png` (excluding Maestro's internal `step-*.png` debug captures).
-- For features with host-side transitions (`workouts`, `exercises`, `device-checks`, `sign-in`), orchestrates the phases, toggles `adb reverse --remove tcp:3000`, `svc wifi/data disable`, and `settings put system font_scale 2.0` between phases, and restores all three in an `EXIT` trap even if a phase fails.
+- For features with host-side transitions (`workouts`, `routines`, `exercises`, `device-checks`, `sign-in`), orchestrates the phases, toggles `adb reverse --remove tcp:3000`, `svc wifi/data disable`, and `settings put system font_scale 2.0` between phases, and restores all three in an `EXIT` trap even if a phase fails.
 - Exits non-zero on any failed assertion, missing flow or failing feature.
 
 Every flow starts with `flows/_park-tools.yaml`, which parks expo-dev-client's floating `Tools` gear on the left edge at about y=1400 of 2340, where no screen has controls or titles. Never park `Tools` manually.
@@ -134,6 +134,7 @@ Core handles in this repo:
 | `Search exercises`, `Exercises` | Train and catalogue | `apps/mobile/src/exercises/` |
 | `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done` | workout logger & summary | `apps/mobile/src/workout/` |
 | `Set N reps`, `Set N weight in lb\|kg`, `Set N done`, `Add set to <name>`, `More for <name>` | workout set rows & card | `apps/mobile/src/workout/` |
+| `Make a routine`, `Routine name`, `Next`, `Day N name`, `Day N` (tab), `Add a day`, `Add an exercise`, `Save`, `<name>, N sets of N reps`, `N sets`, `Remove day`, `Close menu`, `Edit routine`, `Rename routine`, `Back to the days`, `Start <day>` | routines | `apps/mobile/src/routines/` |
 | `Ask Compound`, `Close` | chat button & quick-chat sheet | `apps/mobile/src/chatButton/` |
 
 `scripts/drive.sh` has two subcommands, `env` and `code`. `env` loads `EVIDENCE_DIR`, `EMAIL`, and `ADB` into shell commands for post-flow database checks; `code` prints the sign-in code the server logged for `EMAIL`:

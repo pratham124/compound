@@ -46,7 +46,9 @@ export function SignOutGroup({ palette, onSignOut, signingOut, signOutFailed }: 
         onPress={onSignOut}
         style={[groupRow, { opacity: signingOut ? 0.5 : 1 }, fade]}
       >
-        <Text style={[type.body, styles.label, { color: palette.accent }]}>{signingOut ? 'Signing out…' : 'Sign out'}</Text>
+        <Text style={[type.body, styles.label, { color: palette.accent }]}>
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </Text>
       </PressScale>
       <HoldToConfirmRow
         label="Delete account"
@@ -84,7 +86,12 @@ export function SignOutGroup({ palette, onSignOut, signingOut, signOutFailed }: 
 }
 
 const styles = StyleSheet.create({
-  group: { alignSelf: 'stretch', borderRadius: radius.card, padding: space.sm, gap: layout.groupGap },
+  group: {
+    alignSelf: 'stretch',
+    borderRadius: radius.card,
+    padding: space.sm,
+    gap: layout.groupGap,
+  },
   label: { fontWeight: '600' },
   notice: { paddingVertical: space.sm, paddingHorizontal: 10 },
 });

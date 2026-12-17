@@ -25,7 +25,13 @@ const TEAR_JAG = [0, 2.5, -1, 3, 0.5, 2, -1.5, 2.5, 0] as const;
 const CRIMP_STEPS = 7;
 const FLAP_FOLD = 11;
 
-export function proteinBarLayout({ width, segments }: { width: number; segments: readonly number[] }): ProteinBarLayout {
+export function proteinBarLayout({
+  width,
+  segments,
+}: {
+  width: number;
+  segments: readonly number[];
+}): ProteinBarLayout {
   const x0 = CRIMP_WIDTH;
   const x1 = width - CRIMP_WIDTH;
   const filled = segments.filter((count) => count > 0);
@@ -73,7 +79,13 @@ export function labelX(layout: ProteinBarLayout): number {
   return (layout.x0 + layout.x1) / 2 - LABEL_WIDTH / 2;
 }
 
-export function labelVisible({ layout, tear }: { layout: ProteinBarLayout; tear: number }): boolean {
+export function labelVisible({
+  layout,
+  tear,
+}: {
+  layout: ProteinBarLayout;
+  tear: number;
+}): boolean {
   'worklet';
 
   return (layout.x0 + layout.x1) / 2 - LABEL_WIDTH / 2 > tear + 6;
@@ -83,7 +95,10 @@ export function tearJagPoints(tear: number): [number, number][] {
   'worklet';
   const last = TEAR_JAG.length - 1;
 
-  return TEAR_JAG.map((offset, index): [number, number] => [tear + offset, BODY_TOP - 1 + (index * (BODY_HEIGHT + 2)) / last]);
+  return TEAR_JAG.map((offset, index): [number, number] => [
+    tear + offset,
+    BODY_TOP - 1 + (index * (BODY_HEIGHT + 2)) / last,
+  ]);
 }
 
 /** The wrapper body: a rounded block while untorn, otherwise everything right of the jagged tear. */

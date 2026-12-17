@@ -68,6 +68,8 @@ describe('defaultPosition', () => {
 
     expect(defaultPosition.edge).toBe('right');
     expect(x).toBe(390 - chatButton.edgeGap - chatButton.touch);
-    expect(y + chatButton.touch).toBe(phone.height - phone.insetBottom - layout.tabBarHeight - chatButton.edgeGap);
+    expect(y + chatButton.touch).toBe(
+      phone.height - phone.insetBottom - layout.tabBarHeight - chatButton.edgeGap,
+    );
   });
 });

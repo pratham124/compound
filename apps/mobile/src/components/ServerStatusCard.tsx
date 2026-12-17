@@ -47,7 +47,12 @@ export function ServerStatusCard({ palette, status, onRetry }: ServerStatusCardP
         DEPENDENCIES.map(([name, key]) => (
           <View key={key} style={styles.row}>
             <Text style={[type.body, { color: palette.label }]}>{name}</Text>
-            <Text style={[type.body, { color: status.health.checks[key] === 'up' ? palette.accent : palette.danger }]}>
+            <Text
+              style={[
+                type.body,
+                { color: status.health.checks[key] === 'up' ? palette.accent : palette.danger },
+              ]}
+            >
               {label(status.health.checks[key])}
             </Text>
           </View>
@@ -56,7 +61,11 @@ export function ServerStatusCard({ palette, status, onRetry }: ServerStatusCardP
         <Text style={[type.subheadline, { color: palette.secondary }]}>{message(status)}</Text>
       )}
       {status.kind === 'loading' ? null : (
-        <PressScale accessibilityRole="button" onPress={onRetry} style={[styles.button, { backgroundColor: palette.accentSoft }]}>
+        <PressScale
+          accessibilityRole="button"
+          onPress={onRetry}
+          style={[styles.button, { backgroundColor: palette.accentSoft }]}
+        >
           <Text style={[type.callout, { color: palette.accent }]}>Check again</Text>
         </PressScale>
       )}
@@ -65,8 +74,18 @@ export function ServerStatusCard({ palette, status, onRetry }: ServerStatusCardP
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'stretch', borderRadius: radius.card, padding: layout.cardPadding, gap: space.md },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md },
+  card: {
+    alignSelf: 'stretch',
+    borderRadius: radius.card,
+    padding: layout.cardPadding,
+    gap: space.md,
+  },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: space.md,
+  },
   button: {
     minHeight: layout.minTouch,
     borderRadius: radius.capsule,

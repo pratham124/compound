@@ -40,7 +40,11 @@ export function Button({
       onPress={onPress}
       style={[
         styles.button,
-        { minHeight, backgroundColor: primary ? palette.accent : 'transparent', opacity: disabled ? 0.5 : 1 },
+        {
+          minHeight,
+          backgroundColor: primary ? palette.accent : 'transparent',
+          opacity: disabled ? 0.5 : 1,
+        },
         fade,
       ]}
     >

@@ -1,5 +1,12 @@
 import { useEffect } from 'react';
-import { Easing, interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import {
+  Easing,
+  interpolateColor,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { press } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
@@ -13,9 +20,17 @@ export function useFlash(flashToken: number) {
   useEffect(() => {
     if (flashToken > 0) {
       flash.set(1);
-      flash.set(withTiming(0, { duration: FLASH_MS, easing: Easing.bezier(...press.easing), reduceMotion: ReduceMotion.Never }));
+      flash.set(
+        withTiming(0, {
+          duration: FLASH_MS,
+          easing: Easing.bezier(...press.easing),
+          reduceMotion: ReduceMotion.Never,
+        }),
+      );
     }
   }, [flashToken, flash]);
 
-  return useAnimatedStyle(() => ({ backgroundColor: interpolateColor(flash.get(), [0, 1], [palette.card, palette.accentSoft]) }));
+  return useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(flash.get(), [0, 1], [palette.card, palette.accentSoft]),
+  }));
 }

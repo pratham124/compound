@@ -46,7 +46,12 @@ function Row({ lead, label, palette, stacked, trailFills, children }: RowProps) 
         testID={`trail-${label}`}
         style={[
           trailFills ? styles.trailFills : styles.trailFixed,
-          stacked ? [styles.trailStacked, lead === undefined ? null : { paddingLeft: blob.width + space.md }] : null,
+          stacked
+            ? [
+                styles.trailStacked,
+                lead === undefined ? null : { paddingLeft: blob.width + space.md },
+              ]
+            : null,
         ]}
       >
         {children}
@@ -61,7 +66,11 @@ function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
 
   switch (state.kind) {
     case 'loading':
-      return <Text style={[type.subheadline, styles.message, { color: palette.secondary }]}>Loading your profile…</Text>;
+      return (
+        <Text style={[type.subheadline, styles.message, { color: palette.secondary }]}>
+          Loading your profile…
+        </Text>
+      );
     case 'failed':
       return (
         <>
@@ -83,7 +92,13 @@ function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
 
       return (
         <Animated.View entering={entering} style={styles.group}>
-          <Row lead={<Blob tint={palette.charBlob} stroke={palette.accent} iconPath={SCALE_ICON} />} label="Units" palette={palette} stacked={stacked} trailFills={false}>
+          <Row
+            lead={<Blob tint={palette.charBlob} stroke={palette.accent} iconPath={SCALE_ICON} />}
+            label="Units"
+            palette={palette}
+            stacked={stacked}
+            trailFills={false}
+          >
             <SegmentedControl
               palette={palette}
               label="Units"
@@ -103,7 +118,10 @@ function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
             <Text
               ellipsizeMode="tail"
               numberOfLines={1}
-              style={[type.subheadline, { color: palette.secondary, textAlign: stacked ? 'left' : 'right' }]}
+              style={[
+                type.subheadline,
+                { color: palette.secondary, textAlign: stacked ? 'left' : 'right' },
+              ]}
             >
               {state.profile.timeZone.replaceAll('_', ' ')}
             </Text>
@@ -135,7 +153,10 @@ export function ProfileCard(props: ProfileCardProps) {
   const { layout: slide } = noticeMotion();
 
   return (
-    <Animated.View layout={slide} style={[styles.card, styles.group, { backgroundColor: props.palette.card }]}>
+    <Animated.View
+      layout={slide}
+      style={[styles.card, styles.group, { backgroundColor: props.palette.card }]}
+    >
       <Body {...props} />
     </Animated.View>
   );
@@ -153,7 +174,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.row,
   },
   rowStacked: { flexDirection: 'column', alignItems: 'stretch' },
-  labelGroup: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexShrink: 1, flexGrow: 1, paddingVertical: space.xxs },
+  labelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    flexShrink: 1,
+    flexGrow: 1,
+    paddingVertical: space.xxs,
+  },
   labelFixed: { flexShrink: 0, flexGrow: 0 },
   labelText: { flexShrink: 1 },
   trailFixed: { flexShrink: 0, marginLeft: space.md },

@@ -13,7 +13,10 @@ function setFontScale(fontScale: number) {
 
 beforeEach(() => setFontScale(1));
 
-function card(state: Parameters<typeof ProfileCard>[0]['state'], handlers: { onChooseUnits?: jest.Mock; onRetry?: jest.Mock } = {}) {
+function card(
+  state: Parameters<typeof ProfileCard>[0]['state'],
+  handlers: { onChooseUnits?: jest.Mock; onRetry?: jest.Mock } = {},
+) {
   return (
     <ProfileCard
       palette={colors.light}
@@ -43,7 +46,11 @@ describe('ProfileCard', () => {
 
   it('keeps a long time zone on one line, cut off at the end', async () => {
     await render(
-      card({ kind: 'ready', profile: Profile.parse({ timeZone: 'America/Argentina/Rio_Gallegos', units: 'metric' }), save: { kind: 'idle' } }),
+      card({
+        kind: 'ready',
+        profile: Profile.parse({ timeZone: 'America/Argentina/Rio_Gallegos', units: 'metric' }),
+        save: { kind: 'idle' },
+      }),
     );
 
     const zone = screen.getByText('America/Argentina/Rio Gallegos');
@@ -56,16 +63,28 @@ describe('ProfileCard', () => {
     const ready = card({ kind: 'ready', profile, save: { kind: 'idle' } });
     const { rerender } = await render(ready);
 
-    expect(StyleSheet.flatten(screen.getByTestId('row-Units').props.style).flexDirection).toBe('row');
-    expect(StyleSheet.flatten(screen.getByTestId('row-Time Zone').props.style).flexDirection).toBe('row');
-    expect(StyleSheet.flatten(screen.getByText('America/Los Angeles').props.style).textAlign).toBe('right');
+    expect(StyleSheet.flatten(screen.getByTestId('row-Units').props.style).flexDirection).toBe(
+      'row',
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('row-Time Zone').props.style).flexDirection).toBe(
+      'row',
+    );
+    expect(StyleSheet.flatten(screen.getByText('America/Los Angeles').props.style).textAlign).toBe(
+      'right',
+    );
 
     setFontScale(1.4);
     await rerender(ready);
 
-    expect(StyleSheet.flatten(screen.getByTestId('row-Units').props.style).flexDirection).toBe('column');
-    expect(StyleSheet.flatten(screen.getByTestId('row-Time Zone').props.style).flexDirection).toBe('column');
-    expect(StyleSheet.flatten(screen.getByText('America/Los Angeles').props.style).textAlign).toBe('left');
+    expect(StyleSheet.flatten(screen.getByTestId('row-Units').props.style).flexDirection).toBe(
+      'column',
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('row-Time Zone').props.style).flexDirection).toBe(
+      'column',
+    );
+    expect(StyleSheet.flatten(screen.getByText('America/Los Angeles').props.style).textAlign).toBe(
+      'left',
+    );
   });
 
   it('indents the stacked time zone under its label by the width of its blob, like the units row', async () => {
@@ -74,8 +93,12 @@ describe('ProfileCard', () => {
 
     const indent = blob.width + space.md;
 
-    expect(StyleSheet.flatten(screen.getByTestId('trail-Units').props.style).paddingLeft).toBe(indent);
-    expect(StyleSheet.flatten(screen.getByTestId('trail-Time Zone').props.style).paddingLeft).toBe(indent);
+    expect(StyleSheet.flatten(screen.getByTestId('trail-Units').props.style).paddingLeft).toBe(
+      indent,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('trail-Time Zone').props.style).paddingLeft).toBe(
+      indent,
+    );
   });
 
   it('reports metric for kg and imperial for lb', async () => {
@@ -90,7 +113,12 @@ describe('ProfileCard', () => {
   it('ignores taps while a change is saving', async () => {
     const onChooseUnits = jest.fn();
 
-    await render(card({ kind: 'ready', profile, save: { kind: 'saving', units: 'imperial' } }, { onChooseUnits }));
+    await render(
+      card(
+        { kind: 'ready', profile, save: { kind: 'saving', units: 'imperial' } },
+        { onChooseUnits },
+      ),
+    );
     await fireEvent.press(screen.getByRole('radio', { name: 'kg' }));
 
     expect(onChooseUnits).not.toHaveBeenCalled();

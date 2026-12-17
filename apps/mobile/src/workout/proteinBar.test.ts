@@ -1,4 +1,12 @@
-import { labelVisible, proteinBarLayout, tearJagPoints, tearX, wrapperPath, BODY_HEIGHT, BODY_TOP } from './proteinBar.ts';
+import {
+  labelVisible,
+  proteinBarLayout,
+  tearJagPoints,
+  tearX,
+  wrapperPath,
+  BODY_HEIGHT,
+  BODY_TOP,
+} from './proteinBar.ts';
 
 const layout = proteinBarLayout({ width: 250, segments: [3, 3, 3] });
 
@@ -14,7 +22,10 @@ describe('protein bar layout', () => {
   });
 
   it('leaves 2pt between sets and 6pt between exercises', () => {
-    const gap = (index: number) => (layout.chunks[index + 1]?.x ?? 0) - ((layout.chunks[index]?.x ?? 0) + (layout.chunks[index]?.width ?? 0));
+    const gap = (index: number) =>
+      (layout.chunks[index + 1]?.x ?? 0) -
+      ((layout.chunks[index]?.x ?? 0) + (layout.chunks[index]?.width ?? 0));
+
     expect(gap(0)).toBeCloseTo(2);
     expect(gap(2)).toBeCloseTo(6);
     expect(gap(5)).toBeCloseTo(6);
@@ -24,7 +35,7 @@ describe('protein bar layout', () => {
     const single = proteinBarLayout({ width: 250, segments: [1] });
     expect(single.chunks).toHaveLength(1);
     expect(single.chunks[0]?.x).toBeCloseTo(single.x0 + 2);
-    expect((single.chunks[0]?.width ?? 0)).toBeCloseTo(single.x1 - single.x0 - 4);
+    expect(single.chunks[0]?.width ?? 0).toBeCloseTo(single.x1 - single.x0 - 4);
   });
 
   it('has no chunks without sets, and an exercise with no sets adds no gap', () => {

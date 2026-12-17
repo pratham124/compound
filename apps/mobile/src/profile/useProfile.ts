@@ -5,9 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export type SaveState = { kind: 'idle' } | { kind: 'saving'; units: Units } | { kind: 'failed' };
 
 export type ProfileState =
-  | { kind: 'loading' }
-  | { kind: 'failed' }
-  | { kind: 'ready'; profile: Profile; save: SaveState };
+  { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; profile: Profile; save: SaveState };
 
 export type ProfileActions = {
   load: () => Promise<Profile>;

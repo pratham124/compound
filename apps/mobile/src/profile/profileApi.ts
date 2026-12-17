@@ -16,7 +16,11 @@ function requireBaseUrl(baseUrl: string | undefined): string {
 }
 
 /** AbortSignal.timeout isn't available on every React Native runtime, so this is the same timer loadServerStatus uses. */
-async function requestProfile({ fetch, timeoutMs }: Pick<ProfileRequest, 'fetch' | 'timeoutMs'>, url: string, init: RequestInit) {
+async function requestProfile(
+  { fetch, timeoutMs }: Pick<ProfileRequest, 'fetch' | 'timeoutMs'>,
+  url: string,
+  init: RequestInit,
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -36,7 +40,13 @@ async function requestProfile({ fetch, timeoutMs }: Pick<ProfileRequest, 'fetch'
 }
 
 /** The server creates the profile on first ask, using this phone's time zone. */
-export async function fetchProfile({ baseUrl, cookie, fetch, timeoutMs, timeZone }: ProfileRequest & { timeZone: TimeZone | undefined }) {
+export async function fetchProfile({
+  baseUrl,
+  cookie,
+  fetch,
+  timeoutMs,
+  timeZone,
+}: ProfileRequest & { timeZone: TimeZone | undefined }) {
   const url = new URL('/me/profile', requireBaseUrl(baseUrl));
 
   if (timeZone !== undefined) {
@@ -46,10 +56,20 @@ export async function fetchProfile({ baseUrl, cookie, fetch, timeoutMs, timeZone
   return requestProfile({ fetch, timeoutMs }, url.href, { headers: { cookie } });
 }
 
-export async function saveUnits({ baseUrl, cookie, fetch, timeoutMs, units }: ProfileRequest & { units: Units }) {
-  return requestProfile({ fetch, timeoutMs }, new URL('/me/profile', requireBaseUrl(baseUrl)).href, {
-    method: 'PUT',
-    headers: { cookie, 'content-type': 'application/json' },
-    body: JSON.stringify({ units }),
-  });
+export async function saveUnits({
+  baseUrl,
+  cookie,
+  fetch,
+  timeoutMs,
+  units,
+}: ProfileRequest & { units: Units }) {
+  return requestProfile(
+    { fetch, timeoutMs },
+    new URL('/me/profile', requireBaseUrl(baseUrl)).href,
+    {
+      method: 'PUT',
+      headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ units }),
+    },
+  );
 }

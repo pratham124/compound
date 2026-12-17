@@ -51,6 +51,8 @@ describe('when the device storage fails', () => {
   });
 
   it('drops a failed save quietly instead of leaving a rejected promise', async () => {
-    await expect(createPositionStore(broken).save({ edge: 'left', fraction: 0.5 })).resolves.toBeUndefined();
+    await expect(
+      createPositionStore(broken).save({ edge: 'left', fraction: 0.5 }),
+    ).resolves.toBeUndefined();
   });
 });

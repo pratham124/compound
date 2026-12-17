@@ -12,26 +12,65 @@ import { noLastTimes, type LastTime } from './lastTime.ts';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { Workout, WorkoutSet } from './workout.ts';
 
-const safeAreaMetrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+const safeAreaMetrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
 
 function Root({ children }: { children: ReactNode }) {
-  return <SafeAreaProvider initialMetrics={safeAreaMetrics}><GestureHandlerRootView>{children}</GestureHandlerRootView></SafeAreaProvider>;
+  return (
+    <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+      <GestureHandlerRootView>{children}</GestureHandlerRootView>
+    </SafeAreaProvider>
+  );
 }
 
 const workout = Workout.parse({
-  id: '00000000-0000-4000-8000-000000000003', startedAt: 1000, finishedAt: null,
-  exercises: [{ id: '00000000-0000-4000-8000-000000000004', exerciseId: 'Pushups', sets: [
-    { id: '00000000-0000-4000-8000-000000000005', reps: '8', weight: '', unit: 'kg', done: false },
-  ] }],
+  id: '00000000-0000-4000-8000-000000000003',
+  startedAt: 1000,
+  finishedAt: null,
+  exercises: [
+    {
+      id: '00000000-0000-4000-8000-000000000004',
+      exerciseId: 'Pushups',
+      sets: [
+        {
+          id: '00000000-0000-4000-8000-000000000005',
+          reps: '8',
+          weight: '',
+          unit: 'kg',
+          done: false,
+        },
+      ],
+    },
+  ],
 });
 
 it('ticks the visible clock once a second', async () => {
   jest.useFakeTimers({ now: 1_000_000 });
 
   try {
-    await render(<WorkoutLogger workout={{ ...workout, startedAt: 999_000 }} unit="kg" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />, { wrapper: Root });
+    await render(
+      <WorkoutLogger
+        workout={{ ...workout, startedAt: 999_000 }}
+        unit="kg"
+        error={false}
+        finishing={false}
+        onEdit={() => {}}
+        onRemove={() => {}}
+        onRetry={() => {}}
+        onFinish={() => {}}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={noLastTimes}
+      />,
+      { wrapper: Root },
+    );
     expect(screen.getByTestId('workout-clock')).toHaveTextContent('0:01');
-    await act(async () => { jest.advanceTimersByTime(1000); });
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
     expect(screen.getByTestId('workout-clock')).toHaveTextContent('0:02');
   } finally {
     jest.useRealTimers();
@@ -43,7 +82,23 @@ it('logs a weightless set and exposes editable numeric fields and finish', async
   const finish = jest.fn();
   const target = { exerciseId: workout.exercises[0]?.id, setId: workout.exercises[0]?.sets[0]?.id };
 
-  await render(<WorkoutLogger workout={workout} unit="lb" error={false} finishing={false} onEdit={edit} onRemove={() => {}} onRetry={() => {}} onFinish={finish} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />, { wrapper: Root });
+  await render(
+    <WorkoutLogger
+      workout={workout}
+      unit="lb"
+      error={false}
+      finishing={false}
+      onEdit={edit}
+      onRemove={() => {}}
+      onRetry={() => {}}
+      onFinish={finish}
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+    />,
+    { wrapper: Root },
+  );
   await fireEvent.changeText(screen.getByLabelText('Set 1 weight in lb'), '22.5');
   expect(edit).toHaveBeenNthCalledWith(1, { kind: 'weight', target, weight: '22.5', unit: 'lb' });
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 1 done' }));
@@ -54,17 +109,40 @@ it('logs a weightless set and exposes editable numeric fields and finish', async
 
 it('removes a set through its delete accessibility action, and not while finishing', async () => {
   const remove = jest.fn();
-  const logger = (finishing: boolean) => <WorkoutLogger workout={workout} unit="kg" error={false} finishing={finishing} onEdit={() => {}} onRemove={remove} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />;
+
+  const logger = (finishing: boolean) => (
+    <WorkoutLogger
+      workout={workout}
+      unit="kg"
+      error={false}
+      finishing={finishing}
+      onEdit={() => {}}
+      onRemove={remove}
+      onRetry={() => {}}
+      onFinish={() => {}}
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+    />
+  );
+
   const view = await render(logger(false), { wrapper: Root });
   const setNumber = screen.getByLabelText('Set 1');
 
   expect(setNumber.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete set' }]);
   await fireEvent(setNumber, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
-  expect(remove).toHaveBeenCalledWith({ kind: 'set', exerciseId: workout.exercises[0]?.id, setId: workout.exercises[0]?.sets[0]?.id });
+  expect(remove).toHaveBeenCalledWith({
+    kind: 'set',
+    exerciseId: workout.exercises[0]?.id,
+    setId: workout.exercises[0]?.sets[0]?.id,
+  });
 
   remove.mockClear();
   await view.rerender(logger(true));
-  await fireEvent(screen.getByLabelText('Set 1'), 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+  await fireEvent(screen.getByLabelText('Set 1'), 'accessibilityAction', {
+    nativeEvent: { actionName: 'delete' },
+  });
   expect(remove).not.toHaveBeenCalled();
 });
 
@@ -83,13 +161,35 @@ function measuredRow(element: ReturnType<typeof screen.getByLabelText>) {
 }
 
 describe('swiping a set left', () => {
-  const removal = { kind: 'set', exerciseId: workout.exercises[0]?.id, setId: workout.exercises[0]?.sets[0]?.id };
+  const removal = {
+    kind: 'set',
+    exerciseId: workout.exercises[0]?.id,
+    setId: workout.exercises[0]?.sets[0]?.id,
+  };
 
   async function swipeRow() {
     const remove = jest.fn();
 
-    await render(<WorkoutLogger workout={workout} unit="kg" error={false} finishing={false} onEdit={() => {}} onRemove={remove} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />, { wrapper: Root });
-    await fireEvent(measuredRow(screen.getByLabelText('Set 1')), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 52 } } });
+    await render(
+      <WorkoutLogger
+        workout={workout}
+        unit="kg"
+        error={false}
+        finishing={false}
+        onEdit={() => {}}
+        onRemove={remove}
+        onRetry={() => {}}
+        onFinish={() => {}}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={noLastTimes}
+      />,
+      { wrapper: Root },
+    );
+    await fireEvent(measuredRow(screen.getByLabelText('Set 1')), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 52 } },
+    });
     const pan = createGestureController(`swipe-${workout.exercises[0]?.sets[0]?.id}`);
 
     pan.begin();
@@ -117,7 +217,9 @@ describe('swiping a set left', () => {
     }
 
     pan.end({ translationX: path.at(-1) });
-    await act(async () => { await new Promise(setImmediate); });
+    await act(async () => {
+      await new Promise(setImmediate);
+    });
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -126,40 +228,114 @@ describe('swiping a set left', () => {
 
     pan.update({ translationX: -200 });
     pan.cancel({ translationX: -200 });
-    await act(async () => { await new Promise(setImmediate); });
+    await act(async () => {
+      await new Promise(setImmediate);
+    });
     expect(remove).not.toHaveBeenCalled();
   });
 });
 
 it('keeps a half-typed weight in the unit it was typed in after the display unit changes', async () => {
   const edit = jest.fn();
-  const halfTyped = Workout.parse({ ...workout, exercises: [{ ...workout.exercises[0], sets: [{ ...workout.exercises[0]?.sets[0], weight: '22.', unit: 'lb' }] }] });
 
-  await render(<WorkoutLogger workout={halfTyped} unit="kg" error={false} finishing={false} onEdit={edit} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />, { wrapper: Root });
+  const halfTyped = Workout.parse({
+    ...workout,
+    exercises: [
+      {
+        ...workout.exercises[0],
+        sets: [{ ...workout.exercises[0]?.sets[0], weight: '22.', unit: 'lb' }],
+      },
+    ],
+  });
+
+  await render(
+    <WorkoutLogger
+      workout={halfTyped}
+      unit="kg"
+      error={false}
+      finishing={false}
+      onEdit={edit}
+      onRemove={() => {}}
+      onRetry={() => {}}
+      onFinish={() => {}}
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+    />,
+    { wrapper: Root },
+  );
   const weight = screen.getByLabelText('Set 1 weight in lb');
 
   expect(weight.props.value).toBe('22.');
   expect(screen.getByRole('checkbox', { name: 'Set 1 done' })).toBeDisabled();
   await fireEvent.changeText(weight, '22.5');
-  expect(edit).toHaveBeenCalledWith(expect.objectContaining({ kind: 'weight', weight: '22.5', unit: 'lb' }));
+  expect(edit).toHaveBeenCalledWith(
+    expect.objectContaining({ kind: 'weight', weight: '22.5', unit: 'lb' }),
+  );
 });
 
 it('marks the first unticked set in the workout as up next, across exercises, and no set once all are done', async () => {
-  const sets = (done: [boolean, boolean, boolean]) => Workout.parse({
-    ...workout,
-    exercises: [
-      { id: '00000000-0000-4000-8000-000000000004', exerciseId: 'Pushups', sets: [
-        { id: '00000000-0000-4000-8000-000000000005', reps: '8', weight: '', unit: 'kg', done: done[0] },
-        { id: '00000000-0000-4000-8000-000000000006', reps: '8', weight: '', unit: 'kg', done: done[1] },
-      ] },
-      { id: '00000000-0000-4000-8000-000000000007', exerciseId: 'Pushups', sets: [
-        { id: '00000000-0000-4000-8000-000000000008', reps: '8', weight: '', unit: 'kg', done: done[2] },
-      ] },
-    ],
-  });
+  const sets = (done: [boolean, boolean, boolean]) =>
+    Workout.parse({
+      ...workout,
+      exercises: [
+        {
+          id: '00000000-0000-4000-8000-000000000004',
+          exerciseId: 'Pushups',
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-000000000005',
+              reps: '8',
+              weight: '',
+              unit: 'kg',
+              done: done[0],
+            },
+            {
+              id: '00000000-0000-4000-8000-000000000006',
+              reps: '8',
+              weight: '',
+              unit: 'kg',
+              done: done[1],
+            },
+          ],
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000007',
+          exerciseId: 'Pushups',
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-000000000008',
+              reps: '8',
+              weight: '',
+              unit: 'kg',
+              done: done[2],
+            },
+          ],
+        },
+      ],
+    });
 
-  const logger = (current: Workout) => <WorkoutLogger workout={current} unit="kg" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />;
-  const upNext = () => screen.getAllByLabelText(/^Set \d$/).map((cell) => cell.props.accessibilityValue?.text ?? null);
+  const logger = (current: Workout) => (
+    <WorkoutLogger
+      workout={current}
+      unit="kg"
+      error={false}
+      finishing={false}
+      onEdit={() => {}}
+      onRemove={() => {}}
+      onRetry={() => {}}
+      onFinish={() => {}}
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+    />
+  );
+
+  const upNext = () =>
+    screen.getAllByLabelText(/^Set \d$/).map((cell) => cell.props.accessibilityValue?.text ?? null);
+
   const view = await render(logger(sets([false, false, false])), { wrapper: Root });
 
   expect(upNext()).toEqual(['Up next', null, null]);
@@ -171,9 +347,26 @@ it('marks the first unticked set in the workout as up next, across exercises, an
   expect(upNext()).toEqual([null, null, null]);
 });
 
-it('shows one Add exercise button inside the empty-state card, and the outlined one once an exercise exists', async () => {
+it('shows one Add exercise button inside the empty-state card, and the dashed tile once an exercise exists', async () => {
   const add = jest.fn();
-  const logger = (current: Workout, finishing = false) => <WorkoutLogger workout={current} unit="kg" error={false} finishing={finishing} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={add} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />;
+
+  const logger = (current: Workout, finishing = false) => (
+    <WorkoutLogger
+      workout={current}
+      unit="kg"
+      error={false}
+      finishing={finishing}
+      onEdit={() => {}}
+      onRemove={() => {}}
+      onRetry={() => {}}
+      onFinish={() => {}}
+      onAddExercise={add}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+    />
+  );
+
   const view = await render(logger({ ...workout, exercises: [] }), { wrapper: Root });
 
   expect(screen.getByRole('header', { name: 'No exercises yet' })).toBeTruthy();
@@ -190,67 +383,196 @@ it('shows one Add exercise button inside the empty-state card, and the outlined 
   await view.rerender(logger(workout));
   expect(screen.queryByText('No exercises yet')).toBeNull();
   expect(screen.getAllByRole('button', { name: 'Add exercise' })).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Add exercise' }));
+  expect(add).toHaveBeenCalledTimes(1);
+
+  await view.rerender(logger(workout, true));
+  add.mockClear();
+  expect(screen.getByRole('button', { name: 'Add exercise' })).toBeDisabled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add exercise' }));
+  expect(add).not.toHaveBeenCalled();
 });
 
 describe('last time', () => {
-  const lastSet = (weight: string, reps: string) => WorkoutSet.parse({ id: '00000000-0000-4000-8000-000000000020', reps, weight, unit: 'kg', done: true });
+  const lastSet = (weight: string, reps: string) =>
+    WorkoutSet.parse({
+      id: '00000000-0000-4000-8000-000000000020',
+      reps,
+      weight,
+      unit: 'kg',
+      done: true,
+    });
 
-  const twoSets = Workout.parse({ ...workout, exercises: [{ ...workout.exercises[0], sets: [
-    { id: '00000000-0000-4000-8000-000000000005', reps: '', weight: '', unit: 'kg', done: false },
-    { id: '00000000-0000-4000-8000-000000000006', reps: '', weight: '', unit: 'kg', done: false },
-  ] }] });
+  const twoSets = Workout.parse({
+    ...workout,
+    exercises: [
+      {
+        ...workout.exercises[0],
+        sets: [
+          {
+            id: '00000000-0000-4000-8000-000000000005',
+            reps: '',
+            weight: '',
+            unit: 'kg',
+            done: false,
+          },
+          {
+            id: '00000000-0000-4000-8000-000000000006',
+            reps: '',
+            weight: '',
+            unit: 'kg',
+            done: false,
+          },
+        ],
+      },
+    ],
+  });
 
-  const pushupsLastTime: LastTime = { finishedAt: new Date(new Date().getFullYear(), 0, 6, 10).getTime(), sets: [lastSet('70', '8'), lastSet('72.5', '6')] };
+  const pushupsLastTime: LastTime = {
+    finishedAt: new Date(new Date().getFullYear(), 0, 6, 10).getTime(),
+    sets: [lastSet('70', '8'), lastSet('72.5', '6')],
+  };
+
   const lastTimes = new Map([[Exercise.shape.id.parse('Pushups'), pushupsLastTime]]);
 
   const window = Dimensions.get('window');
 
   afterEach(async () => {
-    await act(async () => { Dimensions.set({ window }); });
+    await act(async () => {
+      Dimensions.set({ window });
+    });
   });
 
-  it.each([1, 2])('shows the Last time button under the name, and no last-time numbers in the set rows (text size %d)', async (fontScale) => {
-    Dimensions.set({ window: { ...window, fontScale } });
-    await render(<WorkoutLogger workout={twoSets} unit="lb" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={lastTimes} />, { wrapper: Root });
+  it.each([1, 2])(
+    'shows the Last time button under the name, and no last-time numbers in the set rows (text size %d)',
+    async (fontScale) => {
+      Dimensions.set({ window: { ...window, fontScale } });
+      await render(
+        <WorkoutLogger
+          workout={twoSets}
+          unit="lb"
+          error={false}
+          finishing={false}
+          onEdit={() => {}}
+          onRemove={() => {}}
+          onRetry={() => {}}
+          onFinish={() => {}}
+          onAddExercise={() => {}}
+          focus={null}
+          onFocusHandled={() => {}}
+          lastTimes={lastTimes}
+        />,
+        { wrapper: Root },
+      );
 
-    expect(screen.getByRole('button', { name: /^Last time, \w+ 6 January, 2 sets$/ })).toHaveTextContent(/^Last time · \w{3} 6 Jan$/);
-    expect(screen.queryByText(/154\.5|160/)).toBeNull();
-    expect(screen.queryByLabelText(/^Last time \d/)).toBeNull();
-  });
+      expect(
+        screen.getByRole('button', { name: /^Last time, \w+ 6 January, 2 sets$/ }),
+      ).toHaveTextContent(/^Last time · \w{3} 6 Jan$/);
+      expect(screen.queryByText(/154\.5|160/)).toBeNull();
+      expect(screen.queryByLabelText(/^Last time \d/)).toBeNull();
+    },
+  );
 
-  it.each([1, 2])('shows no button, and no zeros or dashes, for an exercise done for the first time (text size %d)', async (fontScale) => {
-    Dimensions.set({ window: { ...window, fontScale } });
+  it.each([1, 2])(
+    'shows no button, and no zeros or dashes, for an exercise done for the first time (text size %d)',
+    async (fontScale) => {
+      Dimensions.set({ window: { ...window, fontScale } });
 
-    const newSet = (id: string) => ({ id, reps: '', weight: '', unit: 'kg', done: false });
+      const newSet = (id: string) => ({ id, reps: '', weight: '', unit: 'kg', done: false });
 
-    const mixed = Workout.parse({ ...workout, exercises: [
-      { id: '00000000-0000-4000-8000-000000000004', exerciseId: 'Pushups', sets: [newSet('00000000-0000-4000-8000-000000000005'), newSet('00000000-0000-4000-8000-000000000006'), newSet('00000000-0000-4000-8000-000000000007')] },
-      { id: '00000000-0000-4000-8000-000000000008', exerciseId: 'Dips_-_Triceps_Version', sets: [newSet('00000000-0000-4000-8000-000000000009')] },
-    ] });
+      const mixed = Workout.parse({
+        ...workout,
+        exercises: [
+          {
+            id: '00000000-0000-4000-8000-000000000004',
+            exerciseId: 'Pushups',
+            sets: [
+              newSet('00000000-0000-4000-8000-000000000005'),
+              newSet('00000000-0000-4000-8000-000000000006'),
+              newSet('00000000-0000-4000-8000-000000000007'),
+            ],
+          },
+          {
+            id: '00000000-0000-4000-8000-000000000008',
+            exerciseId: 'Dips_-_Triceps_Version',
+            sets: [newSet('00000000-0000-4000-8000-000000000009')],
+          },
+        ],
+      });
 
-    await render(<WorkoutLogger workout={mixed} unit="kg" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={lastTimes} />, { wrapper: Root });
+      await render(
+        <WorkoutLogger
+          workout={mixed}
+          unit="kg"
+          error={false}
+          finishing={false}
+          onEdit={() => {}}
+          onRemove={() => {}}
+          onRetry={() => {}}
+          onFinish={() => {}}
+          onAddExercise={() => {}}
+          focus={null}
+          onFocusHandled={() => {}}
+          lastTimes={lastTimes}
+        />,
+        { wrapper: Root },
+      );
 
-    expect(screen.getAllByRole('button', { name: /^Last time, / })).toHaveLength(1);
-    expect(screen.queryAllByText(/^(—|0|Last time —)$/)).toEqual([]);
-  });
+      expect(screen.getAllByRole('button', { name: /^Last time, / })).toHaveLength(1);
+      expect(screen.queryAllByText(/^(—|0|Last time —)$/)).toEqual([]);
+    },
+  );
 });
 
 describe('the tick haptic', () => {
-  const sets = (done: boolean) => Workout.parse({ ...workout, exercises: [{ ...workout.exercises[0], sets: [
-    { id: '00000000-0000-4000-8000-000000000005', reps: '8', weight: '', unit: 'kg', done: false },
-    { id: '00000000-0000-4000-8000-000000000006', reps: '8', weight: '', unit: 'kg', done },
-  ] }] });
+  const sets = (done: boolean) =>
+    Workout.parse({
+      ...workout,
+      exercises: [
+        {
+          ...workout.exercises[0],
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-000000000005',
+              reps: '8',
+              weight: '',
+              unit: 'kg',
+              done: false,
+            },
+            { id: '00000000-0000-4000-8000-000000000006', reps: '8', weight: '', unit: 'kg', done },
+          ],
+        },
+      ],
+    });
 
   async function tickFirstSet(current: Workout) {
     const impact = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
 
-    await render(<WorkoutLogger workout={current} unit="kg" error={false} finishing={false} onEdit={() => {}} onRemove={() => {}} onRetry={() => {}} onFinish={() => {}} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={noLastTimes} />, { wrapper: Root });
+    await render(
+      <WorkoutLogger
+        workout={current}
+        unit="kg"
+        error={false}
+        finishing={false}
+        onEdit={() => {}}
+        onRemove={() => {}}
+        onRetry={() => {}}
+        onFinish={() => {}}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={noLastTimes}
+      />,
+      { wrapper: Root },
+    );
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 1 done' }));
 
     return impact;
   }
 
-  afterEach(() => { jest.restoreAllMocks(); });
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
 
   it('taps lightly when a tick leaves sets to do', async () => {
     const impact = await tickFirstSet(sets(false));

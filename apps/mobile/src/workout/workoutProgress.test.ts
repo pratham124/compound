@@ -20,7 +20,13 @@ function workoutWith(sets: [string, boolean][][]) {
 
 describe('upNextSet', () => {
   it('is the first set not yet done, across exercises', () => {
-    const workout = workoutWith([[[SET_A, true]], [[SET_B, false], [SET_C, false]]]);
+    const workout = workoutWith([
+      [[SET_A, true]],
+      [
+        [SET_B, false],
+        [SET_C, false],
+      ],
+    ]);
 
     expect(upNextSet(workout)).toBe(SET_B);
   });
@@ -33,11 +39,31 @@ describe('upNextSet', () => {
 
 describe('finalSet', () => {
   it('is the only set not yet done, in any exercise', () => {
-    expect(finalSet(workoutWith([[[SET_A, true]], [[SET_B, true], [SET_C, false]]]))).toBe(SET_C);
+    expect(
+      finalSet(
+        workoutWith([
+          [[SET_A, true]],
+          [
+            [SET_B, true],
+            [SET_C, false],
+          ],
+        ]),
+      ),
+    ).toBe(SET_C);
   });
 
   it('is null while two or more sets are left, and once none are', () => {
-    expect(finalSet(workoutWith([[[SET_A, false]], [[SET_B, false], [SET_C, true]]]))).toBeNull();
+    expect(
+      finalSet(
+        workoutWith([
+          [[SET_A, false]],
+          [
+            [SET_B, false],
+            [SET_C, true],
+          ],
+        ]),
+      ),
+    ).toBeNull();
     expect(finalSet(workoutWith([[[SET_A, true]]]))).toBeNull();
     expect(finalSet(workoutWith([]))).toBeNull();
   });
@@ -45,7 +71,17 @@ describe('finalSet', () => {
 
 describe('totalSets', () => {
   it('counts sets across exercises', () => {
-    expect(totalSets(workoutWith([[[SET_A, true]], [[SET_B, false], [SET_C, false]]]))).toBe(3);
+    expect(
+      totalSets(
+        workoutWith([
+          [[SET_A, true]],
+          [
+            [SET_B, false],
+            [SET_C, false],
+          ],
+        ]),
+      ),
+    ).toBe(3);
   });
 });
 

@@ -1,6 +1,10 @@
 import { HealthResponse } from '@compound/contracts';
 import Fastify, { type FastifyRequest } from 'fastify';
-import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from 'fastify-type-provider-zod';
 import type pg from 'pg';
 
 import { checkHealth, type HealthChecks } from './health.ts';
@@ -9,9 +13,10 @@ import { identity, signedInUserId } from './identity/routes.ts';
 import type { RegisteredKind } from './sync/kinds.ts';
 import { sync } from './sync/routes.ts';
 import { workouts } from './workouts/routes.ts';
+import { routineKind } from './workouts/routineStore.ts';
 import { workoutKind } from './workouts/workoutStore.ts';
 
-export const SYNC_KINDS: readonly RegisteredKind[] = [workoutKind];
+export const SYNC_KINDS: readonly RegisteredKind[] = [workoutKind, routineKind];
 
 export type BuildAppOptions = {
   logger: boolean;
@@ -27,15 +32,17 @@ export function buildApp({ logger, healthChecks, auth, apiPool, syncKinds }: Bui
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
-  app.withTypeProvider<ZodTypeProvider>().get(
-    '/health',
-    { schema: { response: { 200: HealthResponse, 503: HealthResponse } } },
-    async (_request, reply): Promise<HealthResponse> => {
-      const health = await checkHealth(healthChecks);
+  app
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/health',
+      { schema: { response: { 200: HealthResponse, 503: HealthResponse } } },
+      async (_request, reply): Promise<HealthResponse> => {
+        const health = await checkHealth(healthChecks);
 
-      return reply.code(health.status === 'ok' ? 200 : 503).send(health);
-    },
-  );
+        return reply.code(health.status === 'ok' ? 200 : 503).send(health);
+      },
+    );
 
   const signedIn = (request: FastifyRequest) => signedInUserId(auth, request);
 

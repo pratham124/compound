@@ -52,14 +52,12 @@ export default function SignIn() {
   return (
     <View style={[styles.screen, { backgroundColor: brand.signInField[scheme] }]}>
       <ScrollView contentContainerStyle={styles.hero}>
-        <View style={styles.topSpace} />
         <BrandTile palette={palette} scheme={scheme} />
         <Text style={[type.largeTitle, styles.title, { color: palette.label }]}>Compound</Text>
-        <Text style={[type.body, styles.tagline, { color: palette.secondary }]}>
-          Training, sleep and spending, in one calm place.
-        </Text>
       </ScrollView>
-      <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xxl }]}>
+      <View
+        style={[styles.actions, { paddingBottom: Math.max(insets.bottom, space.lg) + space.xxl }]}
+      >
         {failed ? (
           <Animated.Text
             accessibilityRole="alert"
@@ -94,12 +92,15 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  hero: { flexGrow: 1, alignItems: 'center', paddingHorizontal: layout.screenMargin + space.xs },
-  // 132 pt on a tall phone, shrinking to nothing when large text or a small screen needs the room.
-  topSpace: { flexGrow: 1, flexShrink: 1, maxHeight: 132 },
+  hero: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: layout.screenMargin + space.xs,
+    paddingBottom: space.xxl,
+  },
   title: { marginTop: space.xxl, textAlign: 'center' },
-  tagline: { marginTop: space.sm, maxWidth: 304, textAlign: 'center' },
-  actions: { paddingHorizontal: layout.screenMargin, gap: space.xs },
+  actions: { paddingHorizontal: layout.screenMargin + space.lg, gap: space.xs },
   error: { textAlign: 'center' },
   apple: { height: BUTTON_HEIGHT },
 });

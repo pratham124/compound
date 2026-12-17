@@ -35,7 +35,9 @@ export function parseConfig(env: NodeJS.ProcessEnv): Config {
   const parsed = Env.parse(env);
 
   if (parsed.NODE_ENV === 'production' && parsed.SIGN_IN_MAILER === 'console') {
-    throw new Error('The console mailer prints sign-in codes, so it cannot run in production. Configure a real mailer.');
+    throw new Error(
+      'The console mailer prints sign-in codes, so it cannot run in production. Configure a real mailer.',
+    );
   }
 
   return {

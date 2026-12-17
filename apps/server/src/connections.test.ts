@@ -29,7 +29,10 @@ test('Postgres and queue checks pass against the running stack', async (t) => {
 });
 
 test('Postgres check rejects when nothing listens on the database port', async (t) => {
-  const { healthChecks } = withConnections(t, { ...config, databaseUrl: 'postgres://x:y@127.0.0.1:1/z' });
+  const { healthChecks } = withConnections(t, {
+    ...config,
+    databaseUrl: 'postgres://x:y@127.0.0.1:1/z',
+  });
 
   await assert.rejects(healthChecks.postgres());
 });

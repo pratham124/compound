@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-const Tick = z.discriminatedUnion('kind', [z.object({ kind: z.literal('test'), sentAt: z.iso.datetime() })]);
+const Tick = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('test'), sentAt: z.iso.datetime() }),
+]);
 
 export type Tick = z.infer<typeof Tick>;
 

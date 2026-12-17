@@ -4,8 +4,15 @@ import { chatButtonPresence, screenFromPathname, type Screen } from './visibilit
 const idle: WorkoutStatus = { kind: 'idle' };
 const lifting: WorkoutStatus = { kind: 'in-progress' };
 
-function presence(screen: Screen, overrides: { keyboardVisible?: boolean; workout?: WorkoutStatus } = {}) {
-  return chatButtonPresence({ screen, keyboardVisible: overrides.keyboardVisible ?? false, workout: overrides.workout ?? idle });
+function presence(
+  screen: Screen,
+  overrides: { keyboardVisible?: boolean; workout?: WorkoutStatus } = {},
+) {
+  return chatButtonPresence({
+    screen,
+    keyboardVisible: overrides.keyboardVisible ?? false,
+    workout: overrides.workout ?? idle,
+  });
 }
 
 describe('screenFromPathname', () => {
@@ -27,13 +34,24 @@ describe('screenFromPathname', () => {
   });
 
   it('reads the task screens that have a confirm button at the bottom', () => {
-    expect(screenFromPathname('/money/set-up-budgets')).toEqual({ kind: 'task', task: 'set-up-budgets' });
+    expect(screenFromPathname('/money/set-up-budgets')).toEqual({
+      kind: 'task',
+      task: 'set-up-budgets',
+    });
     expect(screenFromPathname('/train/new-routine')).toEqual({ kind: 'task', task: 'new-routine' });
-    expect(screenFromPathname('/train/workout-finished')).toEqual({ kind: 'task', task: 'workout-finished' });
+    expect(screenFromPathname('/train/routine-exercise')).toEqual({
+      kind: 'task',
+      task: 'new-routine',
+    });
+    expect(screenFromPathname('/train/workout-finished')).toEqual({
+      kind: 'task',
+      task: 'workout-finished',
+    });
   });
 
   it('treats any other route as a plain screen', () => {
     expect(screenFromPathname('/money/transactions/42')).toEqual({ kind: 'other' });
+    expect(screenFromPathname('/exercises/Barbell_Squat')).toEqual({ kind: 'other' });
   });
 });
 
@@ -52,12 +70,17 @@ describe('chatButtonPresence', () => {
 
   it('removes it during a workout, on any screen, even with the keyboard up', () => {
     expect(presence({ kind: 'tab', tab: 'train' }, { workout: lifting })).toBe('removed');
-    expect(presence({ kind: 'other' }, { workout: lifting, keyboardVisible: true })).toBe('removed');
+    expect(presence({ kind: 'other' }, { workout: lifting, keyboardVisible: true })).toBe(
+      'removed',
+    );
   });
 
-  it.each(['set-up-budgets', 'new-routine', 'workout-finished'] as const)('removes it on the %s task screen', (task) => {
-    expect(presence({ kind: 'task', task })).toBe('removed');
-  });
+  it.each(['set-up-budgets', 'new-routine', 'workout-finished'] as const)(
+    'removes it on the %s task screen',
+    (task) => {
+      expect(presence({ kind: 'task', task })).toBe('removed');
+    },
+  );
 
   it('removes it on sign-in', () => {
     expect(presence({ kind: 'sign-in' })).toBe('removed');

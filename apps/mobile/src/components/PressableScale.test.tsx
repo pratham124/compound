@@ -72,10 +72,14 @@ describe('PressableScale glyph press', () => {
     const button = screen.getByRole('button');
 
     await fireEvent(button, 'pressIn');
-    expect(screen.getByTestId('press-glyph')).toHaveStyle({ transform: [{ rotate: '90deg' }, { scale: 1.1 }] });
+    expect(screen.getByTestId('press-glyph')).toHaveStyle({
+      transform: [{ rotate: '90deg' }, { scale: 1.1 }],
+    });
 
     await fireEvent(button, 'pressOut');
-    expect(screen.getByTestId('press-glyph')).toHaveStyle({ transform: [{ rotate: '0deg' }, { scale: 1 }] });
+    expect(screen.getByTestId('press-glyph')).toHaveStyle({
+      transform: [{ rotate: '0deg' }, { scale: 1 }],
+    });
   });
 
   it('leaves the glyph still with Reduce Motion on', async () => {

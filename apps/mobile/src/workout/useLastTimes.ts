@@ -5,9 +5,20 @@ import type { Workout } from './workout.ts';
 import type { WorkoutStore } from './workoutStore.ts';
 
 /** What was done last time for each exercise in the active workout. */
-export function useLastTimes({ store, active, attempt }: { store: RefObject<WorkoutStore | null>; active: Workout | null; attempt: number }) {
+export function useLastTimes({
+  store,
+  active,
+  attempt,
+}: {
+  store: RefObject<WorkoutStore | null>;
+  active: Workout | null;
+  attempt: number;
+}) {
   const [lastTimes, setLastTimes] = useState<LastTimes>(noLastTimes);
-  const exerciseIds = active === null ? [] : [...new Set(active.exercises.map((exercise) => exercise.exerciseId))];
+
+  const exerciseIds =
+    active === null ? [] : [...new Set(active.exercises.map((exercise) => exercise.exerciseId))];
+
   // The effect reruns only when the set of exercises changes, not on every edit that rebuilds the array.
   const exerciseKey = exerciseIds.join('\n');
 
@@ -39,7 +50,9 @@ export function useLastTimes({ store, active, attempt }: { store: RefObject<Work
 
     void readLastTimes(opened);
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [exerciseKey, attempt]);
 
   return lastTimes;

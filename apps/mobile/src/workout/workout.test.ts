@@ -1,7 +1,13 @@
 import { shownWeight, validSet, WorkoutSet } from './workout.ts';
 
 function set(weight: string, unit: 'kg' | 'lb') {
-  return WorkoutSet.parse({ id: '00000000-0000-4000-8000-000000000001', reps: '8', weight, unit, done: true });
+  return WorkoutSet.parse({
+    id: '00000000-0000-4000-8000-000000000001',
+    reps: '8',
+    weight,
+    unit,
+    done: true,
+  });
 }
 
 it('displays 10 kg as 22 lb, to the nearest half, without changing the recorded metric weight', () => {
@@ -27,12 +33,22 @@ it('rounds converted weights to whole or half numbers only', () => {
   expect(shownWeight(set('22.5', 'kg'), 'kg').weight).toBe('22.5');
 });
 
-it.each(['22.', '1e2', '0x10'])('keeps the weight %j that is not a valid number in the unit it was typed in', (weight) => {
-  expect(shownWeight(set(weight, 'lb'), 'kg')).toEqual({ weight, unit: 'lb' });
-});
+it.each(['22.', '1e2', '0x10'])(
+  'keeps the weight %j that is not a valid number in the unit it was typed in',
+  (weight) => {
+    expect(shownWeight(set(weight, 'lb'), 'kg')).toEqual({ weight, unit: 'lb' });
+  },
+);
 
 describe('validSet', () => {
-  const setWith = (reps: string, weight: string) => WorkoutSet.parse({ id: '00000000-0000-4000-8000-00000000000a', reps, weight, unit: 'kg', done: false });
+  const setWith = (reps: string, weight: string) =>
+    WorkoutSet.parse({
+      id: '00000000-0000-4000-8000-00000000000a',
+      reps,
+      weight,
+      unit: 'kg',
+      done: false,
+    });
 
   it.each([
     ['8', '', true],

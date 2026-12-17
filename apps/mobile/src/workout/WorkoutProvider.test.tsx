@@ -15,32 +15,85 @@ const person = UserId.parse('00000000-0000-4000-8000-000000000001');
 const otherPerson = UserId.parse('00000000-0000-4000-8000-000000000002');
 
 const populatedWorkout = Workout.parse({
-  id: '00000000-0000-4000-8000-000000000003', startedAt: 1000, finishedAt: null,
-  exercises: [{ id: '00000000-0000-4000-8000-000000000004', exerciseId: 'Pushups', sets: [
-    { id: '00000000-0000-4000-8000-000000000005', reps: '8', weight: '22.5', unit: 'lb', done: true },
-    { id: '00000000-0000-4000-8000-000000000006', reps: '', weight: '12.', unit: 'lb', done: false },
-  ] }],
+  id: '00000000-0000-4000-8000-000000000003',
+  startedAt: 1000,
+  finishedAt: null,
+  exercises: [
+    {
+      id: '00000000-0000-4000-8000-000000000004',
+      exerciseId: 'Pushups',
+      sets: [
+        {
+          id: '00000000-0000-4000-8000-000000000005',
+          reps: '8',
+          weight: '22.5',
+          unit: 'lb',
+          done: true,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000006',
+          reps: '',
+          weight: '12.',
+          unit: 'lb',
+          done: false,
+        },
+      ],
+    },
+  ],
 });
 
-const unfinishedSet = { exerciseId: WorkoutExerciseId.parse('00000000-0000-4000-8000-000000000004'), setId: WorkoutSetId.parse('00000000-0000-4000-8000-000000000006') };
+const unfinishedSet = {
+  exerciseId: WorkoutExerciseId.parse('00000000-0000-4000-8000-000000000004'),
+  setId: WorkoutSetId.parse('00000000-0000-4000-8000-000000000006'),
+};
 
 function Driver() {
   const workouts = useWorkouts();
 
   return (
     <View>
-      <Text>{workouts.state.kind === 'ready' ? workouts.state.active === null ? 'Idle' : 'Active' : 'Loading'}</Text>
-      <Text testID="snapshot">{workouts.state.kind === 'ready' ? JSON.stringify(workouts.state.active) : 'Loading'}</Text>
+      <Text>
+        {workouts.state.kind === 'ready'
+          ? workouts.state.active === null
+            ? 'Idle'
+            : 'Active'
+          : 'Loading'}
+      </Text>
+      <Text testID="snapshot">
+        {workouts.state.kind === 'ready' ? JSON.stringify(workouts.state.active) : 'Loading'}
+      </Text>
       <Text>{workouts.error ? 'Save failed' : 'No save error'}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={workouts.reload}><Text>Reload</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Edit" onPress={() => workouts.edit({ kind: 'reps', target: unfinishedSet, reps: '11' })}><Text>Edit</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={workouts.retry}><Text>Retry</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Finish only" onPress={() => void workouts.finish()}><Text>Finish only</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Edit twice and finish" onPress={() => {
-        workouts.edit({ kind: 'reps', target: unfinishedSet, reps: '9' });
-        workouts.edit({ kind: 'weight', target: unfinishedSet, weight: '15', unit: 'kg' });
-        void workouts.finish();
-      }}><Text>Edit twice and finish</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={workouts.reload}>
+        <Text>Reload</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Edit"
+        onPress={() => workouts.edit({ kind: 'reps', target: unfinishedSet, reps: '11' })}
+      >
+        <Text>Edit</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={workouts.retry}>
+        <Text>Retry</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Finish only"
+        onPress={() => void workouts.finish()}
+      >
+        <Text>Finish only</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Edit twice and finish"
+        onPress={() => {
+          workouts.edit({ kind: 'reps', target: unfinishedSet, reps: '9' });
+          workouts.edit({ kind: 'weight', target: unfinishedSet, weight: '15', unit: 'kg' });
+          void workouts.finish();
+        }}
+      >
+        <Text>Edit twice and finish</Text>
+      </Pressable>
     </View>
   );
 }
@@ -54,27 +107,46 @@ it('keeps both of two edits made before a render, and stays active until the fin
 
     await store.save(populatedWorkout);
     let release = () => {};
-    const delayed = new Promise<void>((resolve) => { release = resolve; });
+
+    const delayed = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
     let finishing = false;
 
-    const open = async () => ({ ...store, save: async (workout: Workout) => {
-      if (workout.finishedAt !== null) {
-        finishing = true;
-        await delayed;
-      }
+    const open = async () => ({
+      ...store,
+      save: async (workout: Workout) => {
+        if (workout.finishedAt !== null) {
+          finishing = true;
+          await delayed;
+        }
 
-      await store.save(workout);
-    } });
+        await store.save(workout);
+      },
+    });
 
-    await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><Driver /></AccountWorkouts></WorkoutStoreContext>);
+    await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <Driver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
     await screen.findByText('Active');
     await fireEvent.press(screen.getByRole('button', { name: 'Edit twice and finish' }));
     await waitFor(() => expect(finishing).toBe(true));
     expect(screen.getByText('Active')).toBeOnTheScreen();
-    await act(async () => { release(); });
+    await act(async () => {
+      release();
+    });
     await screen.findByText('Idle');
     expect(await store.active()).toBeNull();
-    expect((await store.byId(populatedWorkout.id))?.exercises[0]?.sets[1]).toMatchObject({ reps: '9', weight: '15', unit: 'kg' });
+    expect((await store.byId(populatedWorkout.id))?.exercises[0]?.sets[1]).toMatchObject({
+      reps: '9',
+      weight: '15',
+      unit: 'kg',
+    });
   } finally {
     native.close();
   }
@@ -89,11 +161,16 @@ it('preserves rejected optimistic edits across in-flight hydration and refocus, 
 
     await store.save(populatedWorkout);
     let releaseRead = () => {};
-    const delayedRead = new Promise<void>((resolve) => { releaseRead = resolve; });
+
+    const delayedRead = new Promise<void>((resolve) => {
+      releaseRead = resolve;
+    });
+
     let reads = 0;
     let rejectWrites = true;
 
-    const open = async () => ({ ...store,
+    const open = async () => ({
+      ...store,
       active: async () => {
         const snapshot = await store.active();
 
@@ -114,13 +191,21 @@ it('preserves rejected optimistic edits across in-flight hydration and refocus, 
       },
     });
 
-    await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><Driver /></AccountWorkouts></WorkoutStoreContext>);
+    await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <Driver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
     await screen.findByText('Active');
     await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
     await waitFor(() => expect(reads).toBe(2));
     await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
     await screen.findByText('Save failed');
-    await act(async () => { releaseRead(); });
+    await act(async () => {
+      releaseRead();
+    });
     expect(screen.getByTestId('snapshot').props.children).toContain('"reps":"11"');
     await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
     await waitFor(() => expect(reads).toBe(3));
@@ -146,14 +231,26 @@ it('remounts account ownership while the previous account writes and the next ac
     await migrateLocalDatabase(db);
     const first = createWorkoutStore(db, person);
     const second = createWorkoutStore(db, otherPerson);
-    const otherWorkout = { ...populatedWorkout, id: Workout.parse({ ...populatedWorkout, id: '00000000-0000-4000-8000-000000000007' }).id, exercises: [] };
+
+    const otherWorkout = {
+      ...populatedWorkout,
+      id: Workout.parse({ ...populatedWorkout, id: '00000000-0000-4000-8000-000000000007' }).id,
+      exercises: [],
+    };
 
     await first.save(populatedWorkout);
     await second.save(otherWorkout);
     let releaseWrite = () => {};
     let releaseOpen = () => {};
-    const delayedWrite = new Promise<void>((resolve) => { releaseWrite = resolve; });
-    const delayedOpen = new Promise<void>((resolve) => { releaseOpen = resolve; });
+
+    const delayedWrite = new Promise<void>((resolve) => {
+      releaseWrite = resolve;
+    });
+
+    const delayedOpen = new Promise<void>((resolve) => {
+      releaseOpen = resolve;
+    });
+
     let writing = false;
 
     const open = async (id: string) => {
@@ -163,30 +260,57 @@ it('remounts account ownership while the previous account writes and the next ac
         return second;
       }
 
-      return { ...first, save: async (workout: Workout) => {
-        writing = true;
-        await delayedWrite;
-        await first.save(workout);
-      } };
+      return {
+        ...first,
+        save: async (workout: Workout) => {
+          writing = true;
+          await delayedWrite;
+          await first.save(workout);
+        },
+      };
     };
 
     function clientFor(id: string): ShellAuthClient {
       return {
-        useSession: () => ({ data: { user: { id, name: 'Test person', email: 'person@example.test' } }, isPending: false }),
-        getCookie: async () => '', signOut: async () => {},
+        useSession: () => ({
+          data: { user: { id, name: 'Test person', email: 'person@example.test' } },
+          isPending: false,
+        }),
+        getCookie: async () => '',
+        signOut: async () => {},
       };
     }
 
-    const rendered = await render(<AuthClientContext value={clientFor(person)}><WorkoutStoreContext value={open}><WorkoutProvider><Driver /></WorkoutProvider></WorkoutStoreContext></AuthClientContext>);
+    const rendered = await render(
+      <AuthClientContext value={clientFor(person)}>
+        <WorkoutStoreContext value={open}>
+          <WorkoutProvider>
+            <Driver />
+          </WorkoutProvider>
+        </WorkoutStoreContext>
+      </AuthClientContext>,
+    );
 
     await screen.findByText('Active');
     await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(writing).toBe(true));
-    await rendered.rerender(<AuthClientContext value={clientFor(otherPerson)}><WorkoutStoreContext value={open}><WorkoutProvider><Driver /></WorkoutProvider></WorkoutStoreContext></AuthClientContext>);
+    await rendered.rerender(
+      <AuthClientContext value={clientFor(otherPerson)}>
+        <WorkoutStoreContext value={open}>
+          <WorkoutProvider>
+            <Driver />
+          </WorkoutProvider>
+        </WorkoutStoreContext>
+      </AuthClientContext>,
+    );
     expect(screen.getByTestId('snapshot')).toHaveTextContent('Loading');
-    await act(async () => { releaseWrite(); });
+    await act(async () => {
+      releaseWrite();
+    });
     expect(screen.getByTestId('snapshot')).toHaveTextContent('Loading');
-    await act(async () => { releaseOpen(); });
+    await act(async () => {
+      releaseOpen();
+    });
     await screen.findByText('Active');
     expect(screen.getByTestId('snapshot')).toHaveTextContent(JSON.stringify(otherWorkout));
     expect((await first.active())?.exercises[0]?.sets[1]?.reps).toBe('11');
@@ -201,7 +325,10 @@ it('does not read the next account cookie after an old preference refresh was wa
   const previousUrl = process.env.EXPO_PUBLIC_API_URL;
 
   process.env.EXPO_PUBLIC_API_URL = 'http://server.test';
-  const network = jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ units: 'metric', timeZone: 'America/Vancouver' }));
+
+  const network = jest
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(Response.json({ units: 'metric', timeZone: 'America/Vancouver' }));
 
   try {
     await migrateLocalDatabase(db);
@@ -210,13 +337,20 @@ it('does not read the next account cookie after an old preference refresh was wa
 
     await first.saveUnit('lb');
     let releasePreference = () => {};
-    const delayedPreference = new Promise<void>((resolve) => { releasePreference = resolve; });
+
+    const delayedPreference = new Promise<void>((resolve) => {
+      releasePreference = resolve;
+    });
+
     let waiting = false;
     let account = person;
     const cookies: string[] = [];
 
     const client: ShellAuthClient = {
-      useSession: () => ({ data: { user: { id: account, name: 'Test person', email: 'person@example.test' } }, isPending: false }),
+      useSession: () => ({
+        data: { user: { id: account, name: 'Test person', email: 'person@example.test' } },
+        isPending: false,
+      }),
       getCookie: async () => {
         cookies.push(account);
 
@@ -225,15 +359,29 @@ it('does not read the next account cookie after an old preference refresh was wa
       signOut: async () => {},
     };
 
-    const open = async (id: string) => id === otherPerson ? second : { ...first, preference: async () => {
-      waiting = true;
-      await delayedPreference;
+    const open = async (id: string) =>
+      id === otherPerson
+        ? second
+        : {
+            ...first,
+            preference: async () => {
+              waiting = true;
+              await delayedPreference;
 
-      return first.preference();
-    } };
+              return first.preference();
+            },
+          };
 
     function app() {
-      return <AuthClientContext value={client}><WorkoutStoreContext value={open}><WorkoutProvider><Driver /></WorkoutProvider></WorkoutStoreContext></AuthClientContext>;
+      return (
+        <AuthClientContext value={client}>
+          <WorkoutStoreContext value={open}>
+            <WorkoutProvider>
+              <Driver />
+            </WorkoutProvider>
+          </WorkoutStoreContext>
+        </AuthClientContext>
+      );
     }
 
     const rendered = await render(app());
@@ -242,7 +390,9 @@ it('does not read the next account cookie after an old preference refresh was wa
     account = otherPerson;
     await rendered.rerender(app());
     await waitFor(() => expect(cookies).toEqual([otherPerson]));
-    await act(async () => { releasePreference(); });
+    await act(async () => {
+      releasePreference();
+    });
     expect(cookies).toEqual([otherPerson]);
     expect(await first.unit()).toBe('lb');
   } finally {
@@ -258,25 +408,54 @@ function LastTimeDriver() {
 
   return (
     <View>
-      <Text>{pushups === undefined ? 'Nothing from last time' : pushups.sets.map((set) => `${set.weight} × ${set.reps}`).join(', ')}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={reload}><Text>Reload</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="Finish" onPress={() => void finish()}><Text>Finish</Text></Pressable>
+      <Text>
+        {pushups === undefined
+          ? 'Nothing from last time'
+          : pushups.sets.map((set) => `${set.weight} × ${set.reps}`).join(', ')}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={reload}>
+        <Text>Reload</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Finish"
+        onPress={() => void finish()}
+      >
+        <Text>Finish</Text>
+      </Pressable>
     </View>
   );
 }
 
 function finishedPushups({ id, weight }: { id: string; weight: string }) {
   return Workout.parse({
-    id: `00000000-0000-4000-8000-0000000000${id}`, startedAt: 1000, finishedAt: 2000 + Number(id),
-    exercises: [{ id: `00000000-0000-4000-8000-0000000001${id}`, exerciseId: 'Pushups', sets: [
-      { id: `00000000-0000-4000-8000-0000000002${id}`, reps: '6', weight, unit: 'kg', done: true },
-    ] }],
+    id: `00000000-0000-4000-8000-0000000000${id}`,
+    startedAt: 1000,
+    finishedAt: 2000 + Number(id),
+    exercises: [
+      {
+        id: `00000000-0000-4000-8000-0000000001${id}`,
+        exerciseId: 'Pushups',
+        sets: [
+          {
+            id: `00000000-0000-4000-8000-0000000002${id}`,
+            reps: '6',
+            weight,
+            unit: 'kg',
+            done: true,
+          },
+        ],
+      },
+    ],
   });
 }
 
 it('shows last time with no connection, from a finished workout that is still waiting to upload', async () => {
   const { db, native } = openTestDatabase();
-  const network = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Network request failed'));
+
+  const network = jest
+    .spyOn(globalThis, 'fetch')
+    .mockRejectedValue(new TypeError('Network request failed'));
 
   try {
     await migrateLocalDatabase(db);
@@ -284,11 +463,25 @@ it('shows last time with no connection, from a finished workout that is still wa
 
     await store.save(finishedPushups({ id: '30', weight: '20' }));
     await store.save(populatedWorkout);
-    expect(native.prepare("SELECT item_id FROM sync_outbox WHERE item_id = '00000000-0000-4000-8000-000000000030'").all()).toHaveLength(1);
+    expect(
+      native
+        .prepare(
+          "SELECT item_id FROM sync_outbox WHERE item_id = '00000000-0000-4000-8000-000000000030'",
+        )
+        .all(),
+    ).toHaveLength(1);
 
-    const offline = async () => { throw new TypeError('Network request failed'); };
+    const offline = async () => {
+      throw new TypeError('Network request failed');
+    };
 
-    await render(<WorkoutStoreContext value={async () => store}><AccountWorkouts userId={person} refreshUnits={offline}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    await render(
+      <WorkoutStoreContext value={async () => store}>
+        <AccountWorkouts userId={person} refreshUnits={offline}>
+          <LastTimeDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
     expect(await screen.findByText('20 × 6')).toBeOnTheScreen();
   } finally {
     native.close();
@@ -304,7 +497,13 @@ it('reads last time again on reload, so a workout stored since (such as one down
     const store = createWorkoutStore(db, person);
 
     await store.save(populatedWorkout);
-    await render(<WorkoutStoreContext value={async () => store}><AccountWorkouts userId={person}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    await render(
+      <WorkoutStoreContext value={async () => store}>
+        <AccountWorkouts userId={person}>
+          <LastTimeDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
     expect(await screen.findByText('Nothing from last time')).toBeOnTheScreen();
 
     await store.save(finishedPushups({ id: '40', weight: '25' }));
@@ -315,7 +514,7 @@ it('reads last time again on reload, so a workout stored since (such as one down
   }
 });
 
-it('drops last time when the workout finishes, so the next workout never shows the previous one\'s numbers', async () => {
+it("drops last time when the workout finishes, so the next workout never shows the previous one's numbers", async () => {
   const { db, native } = openTestDatabase();
 
   try {
@@ -324,7 +523,13 @@ it('drops last time when the workout finishes, so the next workout never shows t
 
     await store.save(finishedPushups({ id: '50', weight: '20' }));
     await store.save(populatedWorkout);
-    await render(<WorkoutStoreContext value={async () => store}><AccountWorkouts userId={person}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    await render(
+      <WorkoutStoreContext value={async () => store}>
+        <AccountWorkouts userId={person}>
+          <LastTimeDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
     expect(await screen.findByText('20 × 6')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
@@ -345,15 +550,24 @@ it('shows nothing from last time, not older numbers, when reading it again fails
     await store.save(finishedPushups({ id: '60', weight: '20' }));
     await store.save(populatedWorkout);
 
-    const open = async () => ({ ...store, lastTimes: async (ids: Parameters<typeof store.lastTimes>[0]) => {
-      if (unreadable) {
-        throw new Error('database is locked');
-      }
+    const open = async () => ({
+      ...store,
+      lastTimes: async (ids: Parameters<typeof store.lastTimes>[0]) => {
+        if (unreadable) {
+          throw new Error('database is locked');
+        }
 
-      return store.lastTimes(ids);
-    } });
+        return store.lastTimes(ids);
+      },
+    });
 
-    await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><LastTimeDriver /></AccountWorkouts></WorkoutStoreContext>);
+    await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <LastTimeDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
     expect(await screen.findByText('20 × 6')).toBeOnTheScreen();
 
     unreadable = true;

@@ -14,12 +14,23 @@ test('a workout uploaded from the phone reads back from the server as it was sen
   const identity = await startIdentity(t);
   const person = await signedInPerson(identity);
   const workoutId = uuidv7();
-  const body = finishedWorkout([{ reps: 5, weight: 102.5 }, { reps: 12, weight: null }, { reps: 3, weight: 0 }]);
+
+  const body = finishedWorkout([
+    { reps: 5, weight: 102.5 },
+    { reps: 12, weight: null },
+    { reps: 3, weight: 0 },
+  ]);
+
   const second = { id: uuidv7(), exerciseId: Exercise.shape.id.parse('Pushups'), sets: [] };
   const sent = { ...body, exercises: [...body.exercises, second] };
 
   await upload(identity, person.headers, [workoutChange(workoutId, sent)]);
-  const response = await identity.client.inject({ method: 'GET', url: `/workouts/${workoutId}`, headers: person.headers });
+
+  const response = await identity.client.inject({
+    method: 'GET',
+    url: `/workouts/${workoutId}`,
+    headers: person.headers,
+  });
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json(), { id: workoutId, ...sent });
@@ -29,7 +40,11 @@ test('a workout id the server has never stored reads back as not found', async (
   const identity = await startIdentity(t);
   const person = await signedInPerson(identity);
 
-  const response = await identity.client.inject({ method: 'GET', url: `/workouts/${uuidv7()}`, headers: person.headers });
+  const response = await identity.client.inject({
+    method: 'GET',
+    url: `/workouts/${uuidv7()}`,
+    headers: person.headers,
+  });
 
   assert.equal(response.statusCode, 404);
 });
@@ -47,7 +62,14 @@ test('a read that overlaps an upload of the same workout returns one whole versi
   const person = await signedInPerson(identity);
   const workoutId = uuidv7();
   const before = finishedWorkout([{ reps: 5, weight: 100 }]);
-  const after = { ...finishedWorkout([{ reps: 8, weight: 80 }, { reps: 8, weight: 80 }]), startedAt: before.startedAt + 60_000 };
+
+  const after = {
+    ...finishedWorkout([
+      { reps: 8, weight: 80 },
+      { reps: 8, weight: 80 },
+    ]),
+    startedAt: before.startedAt + 60_000,
+  };
 
   await upload(identity, person.headers, [workoutChange(workoutId, before, 1000)]);
 
@@ -56,23 +78,34 @@ test('a read that overlaps an upload of the same workout returns one whole versi
 
   // Lets the read's first statement run, then commits a newer version of the workout before any later statement of
   // the same read runs.
-  const read = await withUser(identity.connections.apiPool, person.userId, (query) => readWorkout(async (text, values) => {
-    if (firstStatement === null) {
-      const result = query(text, values);
+  const read = await withUser(identity.connections.apiPool, person.userId, (query) =>
+    readWorkout(
+      async (text, values) => {
+        if (firstStatement === null) {
+          const result = query(text, values);
 
-      firstStatement = result;
-      await result;
-      newerUpload = upload(identity, person.headers, [workoutChange(workoutId, after, 2000)]);
-      await newerUpload;
+          firstStatement = result;
+          await result;
+          newerUpload = upload(identity, person.headers, [workoutChange(workoutId, after, 2000)]);
+          await newerUpload;
 
-      return result;
-    }
+          return result;
+        }
 
-    await firstStatement;
-    await newerUpload;
+        await firstStatement;
+        await newerUpload;
 
-    return query(text, values);
-  }, { userId: person.userId, workoutId }));
+        return query(text, values);
+      },
+      { userId: person.userId, workoutId },
+    ),
+  );
 
-  assert.ok([{ id: workoutId, ...before }, { id: workoutId, ...after }].some((version) => isDeepStrictEqual(read, version)), JSON.stringify(read));
+  assert.ok(
+    [
+      { id: workoutId, ...before },
+      { id: workoutId, ...after },
+    ].some((version) => isDeepStrictEqual(read, version)),
+    JSON.stringify(read),
+  );
 });

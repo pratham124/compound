@@ -1,4 +1,11 @@
-import { SYNC_PULL_PAGE_MAX, SyncCursor, SyncKey, UuidV7, type SyncPullPage, type UserId } from '@compound/contracts';
+import {
+  SYNC_PULL_PAGE_MAX,
+  SyncCursor,
+  SyncKey,
+  UuidV7,
+  type SyncPullPage,
+  type UserId,
+} from '@compound/contracts';
 import type pg from 'pg';
 import { z } from 'zod';
 
@@ -34,7 +41,13 @@ export type SyncPullLog = { event: 'sync_pull_unreadable'; kind: string };
 /** Where a stored body its kind's schema now refuses is reported: only the kind, never the body or the person. */
 export type SyncPullLogger = { warn: (fields: SyncPullLog, message: string) => void };
 
-type PullChanges = { pool: pg.Pool; userId: UserId; kind: RegisteredKind; after: SyncCursor | undefined; log: SyncPullLogger };
+type PullChanges = {
+  pool: pg.Pool;
+  userId: UserId;
+  kind: RegisteredKind;
+  after: SyncCursor | undefined;
+  log: SyncPullLogger;
+};
 
 /**
  * One page of a person's items of one kind whose winning change came after `after`, each with that change and the item
@@ -42,17 +55,31 @@ type PullChanges = { pool: pg.Pool; userId: UserId; kind: RegisteredKind; after:
  * kind's schema now refuses (it was valid when stored, and the schema has since tightened) is sent as stored and
  * reported, rather than failing the page: failing it would stop every later item of the kind for the person.
  */
-export function pullChanges({ pool, userId, kind, after, log }: PullChanges): Promise<SyncPullPage> {
+export function pullChanges({
+  pool,
+  userId,
+  kind,
+  after,
+  log,
+}: PullChanges): Promise<SyncPullPage> {
   const from = position(after);
 
   function itemFrom(row: z.infer<typeof Version>) {
     const parsed = kind.stored.safeParse(row.body);
 
     if (!parsed.success) {
-      log.warn({ event: 'sync_pull_unreadable', kind: kind.kind }, 'stored sync body no longer matches its kind');
+      log.warn(
+        { event: 'sync_pull_unreadable', kind: kind.kind },
+        'stored sync body no longer matches its kind',
+      );
     }
 
-    return { itemId: row.item_id, changedAt: row.changed_at.getTime(), key: row.change_key, body: parsed.success ? parsed.data : row.body };
+    return {
+      itemId: row.item_id,
+      changedAt: row.changed_at.getTime(),
+      key: row.change_key,
+      body: parsed.success ? parsed.data : row.body,
+    };
   }
 
   return withUser(pool, userId, async (query) => {

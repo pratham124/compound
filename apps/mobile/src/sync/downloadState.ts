@@ -27,7 +27,14 @@ export function createHeldChanges(db: LocalDatabase, userId: UserId) {
           SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM sync_outbox WHERE user_id = ? AND kind = ? AND item_id = ?)
           ON CONFLICT(user_id, kind, item_id) DO UPDATE SET changed_at = excluded.changed_at, key = excluded.key
             WHERE (sync_held.changed_at, sync_held.key) < (excluded.changed_at, excluded.key)`,
-        userId, kind, itemId, changedAt, key, userId, kind, itemId,
+        userId,
+        kind,
+        itemId,
+        changedAt,
+        key,
+        userId,
+        kind,
+        itemId,
       );
     },
   };
@@ -41,16 +48,31 @@ export function createUnreadable(db: LocalDatabase, userId: UserId) {
     async park({ kind, itemId, appVersion }: { kind: string; itemId: string; appVersion: string }) {
       await db.runAsync(
         'INSERT INTO sync_unreadable (user_id, kind, item_id, app_version) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, kind, item_id) DO UPDATE SET app_version = excluded.app_version',
-        userId, kind, itemId, appVersion,
+        userId,
+        kind,
+        itemId,
+        appVersion,
       );
     },
 
     /** The kinds holding an item another app version couldn't read; their parked items are let go, to be downloaded again. */
     async kindsToDownloadAgain(appVersion: string): Promise<string[]> {
-      const rows = await db.getAllAsync('SELECT DISTINCT kind FROM sync_unreadable WHERE user_id = ? AND app_version <> ?', userId, appVersion);
-      const kinds = z.array(KindRow).parse(rows).map((row) => row.kind);
+      const rows = await db.getAllAsync(
+        'SELECT DISTINCT kind FROM sync_unreadable WHERE user_id = ? AND app_version <> ?',
+        userId,
+        appVersion,
+      );
 
-      await db.runAsync('DELETE FROM sync_unreadable WHERE user_id = ? AND app_version <> ?', userId, appVersion);
+      const kinds = z
+        .array(KindRow)
+        .parse(rows)
+        .map((row) => row.kind);
+
+      await db.runAsync(
+        'DELETE FROM sync_unreadable WHERE user_id = ? AND app_version <> ?',
+        userId,
+        appVersion,
+      );
 
       return kinds;
     },

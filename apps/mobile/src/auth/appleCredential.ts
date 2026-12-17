@@ -7,7 +7,10 @@ const CANCELLED_CODE = 'ERR_REQUEST_CANCELED';
 export async function requestAppleIdentityToken(): Promise<AppleCredentialResult> {
   try {
     const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
     });
 
     return credential.identityToken === null

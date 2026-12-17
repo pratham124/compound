@@ -2,10 +2,19 @@ import type { SyncKey, UserId } from '@compound/contracts';
 
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 
-export type LoadedItem = { status: 'ready'; body: unknown } | { status: 'gone' } | { status: 'invalid'; reason: 'invalid-body' | 'too-large' };
+export type LoadedItem =
+  | { status: 'ready'; body: unknown }
+  | { status: 'gone' }
+  | { status: 'invalid'; reason: 'invalid-body' | 'too-large' };
 
 /** A downloaded item as the server stores it now, with the change that won it there. */
-export type ReceivedItem = { userId: UserId; itemId: string; changedAt: number; key: SyncKey; body: unknown };
+export type ReceivedItem = {
+  userId: UserId;
+  itemId: string;
+  changedAt: number;
+  key: SyncKey;
+  body: unknown;
+};
 
 /**
  * A SQL condition and its parameters, true unless this phone holds a change to the item, queued or rejected, that is
@@ -30,5 +39,9 @@ export type SyncKind = {
    * holds this change, written or already the same; `skipped` means it doesn't; `unreadable` means this app version
    * can't read the body, so the sync module keeps it to try again after an update.
    */
-  receive: (db: LocalDatabase, item: ReceivedItem, unlessNewerHere: NoNewerChangeHere) => Promise<ReceiveResult>;
+  receive: (
+    db: LocalDatabase,
+    item: ReceivedItem,
+    unlessNewerHere: NoNewerChangeHere,
+  ) => Promise<ReceiveResult>;
 };

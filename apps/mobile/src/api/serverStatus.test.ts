@@ -27,13 +27,21 @@ const neverAnswering: LoadServerStatusOptions['fetch'] = (_input, init) =>
 
 describe('loadServerStatus', () => {
   it('reports ready with the health body when every dependency is up', async () => {
-    const status = await loadServerStatus({ baseUrl: 'http://laptop:3000', fetch: serving(allUp), timeoutMs: 1000 });
+    const status = await loadServerStatus({
+      baseUrl: 'http://laptop:3000',
+      fetch: serving(allUp),
+      timeoutMs: 1000,
+    });
 
     expect(status).toEqual({ kind: 'ready', health: allUp });
   });
 
   it('keeps the per-dependency result when the server answers 503 degraded', async () => {
-    const status = await loadServerStatus({ baseUrl: 'http://laptop:3000', fetch: serving(valkeyDown), timeoutMs: 1000 });
+    const status = await loadServerStatus({
+      baseUrl: 'http://laptop:3000',
+      fetch: serving(valkeyDown),
+      timeoutMs: 1000,
+    });
 
     expect(status).toEqual({ kind: 'ready', health: valkeyDown });
   });
@@ -45,13 +53,21 @@ describe('loadServerStatus', () => {
   });
 
   it('reports unreachable when the request fails', async () => {
-    const status = await loadServerStatus({ baseUrl: 'http://laptop:3000', fetch: refusing, timeoutMs: 1000 });
+    const status = await loadServerStatus({
+      baseUrl: 'http://laptop:3000',
+      fetch: refusing,
+      timeoutMs: 1000,
+    });
 
     expect(status).toEqual({ kind: 'unreachable' });
   });
 
   it('reports unreachable when the server never answers within the timeout', async () => {
-    const status = await loadServerStatus({ baseUrl: 'http://laptop:3000', fetch: neverAnswering, timeoutMs: 20 });
+    const status = await loadServerStatus({
+      baseUrl: 'http://laptop:3000',
+      fetch: neverAnswering,
+      timeoutMs: 20,
+    });
 
     expect(status).toEqual({ kind: 'unreachable' });
   });

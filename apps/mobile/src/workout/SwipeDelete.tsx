@@ -1,6 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { interpolateColor, useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useDerivedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, {
+  interpolateColor,
+  useAnimatedProps,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useDerivedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -44,11 +52,25 @@ export function SwipeDelete({ translation, armed, rowWidth, onDelete }: SwipeDel
     },
   );
 
-  const fill = useDerivedValue(() => withTiming(armed.get() ? 1 : 0, { duration: ARM_COLOUR_MS, easing: colourEase }));
-  const pillStyle = useAnimatedStyle(() => ({ width: Math.max(DELETE_WIDTH, -translation.get()) - space.xs * 2 }));
-  const fillStyle = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(fill.get(), [0, 1], [palette.dangerTint, palette.danger]) }));
-  const labelStyle = useAnimatedStyle(() => ({ color: interpolateColor(fill.get(), [0, 1], [palette.danger, palette.card]) }));
-  const iconProps = useAnimatedProps(() => ({ stroke: interpolateColor(fill.get(), [0, 1], [palette.danger, palette.card]) }));
+  const fill = useDerivedValue(() =>
+    withTiming(armed.get() ? 1 : 0, { duration: ARM_COLOUR_MS, easing: colourEase }),
+  );
+
+  const pillStyle = useAnimatedStyle(() => ({
+    width: Math.max(DELETE_WIDTH, -translation.get()) - space.xs * 2,
+  }));
+
+  const fillStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(fill.get(), [0, 1], [palette.dangerTint, palette.danger]),
+  }));
+
+  const labelStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(fill.get(), [0, 1], [palette.danger, palette.card]),
+  }));
+
+  const iconProps = useAnimatedProps(() => ({
+    stroke: interpolateColor(fill.get(), [0, 1], [palette.danger, palette.card]),
+  }));
 
   return (
     <View style={styles.slot}>
@@ -71,7 +93,11 @@ export function SwipeDelete({ translation, armed, rowWidth, onDelete }: SwipeDel
                 animatedProps={iconProps}
               />
             </Svg>
-            {large ? null : <Animated.Text style={[type.subheadline, styles.label, labelStyle]}>Delete</Animated.Text>}
+            {large ? null : (
+              <Animated.Text style={[type.subheadline, styles.label, labelStyle]}>
+                Delete
+              </Animated.Text>
+            )}
           </Animated.View>
         </PressableScale>
       </Animated.View>

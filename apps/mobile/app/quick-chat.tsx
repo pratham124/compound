@@ -15,7 +15,9 @@ export default function QuickChatSheet() {
   return (
     <View style={[styles.sheet, { backgroundColor: palette.bg }]}>
       <QuickChatHeader onClose={() => closeQuickChat(router)} />
-      <Text style={[type.footnote, { color: palette.secondary }]}>{describeChatSource(parseChatSource(from))}</Text>
+      <Text style={[type.footnote, { color: palette.secondary }]}>
+        {describeChatSource(parseChatSource(from))}
+      </Text>
     </View>
   );
 }

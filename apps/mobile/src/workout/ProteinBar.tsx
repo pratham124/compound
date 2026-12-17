@@ -1,6 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
@@ -14,7 +20,17 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  G,
+  Line,
+  LinearGradient,
+  Path,
+  Rect,
+  Stop,
+  Text as SvgText,
+} from 'react-native-svg';
 
 import { press } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
@@ -70,7 +86,9 @@ export function ProteinBar({ done, total, segments, style }: ProteinBarProps) {
 
   return (
     <View onLayout={onLayout} style={[styles.root, style]}>
-      {width === 0 ? null : <Bar key={Math.round(width)} width={width} done={done} total={total} segments={segments} />}
+      {width === 0 ? null : (
+        <Bar key={Math.round(width)} width={width} done={done} total={total} segments={segments} />
+      )}
     </View>
   );
 }
@@ -157,7 +175,14 @@ function Bar({ width, done, total, segments }: BarProps) {
         <Base layout={layout} groove={colours.groove} />
         {layout.chunks.map((chunk) => (
           <G key={chunk.x}>
-            <Rect x={chunk.x} y={BODY_TOP + 2} width={chunk.width} height={BODY_HEIGHT - 4} rx={2.5} fill="url(#chunk)" />
+            <Rect
+              x={chunk.x}
+              y={BODY_TOP + 2}
+              width={chunk.width}
+              height={BODY_HEIGHT - 4}
+              rx={2.5}
+              fill="url(#chunk)"
+            />
             <Rect
               x={chunk.x + 1.5}
               y={BODY_TOP + 3}
@@ -170,7 +195,14 @@ function Bar({ width, done, total, segments }: BarProps) {
           </G>
         ))}
         {layout.chunks.length === 0 ? null : (
-          <Path d={drizzlePath(layout)} fill="none" stroke={colours.drizzle} strokeWidth={1.4} strokeLinecap="round" opacity={0.85} />
+          <Path
+            d={drizzlePath(layout)}
+            fill="none"
+            stroke={colours.drizzle}
+            strokeWidth={1.4}
+            strokeLinecap="round"
+            opacity={0.85}
+          />
         )}
       </Svg>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, crumbsStyle]}>
@@ -239,9 +271,18 @@ function Wrapper({ layout, tear, flip, initialTear }: WrapperProps) {
 
   const labelProps = useAnimatedProps(() => ({ opacity: labelOn.get() }));
   const leftCrimpProps = useAnimatedProps(() => ({ opacity: tear.get() <= x0 ? 1 : 0 }));
-  const flapGroupProps = useAnimatedProps(() => ({ opacity: tear.get() > x0 && tear.get() < width ? 1 : 0 }));
-  const flapFillProps = useAnimatedProps(() => ({ d: flapPaths({ tear: tear.get(), open: flip.get() }).fill }));
-  const flapFoldProps = useAnimatedProps(() => ({ d: flapPaths({ tear: tear.get(), open: flip.get() }).folds }));
+
+  const flapGroupProps = useAnimatedProps(() => ({
+    opacity: tear.get() > x0 && tear.get() < width ? 1 : 0,
+  }));
+
+  const flapFillProps = useAnimatedProps(() => ({
+    d: flapPaths({ tear: tear.get(), open: flip.get() }).fill,
+  }));
+
+  const flapFoldProps = useAnimatedProps(() => ({
+    d: flapPaths({ tear: tear.get(), open: flip.get() }).folds,
+  }));
 
   return (
     <Svg width={width} height={BAR_HEIGHT} accessible={false}>
@@ -253,9 +294,24 @@ function Wrapper({ layout, tear, flip, initialTear }: WrapperProps) {
         </LinearGradient>
       </Defs>
       <AnimatedPath animatedProps={bodyProps} fill="url(#foil)" />
-      <AnimatedRect animatedProps={sheenProps} y={BODY_TOP + 2} height={3} rx={1.5} fill="#FFFFFF" opacity={0.22} />
+      <AnimatedRect
+        animatedProps={sheenProps}
+        y={BODY_TOP + 2}
+        height={3}
+        rx={1.5}
+        fill="#FFFFFF"
+        opacity={0.22}
+      />
       <AnimatedG animatedProps={labelProps}>
-        <Rect x={lx} y={LABEL_TOP} width={LABEL_WIDTH} height={LABEL_HEIGHT} rx={4} fill={colours.foilIn} opacity={0.9} />
+        <Rect
+          x={lx}
+          y={LABEL_TOP}
+          width={LABEL_WIDTH}
+          height={LABEL_HEIGHT}
+          rx={4}
+          fill={colours.foilIn}
+          opacity={0.9}
+        />
         <SvgText
           x={lx + LABEL_WIDTH / 2}
           y={LABEL_TOP + 6.4}
@@ -274,7 +330,12 @@ function Wrapper({ layout, tear, flip, initialTear }: WrapperProps) {
       </AnimatedG>
       <AnimatedG animatedProps={flapGroupProps}>
         <AnimatedPath animatedProps={flapFillProps} fill={colours.foilIn} />
-        <AnimatedPath animatedProps={flapFoldProps} fill="none" stroke={colours.foilShade} strokeWidth={0.9} />
+        <AnimatedPath
+          animatedProps={flapFoldProps}
+          fill="none"
+          stroke={colours.foilShade}
+          strokeWidth={0.9}
+        />
       </AnimatedG>
     </Svg>
   );

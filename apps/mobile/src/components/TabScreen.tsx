@@ -22,7 +22,10 @@ export function TabScreen({ title, subtitle, trailing, children }: TabScreenProp
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
     >
-      <View testID="tab-header" style={[styles.header, subtitle === undefined ? null : styles.headerTop]}>
+      <View
+        testID="tab-header"
+        style={[styles.header, subtitle === undefined ? null : styles.headerTop]}
+      >
         <View style={styles.titleBlock}>
           <Text
             accessibilityRole="header"
@@ -36,7 +39,9 @@ export function TabScreen({ title, subtitle, trailing, children }: TabScreenProp
           {subtitle}
         </View>
         {trailing === undefined ? null : (
-          <View style={[styles.trailing, subtitle === undefined ? null : styles.trailingTop]}>{trailing}</View>
+          <View style={[styles.trailing, subtitle === undefined ? null : styles.trailingTop]}>
+            {trailing}
+          </View>
         )}
       </View>
       {children}

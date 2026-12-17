@@ -10,16 +10,23 @@ function deps(overrides: Partial<EmailCodeDeps> = {}): EmailCodeDeps {
 
 describe('requestEmailCode', () => {
   it('asks the server to email a code to the trimmed, lower-cased address', async () => {
-    const sendCode = jest.fn<ReturnType<EmailCodeDeps['sendCode']>, [string]>(async () => ({ status: 'ok' }));
+    const sendCode = jest.fn<ReturnType<EmailCodeDeps['sendCode']>, [string]>(async () => ({
+      status: 'ok',
+    }));
 
-    const outcome = await requestEmailCode({ ...deps({ sendCode }), email: '  Pratham@Example.COM ' });
+    const outcome = await requestEmailCode({
+      ...deps({ sendCode }),
+      email: '  Pratham@Example.COM ',
+    });
 
     expect(outcome).toEqual({ kind: 'sent', email: 'pratham@example.com' });
     expect(sendCode).toHaveBeenCalledWith('pratham@example.com');
   });
 
   it('rejects an address without an @ and domain without calling the server', async () => {
-    const sendCode = jest.fn<ReturnType<EmailCodeDeps['sendCode']>, [string]>(async () => ({ status: 'ok' }));
+    const sendCode = jest.fn<ReturnType<EmailCodeDeps['sendCode']>, [string]>(async () => ({
+      status: 'ok',
+    }));
 
     const outcome = await requestEmailCode({ ...deps({ sendCode }), email: 'pratham' });
 
@@ -43,7 +50,12 @@ describe('requestEmailCode', () => {
       },
     });
 
-    expect(await requestEmailCode({ ...deps({ sendCode: async () => ({ status: 'error' }) }), email: 'a@b.co' })).toEqual({
+    expect(
+      await requestEmailCode({
+        ...deps({ sendCode: async () => ({ status: 'error' }) }),
+        email: 'a@b.co',
+      }),
+    ).toEqual({
       kind: 'failed',
     });
     expect(await requestEmailCode({ ...down, email: 'a@b.co' })).toEqual({ kind: 'failed' });
@@ -52,9 +64,15 @@ describe('requestEmailCode', () => {
 
 describe('verifyEmailCode', () => {
   it('signs in when the server accepts the code', async () => {
-    const verifyCode = jest.fn<ReturnType<EmailCodeDeps['verifyCode']>, [string, string]>(async () => ({ status: 'ok' }));
+    const verifyCode = jest.fn<ReturnType<EmailCodeDeps['verifyCode']>, [string, string]>(
+      async () => ({ status: 'ok' }),
+    );
 
-    const outcome = await verifyEmailCode({ ...deps({ verifyCode }), email: 'a@b.co', code: '123456' });
+    const outcome = await verifyEmailCode({
+      ...deps({ verifyCode }),
+      email: 'a@b.co',
+      code: '123456',
+    });
 
     expect(outcome).toEqual({ kind: 'signed-in' });
     expect(verifyCode).toHaveBeenCalledWith('a@b.co', '123456');
@@ -81,9 +99,15 @@ describe('verifyEmailCode', () => {
   });
 
   it('reports refused without calling the server when the code is not six digits', async () => {
-    const verifyCode = jest.fn<ReturnType<EmailCodeDeps['verifyCode']>, [string, string]>(async () => ({ status: 'ok' }));
+    const verifyCode = jest.fn<ReturnType<EmailCodeDeps['verifyCode']>, [string, string]>(
+      async () => ({ status: 'ok' }),
+    );
 
-    const outcome = await verifyEmailCode({ ...deps({ verifyCode }), email: 'a@b.co', code: '12345' });
+    const outcome = await verifyEmailCode({
+      ...deps({ verifyCode }),
+      email: 'a@b.co',
+      code: '12345',
+    });
 
     expect(outcome).toEqual({ kind: 'refused' });
     expect(verifyCode).not.toHaveBeenCalled();
@@ -96,6 +120,8 @@ describe('verifyEmailCode', () => {
       },
     });
 
-    expect(await verifyEmailCode({ ...down, email: 'a@b.co', code: '123456' })).toEqual({ kind: 'failed' });
+    expect(await verifyEmailCode({ ...down, email: 'a@b.co', code: '123456' })).toEqual({
+      kind: 'failed',
+    });
   });
 });

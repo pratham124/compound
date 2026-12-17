@@ -1,0 +1,180 @@
+appId: com.pratham124.compound
+---
+# Mirrors features/routines.md step 5: New routine, the routine page, the day page and Train's Routines group under
+# Demo, Worst and Empty data, at default and 2.0 font scale. Run via scripts/run-flow.sh routines-fixtures, which drives
+# PHASE=fixtures, sets font_scale 2.0, then PHASE=fixtures-large-text. Each variant opens by link after back, for a fresh mount.
+
+- runFlow:
+    when:
+      true: ${PHASE == 'fixtures'}
+    commands:
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Back to the name"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-editor-worst
+      - extendedWaitUntil:
+          visible: "998 reps"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-scrubber-999
+      - tapOn: "998 reps"
+      - extendedWaitUntil:
+          visible: "999 reps"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-scrubber-998
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Back to the name"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-editor-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "Back to the name"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-editor-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "\\d+ days?"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-routine-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "\\d+ days?"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-routine-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "\\d+ days?"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-routine-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Worst"
+      - extendedWaitUntil:
+          visible: ".* · Day 1 of \\d+"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-day-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Demo"
+      - extendedWaitUntil:
+          visible: ".* · Day 1 of \\d+"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-day-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Empty"
+      - extendedWaitUntil:
+          visible: ".* · Day 1 of \\d+"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-day-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=home&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-home-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=home&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-home-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=home&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-home-empty
+      - back
+      - tapOn: "Today"
+
+- runFlow:
+    when:
+      true: ${PHASE == 'fixtures-large-text'}
+    commands:
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Back to the name"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-editor-worst-large
+      - scrollUntilVisible:
+          element: "998 reps"
+          centerElement: true
+          timeout: 10000
+      - takeScreenshot: routines-fixture-scrubber-999-large
+      - tapOn: "998 reps"
+      - extendedWaitUntil:
+          visible: "999 reps"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-scrubber-998-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Back to the name"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-editor-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "Back to the name"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-editor-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "\\d+ days?"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-routine-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "\\d+ days?"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-routine-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "\\d+ days?"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-routine-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Worst"
+      - extendedWaitUntil:
+          visible: ".* · Day 1 of \\d+"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-day-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Demo"
+      - extendedWaitUntil:
+          visible: ".* · Day 1 of \\d+"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-day-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Empty"
+      - extendedWaitUntil:
+          visible: ".* · Day 1 of \\d+"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-day-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=home&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-home-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=home&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-home-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=home&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "Train"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-home-empty-large
+      - back
+      - tapOn: "Today"

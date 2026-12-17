@@ -13,7 +13,14 @@ const options = [
 
 function control(selected: 'metric' | 'imperial', disabled = false, onChoose = jest.fn()) {
   return (
-    <SegmentedControl palette={colors.light} label="Units" options={options} selected={selected} disabled={disabled} onChoose={onChoose} />
+    <SegmentedControl
+      palette={colors.light}
+      label="Units"
+      options={options}
+      selected={selected}
+      disabled={disabled}
+      onChoose={onChoose}
+    />
   );
 }
 

@@ -10,11 +10,22 @@ const cwd = process.cwd();
 const changed = changedFiles(cwd);
 
 if (changed === null) {
-  report([{ id: 'no-base', severity: 'warning', description: 'No main branch found to compare against, so formal checks were not run.' }]);
+  report([
+    {
+      id: 'no-base',
+      severity: 'warning',
+      description: 'No main branch found to compare against, so formal checks were not run.',
+    },
+  ]);
   process.exit(0);
 }
 
-const lines = (path) => readFileSync(path, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
+const lines = (path) =>
+  readFileSync(path, 'utf8')
+    .split('\n')
+    .map((l) => l.replace(/#.*/, '').trim())
+    .filter(Boolean);
+
 const skillsDir = join(cwd, '.claude', 'skills');
 const findings = [];
 
@@ -24,7 +35,10 @@ for (const skill of existsSync(skillsDir) ? readdirSync(skillsDir) : []) {
   if (!existsSync(coversPath)) continue;
   const covers = lines(coversPath);
 
-  if (!changed.some((f) => covers.some((c) => f === c || f.startsWith(c.endsWith('/') ? c : `${c}/`)))) continue;
+  if (
+    !changed.some((f) => covers.some((c) => f === c || f.startsWith(c.endsWith('/') ? c : `${c}/`)))
+  )
+    continue;
 
   const checkPath = join(skillsDir, skill, 'check.txt');
   const command = existsSync(checkPath) ? lines(checkPath)[0] : undefined;
@@ -42,7 +56,12 @@ for (const skill of existsSync(skillsDir) ? readdirSync(skillsDir) : []) {
   const run = spawnSync(command, { cwd, shell: true, encoding: 'utf8' });
 
   if (run.status !== 0) {
-    const tail = `${run.stdout ?? ''}${run.stderr ?? ''}`.trimEnd().split('\n').slice(-40).join('\n');
+    const tail = `${run.stdout ?? ''}${run.stderr ?? ''}`
+      .trimEnd()
+      .split('\n')
+      .slice(-40)
+      .join('\n');
+
     findings.push({
       id: `formal-failed-${skill}`,
       severity: 'error',

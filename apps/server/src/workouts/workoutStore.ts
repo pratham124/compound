@@ -19,35 +19,65 @@ export const workoutKind = defineSyncKind({
   kind: SYNC_KIND_WORKOUT,
   body: WorkoutBody,
   write: async (query, { userId, itemId, body }) => {
-    await send(query, queries
-      .insertInto('workouts')
-      .values({ user_id: userId, id: itemId, started_at: new Date(body.startedAt), finished_at: new Date(body.finishedAt) })
-      .onConflict((conflict) => conflict.columns(['user_id', 'id']).doUpdateSet((eb) => ({
-        started_at: eb.ref('excluded.started_at'),
-        finished_at: eb.ref('excluded.finished_at'),
-      })))
-      .compile());
+    await send(
+      query,
+      queries
+        .insertInto('workouts')
+        .values({
+          user_id: userId,
+          id: itemId,
+          started_at: new Date(body.startedAt),
+          finished_at: new Date(body.finishedAt),
+        })
+        .onConflict((conflict) =>
+          conflict.columns(['user_id', 'id']).doUpdateSet((eb) => ({
+            started_at: eb.ref('excluded.started_at'),
+            finished_at: eb.ref('excluded.finished_at'),
+          })),
+        )
+        .compile(),
+    );
 
-    await send(query, queries.deleteFrom('workout_exercises').where('user_id', '=', userId).where('workout_id', '=', itemId).compile());
+    await send(
+      query,
+      queries
+        .deleteFrom('workout_exercises')
+        .where('user_id', '=', userId)
+        .where('workout_id', '=', itemId)
+        .compile(),
+    );
 
     if (body.exercises.length === 0) {
       return;
     }
 
-    await send(query, queries
-      .insertInto('workout_exercises')
-      .values(body.exercises.map((exercise, position) => ({ user_id: userId, workout_id: itemId, id: exercise.id, position, exercise_id: exercise.exerciseId })))
-      .compile());
+    await send(
+      query,
+      queries
+        .insertInto('workout_exercises')
+        .values(
+          body.exercises.map((exercise, position) => ({
+            user_id: userId,
+            workout_id: itemId,
+            id: exercise.id,
+            position,
+            exercise_id: exercise.exerciseId,
+          })),
+        )
+        .compile(),
+    );
 
-    const sets = body.exercises.flatMap((exercise) => exercise.sets.map((set, position) => ({
-      user_id: userId,
-      workout_exercise_id: exercise.id,
-      id: set.id,
-      position,
-      reps: set.reps,
-      weight: set.weight,
-      unit: set.unit,
-    })));
+    const sets = body.exercises.flatMap((exercise) =>
+      exercise.sets.map((set, position) => ({
+        user_id: userId,
+        workout_exercise_id: exercise.id,
+        id: set.id,
+        position,
+        reps: set.reps,
+        weight: set.weight,
+        unit: set.unit,
+      })),
+    );
 
     if (sets.length > 0) {
       await send(query, queries.insertInto('workout_sets').values(sets).compile());
@@ -76,11 +106,20 @@ export const workoutKind = defineSyncKind({
 const StoredWorkout = z.object({
   started_at: z.date(),
   finished_at: z.date(),
-  exercises: z.array(z.object({
-    id: z.string(),
-    exercise_id: z.string(),
-    sets: z.array(z.object({ id: z.string(), reps: z.number(), weight: z.number().nullable(), unit: z.string() })),
-  })),
+  exercises: z.array(
+    z.object({
+      id: z.string(),
+      exercise_id: z.string(),
+      sets: z.array(
+        z.object({
+          id: z.string(),
+          reps: z.number(),
+          weight: z.number().nullable(),
+          unit: z.string(),
+        }),
+      ),
+    }),
+  ),
 });
 
 // One statement, so the whole workout comes from one snapshot: under read committed, separate reads of the workout,
@@ -103,8 +142,13 @@ const READ_WORKOUT = `select w.started_at, w.finished_at,
  where w.user_id = $1 and w.id = $2`;
 
 /** The stored workout, or null when this person has none with this id. */
-export async function readWorkout(query: UserQuery, { userId, workoutId }: { userId: UserId; workoutId: string }): Promise<ServerWorkout | null> {
-  const workout = z.array(StoredWorkout).parse((await query(READ_WORKOUT, [userId, workoutId])).rows)[0];
+export async function readWorkout(
+  query: UserQuery,
+  { userId, workoutId }: { userId: UserId; workoutId: string },
+): Promise<ServerWorkout | null> {
+  const workout = z
+    .array(StoredWorkout)
+    .parse((await query(READ_WORKOUT, [userId, workoutId])).rows)[0];
 
   if (workout === undefined) {
     return null;
@@ -114,6 +158,10 @@ export async function readWorkout(query: UserQuery, { userId, workoutId }: { use
     id: workoutId,
     startedAt: workout.started_at.getTime(),
     finishedAt: workout.finished_at.getTime(),
-    exercises: workout.exercises.map((exercise) => ({ id: exercise.id, exerciseId: exercise.exercise_id, sets: exercise.sets })),
+    exercises: workout.exercises.map((exercise) => ({
+      id: exercise.id,
+      exerciseId: exercise.exercise_id,
+      sets: exercise.sets,
+    })),
   });
 }

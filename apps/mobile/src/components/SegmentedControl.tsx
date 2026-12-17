@@ -1,7 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { layout, motion, radius, shadow, type, type Palette } from '../theme/tokens.ts';
@@ -24,7 +30,10 @@ export const THUMB_WIDTH = (layout.segmentWidth - 2 * layout.segmentInset) / 2;
 
 export const THUMB_TEST_ID = 'segment-thumb';
 
-const slide = { duration: motion.segmentSlideMs, easing: Easing.bezier(...motion.segmentSlideEasing) };
+const slide = {
+  duration: motion.segmentSlideMs,
+  easing: Easing.bezier(...motion.segmentSlideEasing),
+};
 
 /**
  * Two choices in a capsule track (`.segc` in the mockup). One raised thumb slides under the chosen label, on the UI thread
@@ -47,10 +56,16 @@ export function SegmentedControl<Value extends string>({
     position.set(reduceMotion ? index : withTiming(index, slide));
   }, [index, reduceMotion, position]);
 
-  const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: position.get() * THUMB_WIDTH }] }));
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: position.get() * THUMB_WIDTH }],
+  }));
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.track, { backgroundColor: palette.bg }]}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={[styles.track, { backgroundColor: palette.bg }]}
+    >
       <Animated.View
         pointerEvents="none"
         testID={THUMB_TEST_ID}
@@ -90,10 +105,22 @@ type SegmentLabelProps = {
   children: string;
 };
 
-function SegmentLabel({ palette, position, slot, checked, disabled, onPress, children }: SegmentLabelProps) {
+function SegmentLabel({
+  palette,
+  position,
+  slot,
+  checked,
+  disabled,
+  onPress,
+  children,
+}: SegmentLabelProps) {
   // The colour follows the thumb's position, so the label and the slide stay in step.
   const colorStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(position.get(), [0, 1], slot === 0 ? [palette.label, palette.secondary] : [palette.secondary, palette.label]),
+    color: interpolateColor(
+      position.get(),
+      [0, 1],
+      slot === 0 ? [palette.label, palette.secondary] : [palette.secondary, palette.label],
+    ),
   }));
 
   return (

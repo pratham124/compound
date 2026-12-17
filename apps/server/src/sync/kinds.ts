@@ -1,7 +1,7 @@
-import type { UserId } from "@compound/contracts";
-import { z } from "zod";
+import type { UserId } from '@compound/contracts';
+import { z } from 'zod';
 
-import type { UserQuery } from "../identity/profileStore.ts";
+import type { UserQuery } from '../identity/profileStore.ts';
 
 export type SyncTarget = { userId: UserId; itemId: string };
 
@@ -25,7 +25,12 @@ export type SyncKind<Body> = {
 };
 
 /** A kind as the sync module sees it: parsing a change's body gives the write that stores it. */
-export type RegisteredKind = { kind: string; change: z.ZodType<SyncWrite>; storedBody: string; stored: z.ZodType<unknown> };
+export type RegisteredKind = {
+  kind: string;
+  change: z.ZodType<SyncWrite>;
+  storedBody: string;
+  stored: z.ZodType<unknown>;
+};
 
 export function defineSyncKind<Body>({
   kind,

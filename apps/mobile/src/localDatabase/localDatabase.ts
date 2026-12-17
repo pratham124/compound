@@ -11,7 +11,10 @@ import {
 } from './openInExcludedDirectory.ts';
 
 function backupExclusion() {
-  return resolveBackupExclusion({ os: Platform.OS, load: () => requireOptionalNativeModule<BackupExclusionModule>('BackupExclusion') });
+  return resolveBackupExclusion({
+    os: Platform.OS,
+    load: () => requireOptionalNativeModule<BackupExclusionModule>('BackupExclusion'),
+  });
 }
 
 /** The one way to open the phone's database: on iOS it lives in a folder iCloud backup skips. */
@@ -21,9 +24,15 @@ export function openLocalDatabase(name: string) {
 
 /** The folder `openLocalDatabase` uses, for `deleteDatabaseAsync(name, localDatabaseDirectory())` on account deletion. */
 export function localDatabaseDirectory() {
-  return directoryOf({ backupExclusion: backupExclusion(), defaultDirectory: defaultDatabaseDirectory });
+  return directoryOf({
+    backupExclusion: backupExclusion(),
+    defaultDirectory: defaultDatabaseDirectory,
+  });
 }
 
 export function checkLocalDatabaseBackup(db: SQLiteDatabase) {
-  return checkBackupExclusion({ databasePath: db.databasePath, backupExclusion: backupExclusion() });
+  return checkBackupExclusion({
+    databasePath: db.databasePath,
+    backupExclusion: backupExclusion(),
+  });
 }

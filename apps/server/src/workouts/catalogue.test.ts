@@ -5,7 +5,10 @@ import { test } from 'node:test';
 import { exercises, findExercise } from './catalogue.ts';
 
 test('the workouts catalogue preserves every field and id from the shared catalogue', () => {
-  const shared = readFileSync(new URL(import.meta.resolve('@compound/exercise-catalogue/catalogue.json')), 'utf8');
+  const shared = readFileSync(
+    new URL(import.meta.resolve('@compound/exercise-catalogue/catalogue.json')),
+    'utf8',
+  );
 
   assert.ok(exercises.length > 800);
   assert.deepEqual(exercises, JSON.parse(shared));
