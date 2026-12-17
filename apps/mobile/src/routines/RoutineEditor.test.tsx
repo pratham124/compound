@@ -12,6 +12,7 @@ import { DAY_TAB_PILL_TEST_ID, resolveTabRect, type TabRect } from './DayTabs.ts
 import { DAY_GLIDE_SPRING } from './editorMotion.ts';
 import {
   DAY_TRACK_TEST_ID,
+  mountedDayIndices,
   RoutineEditor,
   stepSlideDirection,
   type EditorStep,
@@ -714,5 +715,178 @@ describe('the days step', () => {
 
     await act(() => jest.advanceTimersByTime(150));
     expect(trackState()).toEqual({ x: -PAGE_WIDTH, opacity: 1 });
+  });
+
+  it('mounts only the active day and its neighbours, keeping a non-adjacent departing day mounted until the glide finishes', async () => {
+    expect([...mountedDayIndices({ dayCount: 14, activeIndex: 0, previousIndex: null })]).toEqual([
+      0, 1,
+    ]);
+    expect(
+      [...mountedDayIndices({ dayCount: 14, activeIndex: 5, previousIndex: 0 })].sort(
+        (a, b) => a - b,
+      ),
+    ).toEqual([0, 4, 5, 6]);
+
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue(undefined);
+    jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+
+    const fiveDays = Routine.parse({
+      id: '01930000-0000-7000-8000-000000000101',
+      name: 'Five day split',
+      days: [
+        {
+          id: '01930000-0000-7000-8000-000000000102',
+          name: 'Day A',
+          exercises: [
+            {
+              id: '01930000-0000-7000-8000-000000000201',
+              exerciseId: 'Barbell_Squat',
+              sets: 3,
+              reps: 8,
+            },
+          ],
+        },
+        { id: '01930000-0000-7000-8000-000000000103', name: 'Day B', exercises: [] },
+        { id: '01930000-0000-7000-8000-000000000104', name: 'Day C', exercises: [] },
+        { id: '01930000-0000-7000-8000-000000000105', name: 'Day D', exercises: [] },
+        {
+          id: '01930000-0000-7000-8000-000000000106',
+          name: 'Day E',
+          exercises: [
+            {
+              id: '01930000-0000-7000-8000-000000000205',
+              exerciseId: 'Pullups',
+              sets: 4,
+              reps: 6,
+            },
+          ],
+        },
+      ],
+    });
+
+    const { rendered } = renderEditor(fiveDays, 'days');
+    const view = await rendered;
+
+    try {
+      const track = screen.getByTestId(DAY_TRACK_TEST_ID);
+
+      expect(track.children).toHaveLength(5);
+      // Day A (active) and Day B (neighbour) mount; distant Day E does not.
+      expect(screen.getByText('Day 1 of 5')).toBeOnTheScreen();
+      expect(screen.queryByText('Day 5 of 5', { includeHiddenElements: true })).toBeNull();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Pullups, 4 sets of 6 reps',
+          includeHiddenElements: true,
+        }),
+      ).toBeNull();
+
+      // Measure Day A as tall (620) before jumping directly to unmounted Day E.
+      const dayAPanel = track.children[0];
+
+      if (dayAPanel instanceof Object) {
+        await fireEvent(dayAPanel, 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 620 } },
+        });
+      }
+
+      await fireEvent.press(screen.getByRole('tab', { name: 'Day E' }));
+      // Mid-glide: Day E is now mounted and active, and departing Day A stays mounted until the spring settles.
+      expect(screen.getByText('Day 5 of 5')).toBeOnTheScreen();
+      expect(screen.getByText('Day 1 of 5', { includeHiddenElements: true })).toBeTruthy();
+
+      const dayEPanel = screen.getByTestId(DAY_TRACK_TEST_ID).children[4];
+
+      if (dayEPanel instanceof Object) {
+        await fireEvent(dayEPanel, 'layout', {
+          nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 240 } },
+        });
+      }
+
+      const viewport = screen.getByTestId(DAY_TRACK_TEST_ID).parent;
+
+      expect(viewport === null ? undefined : StyleSheet.flatten(viewport.props.style)?.height).toBe(
+        620,
+      );
+
+      await act(() => jest.advanceTimersByTime(800));
+      // After settling: departing Day A unmounts and viewport height settles to Day E's measured 240.
+      expect(screen.queryByText('Day 1 of 5', { includeHiddenElements: true })).toBeNull();
+      expect(viewport === null ? undefined : StyleSheet.flatten(viewport.props.style)?.height).toBe(
+        240,
+      );
+    } finally {
+      await view.unmount();
+    }
+  });
+
+  it('hydrates long days in idle ticks without scrolling, pauses growth mid-drag, and resumes after drop', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue(undefined);
+    jest.spyOn(Haptics, 'impactAsync').mockResolvedValue(undefined);
+
+    const longDay = Routine.parse({
+      id: '01930000-0000-7000-8000-000000000301',
+      name: 'Long day',
+      days: [
+        {
+          id: '01930000-0000-7000-8000-000000000302',
+          name: 'Volume',
+          exercises: Array.from({ length: 20 }, (_, i) => ({
+            id: `01930000-0000-7000-8000-${String(400 + i).padStart(12, '0')}`,
+            exerciseId: `Custom_Exercise_${i + 1}`,
+            sets: 3,
+            reps: 10,
+          })),
+        },
+      ],
+    });
+
+    const { rendered } = renderEditor(longDay, 'days');
+    const view = await rendered;
+
+    try {
+      // First paint mounts only the first 8 cards; card 20 is not mounted yet.
+      expect(screen.getByLabelText('Custom_Exercise_8, 3 sets of 10 reps')).toBeTruthy();
+      expect(screen.queryByLabelText('Custom_Exercise_9, 3 sets of 10 reps')).toBeNull();
+
+      // Start dragging card 0 before any idle tick lands: hydration must pause during the drag.
+      await act(async () => {
+        sortableCallbacks('grid').onDragStart({
+          key: '01930000-0000-7000-8000-000000000400',
+          fromIndex: 0,
+        });
+      });
+
+      await act(() => jest.advanceTimersByTime(600));
+      expect(screen.queryByLabelText('Custom_Exercise_9, 3 sets of 10 reps')).toBeNull();
+
+      // Drop resumes idle-tick hydration until every card is mounted in the accessibility tree.
+      await act(async () => {
+        sortableCallbacks('grid').onDragMove({
+          key: '01930000-0000-7000-8000-000000000400',
+          fromIndex: 0,
+          touchData: touch(0),
+        });
+        sortableCallbacks('grid').onDragMove({
+          key: '01930000-0000-7000-8000-000000000400',
+          fromIndex: 0,
+          touchData: touch(40),
+        });
+        sortableCallbacks('grid').onDragEnd({
+          key: '01930000-0000-7000-8000-000000000400',
+          fromIndex: 0,
+          toIndex: 0,
+        });
+      });
+
+      await act(() => jest.advanceTimersByTime(350));
+      expect(screen.getByLabelText('Custom_Exercise_20, 3 sets of 10 reps')).toBeTruthy();
+    } finally {
+      await view.unmount();
+    }
   });
 });

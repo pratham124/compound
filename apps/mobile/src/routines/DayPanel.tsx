@@ -1,6 +1,6 @@
 import type { Exercise } from '@compound/contracts';
 import * as Haptics from 'expo-haptics';
-import { memo, useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -13,7 +13,6 @@ import Animated, { LayoutAnimationConfig, type AnimatedRef } from 'react-native-
 import Sortable from 'react-native-sortables';
 import Svg, { Path } from 'react-native-svg';
 
-import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { DashedAddTile } from '../components/DashedAddTile.tsx';
 import { HoldMenu, type HoldAction } from '../components/HoldMenu.tsx';
 import { useHoldToReorder } from '../components/holdToReorder.ts';
@@ -37,12 +36,68 @@ import {
 import { plural } from './routineRows.tsx';
 import { TargetScrubber } from './TargetScrubber.tsx';
 
+const SCROLL_BAND_PX = 400;
+const MIN_CARD_HEIGHT = 200;
+const MAX_CARD_HEIGHT = 280;
+const VIEWPORT_ESTIMATE = 450;
+const OVERSCAN_PX = 50;
+export const INITIAL_CARD_BATCH = 8;
+export const HYDRATE_CARD_BATCH = 14;
+const HYDRATE_IDLE_MS = 250;
+
+/** Inclusive card index range whose scrubbers should mount as interactive ScrollViews for the current vertical scroll band. */
+export function interactiveCardRange({
+  scrollBand,
+  cardCount,
+  active,
+}: {
+  scrollBand: number;
+  cardCount: number;
+  active: boolean;
+}): { start: number; end: number } | null {
+  if (!active || cardCount <= 0) {
+    return null;
+  }
+
+  const band = Math.max(0, scrollBand);
+  const topY = Math.max(0, band * SCROLL_BAND_PX - OVERSCAN_PX);
+  const bottomY = (band + 1) * SCROLL_BAND_PX + VIEWPORT_ESTIMATE + OVERSCAN_PX;
+
+  return {
+    start: Math.max(0, Math.floor(topY / MAX_CARD_HEIGHT)),
+    end: Math.min(cardCount - 1, Math.floor(bottomY / MIN_CARD_HEIGHT)),
+  };
+}
+
+/** Next card count for idle-tick hydration: grows by HYDRATE_CARD_BATCH per tick while active and not dragging. */
+export function nextMountedCardCount({
+  currentCount,
+  cardCount,
+  active,
+  dragging,
+}: {
+  currentCount: number;
+  cardCount: number;
+  active: boolean;
+  dragging: boolean;
+}): number {
+  if (!active || dragging || currentCount >= cardCount) {
+    return Math.min(currentCount, cardCount);
+  }
+
+  return Math.min(cardCount, currentCount + HYDRATE_CARD_BATCH);
+}
+
+export const SCROLL_BAND_HEIGHT = SCROLL_BAND_PX;
+
 type DayPanelProps = {
   day: RoutineDay;
   number: number;
   total: number;
   width: number;
   active: boolean;
+  reduceMotion: boolean;
+  scrollBand: number;
   scroll: AnimatedRef<Animated.ScrollView>;
   onMeasureHeight: (dayId: RoutineDayId, height: number) => void;
   onEdit: (edit: RoutineEdit) => void;
@@ -57,6 +112,8 @@ export const DayPanel = memo(function DayPanel({
   total,
   width,
   active,
+  reduceMotion,
+  scrollBand,
   scroll,
   onMeasureHeight,
   onEdit,
@@ -82,6 +139,8 @@ export const DayPanel = memo(function DayPanel({
         <ExerciseList
           day={day}
           active={active}
+          reduceMotion={reduceMotion}
+          scrollBand={scrollBand}
           scroll={scroll}
           onEdit={onEdit}
           onSwap={handleSwap}
@@ -189,18 +248,31 @@ function exerciseAccessibilityActions(
   ];
 }
 
+const exerciseKey = (exercise: RoutineExercise) => exercise.id;
+
 type ExerciseListProps = {
   day: RoutineDay;
   active: boolean;
+  reduceMotion: boolean;
+  scrollBand: number;
   scroll: AnimatedRef<Animated.ScrollView>;
   onEdit: (edit: RoutineEdit) => void;
   onSwap: (rowId: RoutineExerciseId) => void;
   onOpenExercise: (exercise: Exercise) => void;
 };
 
-function ExerciseList({ day, active, scroll, onEdit, onSwap, onOpenExercise }: ExerciseListProps) {
-  const reduceMotion = useReduceMotion();
+function ExerciseList({
+  day,
+  active,
+  reduceMotion,
+  scrollBand,
+  scroll,
+  onEdit,
+  onSwap,
+  onOpenExercise,
+}: ExerciseListProps) {
   const [held, setHeld] = useState<RoutineExerciseId | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const reorder = useHoldToReorder({
     onMove: (key, to) => {
@@ -211,38 +283,136 @@ function ExerciseList({ day, active, scroll, onEdit, onSwap, onOpenExercise }: E
       }
     },
     onMenu: (key) => setHeld(day.exercises.find((exercise) => exercise.id === key)?.id ?? null),
+    onDragActiveChange: setDragging,
   });
+
+  const { clearTapSuppression, canTap, holding } = reorder;
+
+  const handleDismissMenu = useCallback(() => {
+    clearTapSuppression();
+    setHeld(null);
+  }, [clearTapSuppression]);
+
+  const count = day.exercises.length;
+  const interactiveRange = interactiveCardRange({ scrollBand, cardCount: count, active });
+  const [mountedCount, setMountedCount] = useState(INITIAL_CARD_BATCH);
+  const wasHydratedRef = useRef(count <= INITIAL_CARD_BATCH);
+
+  if (mountedCount >= count) {
+    wasHydratedRef.current = true;
+  }
+
+  const hydrated = wasHydratedRef.current;
+
+  useEffect(() => {
+    if (!active || dragging || hydrated) {
+      return;
+    }
+
+    let cancelled = false;
+    let raf2: number | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    // Wait two frames plus a short idle window so the current batch paints and stays responsive before the next batch mounts.
+    const raf1 = requestAnimationFrame(() => {
+      if (cancelled) {
+        return;
+      }
+
+      raf2 = requestAnimationFrame(() => {
+        if (cancelled) {
+          return;
+        }
+
+        timer = setTimeout(() => {
+          if (cancelled || holding.get()) {
+            return;
+          }
+
+          setMountedCount((current) =>
+            nextMountedCardCount({
+              currentCount: current,
+              cardCount: count,
+              active: true,
+              dragging: false,
+            }),
+          );
+        }, HYDRATE_IDLE_MS);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+
+      if (raf2 !== null) {
+        cancelAnimationFrame(raf2);
+      }
+
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+    };
+  }, [active, dragging, hydrated, mountedCount, count, holding]);
+
+  const visibleCount = hydrated ? count : Math.min(count, mountedCount);
+
+  const visibleExercises = useMemo(
+    () => (visibleCount >= count ? day.exercises : day.exercises.slice(0, visibleCount)),
+    [day.exercises, visibleCount, count],
+  );
+
+  const renderItem = useCallback(
+    ({ item, index }: { item: RoutineExercise; index: number }) => (
+      <ExerciseCard
+        exercise={item}
+        position={index}
+        count={count}
+        reduceMotion={reduceMotion}
+        interactive={
+          interactiveRange !== null &&
+          index >= interactiveRange.start &&
+          index <= interactiveRange.end
+        }
+        menuOpen={active && held === item.id}
+        onDismissMenu={handleDismissMenu}
+        onTapStart={clearTapSuppression}
+        canTap={canTap}
+        onOpenExercise={onOpenExercise}
+        onEdit={onEdit}
+        onSwap={onSwap}
+      />
+    ),
+    [
+      count,
+      active,
+      held,
+      reduceMotion,
+      interactiveRange?.start,
+      interactiveRange?.end,
+      handleDismissMenu,
+      clearTapSuppression,
+      canTap,
+      onOpenExercise,
+      onEdit,
+      onSwap,
+    ],
+  );
 
   return (
     <Sortable.Grid
-      data={day.exercises}
-      keyExtractor={(exercise) => exercise.id}
+      data={visibleExercises}
+      keyExtractor={exerciseKey}
       columns={1}
       rowGap={10}
       customHandle
       sortEnabled={active}
       scrollableRef={scroll}
-      itemEntering={itemEntering}
+      itemEntering={hydrated ? itemEntering : null}
       itemExiting={itemExiting}
       {...liftSettings(reduceMotion)}
       {...reorder.sortable}
-      renderItem={({ item, index }) => (
-        <ExerciseCard
-          exercise={item}
-          position={index}
-          count={day.exercises.length}
-          menuOpen={active && held === item.id}
-          onDismissMenu={() => {
-            reorder.clearTapSuppression();
-            setHeld(null);
-          }}
-          onTapStart={reorder.clearTapSuppression}
-          canTap={reorder.canTap}
-          onOpenExercise={onOpenExercise}
-          onEdit={onEdit}
-          onSwap={() => onSwap(item.id)}
-        />
-      )}
+      renderItem={renderItem}
     />
   );
 }
@@ -251,19 +421,23 @@ type ExerciseCardProps = {
   exercise: RoutineExercise;
   position: number;
   count: number;
+  reduceMotion: boolean;
+  interactive: boolean;
   menuOpen: boolean;
   onDismissMenu: () => void;
   onTapStart: () => void;
   canTap: () => boolean;
   onOpenExercise: (exercise: Exercise) => void;
   onEdit: (edit: RoutineEdit) => void;
-  onSwap: () => void;
+  onSwap: (rowId: RoutineExerciseId) => void;
 };
 
-function ExerciseCard({
+const ExerciseCard = memo(function ExerciseCard({
   exercise,
   position,
   count,
+  reduceMotion,
+  interactive,
   menuOpen,
   onDismissMenu,
   onTapStart,
@@ -280,14 +454,15 @@ function ExerciseCard({
   const actions = exerciseAccessibilityActions(position, count);
   const accessibilityActions = actions.map(({ id, title }) => ({ name: id, label: title }));
 
-  const target = (change: Partial<Pick<RoutineExercise, 'sets' | 'reps'>>) =>
-    onEdit({
-      kind: 'target',
-      rowId: exercise.id,
-      sets: exercise.sets,
-      reps: exercise.reps,
-      ...change,
-    });
+  const handleSetsChange = useCallback(
+    (sets: number) => onEdit({ kind: 'target', rowId: exercise.id, sets, reps: exercise.reps }),
+    [onEdit, exercise.id, exercise.reps],
+  );
+
+  const handleRepsChange = useCallback(
+    (reps: number) => onEdit({ kind: 'target', rowId: exercise.id, sets: exercise.sets, reps }),
+    [onEdit, exercise.id, exercise.sets],
+  );
 
   function act(action: ExerciseAction) {
     switch (action) {
@@ -298,7 +473,7 @@ function ExerciseCard({
         onEdit({ kind: 'move-exercise', rowId: exercise.id, to: position + 1 });
         break;
       case 'swap':
-        onSwap();
+        onSwap(exercise.id);
         break;
       case 'remove':
         onEdit({ kind: 'remove-exercise', rowId: exercise.id });
@@ -319,6 +494,21 @@ function ExerciseCard({
     }
   }
 
+  function handleOpenEntry() {
+    if (entry === undefined || menuOpen || !canTap()) {
+      return;
+    }
+
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    onOpenExercise(entry);
+  }
+
+  const titleText = (
+    <Text numberOfLines={2} style={[type.body, styles.exerciseName, { color: palette.label }]}>
+      {name}
+    </Text>
+  );
+
   return (
     <View ref={anchor} style={[styles.card, { backgroundColor: palette.card }]}>
       <Sortable.Handle>
@@ -331,14 +521,9 @@ function ExerciseCard({
             onAccessibilityAction={handleAccessibilityAction}
             style={styles.cardHead}
           >
-            <Text
-              numberOfLines={2}
-              style={[type.body, styles.exerciseName, { color: palette.label }]}
-            >
-              {name}
-            </Text>
+            {titleText}
           </View>
-        ) : (
+        ) : interactive ? (
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={label}
@@ -347,23 +532,24 @@ function ExerciseCard({
             onAccessibilityAction={handleAccessibilityAction}
             haptic="none"
             onPressIn={onTapStart}
-            onPress={() => {
-              if (menuOpen || !canTap()) {
-                return;
-              }
-
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onOpenExercise(entry);
-            }}
+            onPress={handleOpenEntry}
             style={styles.cardHead}
           >
-            <Text
-              numberOfLines={2}
-              style={[type.body, styles.exerciseName, { color: palette.label }]}
-            >
-              {name}
-            </Text>
+            {titleText}
           </PressableScale>
+        ) : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityHint="Opens exercise instructions. Press and hold to move, swap or remove it."
+            accessibilityActions={accessibilityActions}
+            onAccessibilityAction={handleAccessibilityAction}
+            onPressIn={onTapStart}
+            onPress={handleOpenEntry}
+            style={styles.cardHead}
+          >
+            {titleText}
+          </Pressable>
         )}
       </Sortable.Handle>
       <View style={styles.pickers}>
@@ -378,7 +564,9 @@ function ExerciseCard({
               value={exercise.sets}
               min={TARGET_SETS.min}
               max={TARGET_SETS.max}
-              onChange={(sets) => target({ sets })}
+              interactive={interactive}
+              reduceMotion={reduceMotion}
+              onChange={handleSetsChange}
             />
           </View>
         </View>
@@ -393,21 +581,25 @@ function ExerciseCard({
               value={exercise.reps}
               min={TARGET_REPS.min}
               max={TARGET_REPS.max}
-              onChange={(reps) => target({ reps })}
+              interactive={interactive}
+              reduceMotion={reduceMotion}
+              onChange={handleRepsChange}
             />
           </View>
         </View>
       </View>
-      <HoldMenu
-        anchor={anchor}
-        visible={menuOpen}
-        actions={EXERCISE_MENU}
-        onAction={act}
-        onDismiss={onDismissMenu}
-      />
+      {menuOpen ? (
+        <HoldMenu
+          anchor={anchor}
+          visible
+          actions={EXERCISE_MENU}
+          onAction={act}
+          onDismiss={onDismissMenu}
+        />
+      ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   day: { gap: 10, paddingHorizontal: layout.screenMargin, alignSelf: 'flex-start' },

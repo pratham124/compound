@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
 import { TARGET_REPS, TARGET_SETS } from './routine.ts';
-import { SLOT, TargetScrubber } from './TargetScrubber.tsx';
+import { SLOT, TargetScrubber, visibleSlotRange } from './TargetScrubber.tsx';
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -321,4 +321,99 @@ describe('resting on its value after a remount', () => {
       }
     },
   );
+});
+
+describe('lazy slot window and resting mode', () => {
+  it('mounts only the viewport slots at rest and widens to the full drag window when engaged', async () => {
+    haptics();
+
+    expect(visibleSlotRange({ centre: 50, min: 1, max: 999, width: 290, engaged: false })).toEqual({
+      first: 47,
+      last: 53,
+    });
+    expect(visibleSlotRange({ centre: 50, min: 1, max: 999, width: 290, engaged: true })).toEqual({
+      first: 34,
+      last: 66,
+    });
+
+    const rendered = await render(reps(50, () => {}));
+
+    try {
+      await fireEvent(screen.getByRole('adjustable', { name: 'Reps' }), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 290, height: 52 } },
+      });
+
+      expect(screen.getByRole('button', { name: '53 reps' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: '60 reps' })).toBeNull();
+
+      await fireEvent(screen.getByTestId('Reps strip'), 'scrollBeginDrag', at(49));
+      expect(screen.getByRole('button', { name: '60 reps' })).toBeTruthy();
+    } finally {
+      await rendered.unmount();
+    }
+  });
+
+  it('skips the ScrollView strip when interactive is false, still handles VoiceOver actions, and promotes on activate or touch', async () => {
+    const { selection } = haptics();
+    const onChange = jest.fn();
+
+    const first = await render(
+      <TargetScrubber
+        label="Reps"
+        unit="rep"
+        value={10}
+        min={TARGET_REPS.min}
+        max={TARGET_REPS.max}
+        interactive={false}
+        onChange={onChange}
+      />,
+    );
+
+    try {
+      expect(screen.queryByTestId('Reps strip')).toBeNull();
+      expect(screen.getByText('10', { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.getByText('9', { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.getByText('11', { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.getByRole('adjustable', { name: 'Reps' })).toHaveAccessibilityValue({
+        min: 1,
+        max: 999,
+        now: 10,
+        text: '10 reps',
+      });
+
+      await fireEvent(screen.getByRole('adjustable', { name: 'Reps' }), 'accessibilityAction', {
+        nativeEvent: { actionName: 'increment' },
+      });
+      expect(onChange).toHaveBeenLastCalledWith(11);
+      expect(selection).toHaveBeenCalledTimes(1);
+
+      await fireEvent(screen.getByRole('adjustable', { name: 'Reps' }), 'accessibilityAction', {
+        nativeEvent: { actionName: 'activate' },
+      });
+      expect(screen.getByTestId('Reps strip')).toBeTruthy();
+      expect(screen.getByDisplayValue('10')).toBeTruthy();
+    } finally {
+      await first.unmount();
+    }
+
+    const second = await render(
+      <TargetScrubber
+        label="Reps"
+        unit="rep"
+        value={10}
+        min={TARGET_REPS.min}
+        max={TARGET_REPS.max}
+        interactive={false}
+        onChange={onChange}
+      />,
+    );
+
+    try {
+      expect(screen.queryByTestId('Reps strip')).toBeNull();
+      await fireEvent(screen.getByRole('adjustable', { name: 'Reps' }), 'touchStart');
+      expect(screen.getByTestId('Reps strip')).toBeTruthy();
+    } finally {
+      await second.unmount();
+    }
+  });
 });

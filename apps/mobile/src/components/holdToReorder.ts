@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
 import type { DragMoveParams, DragStartParams, OrderChangeParams } from 'react-native-sortables';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -32,17 +32,36 @@ export function dropOutcome({
 type HoldToReorder = {
   onMove: (key: string, to: number) => void;
   onMenu: (key: string) => void;
+  onDragActiveChange?: (active: boolean) => void;
 };
 
 /**
  * The sortable callbacks for "hold to lift, slide to reorder, let go without sliding for the menu",
  * like the iOS Home Screen: selection haptics on lift and slot swaps, and a light tap on a drop that moved something.
  */
-export function useHoldToReorder({ onMove, onMenu }: HoldToReorder) {
+export function useHoldToReorder({ onMove, onMenu, onDragActiveChange }: HoldToReorder) {
   const start = useSharedValue<{ x: number; y: number } | null>(null);
   const dragged = useSharedValue(false);
   const holding = useSharedValue(false);
   const suppressNextPressRef = useRef(false);
+
+  const clearTapSuppression = useCallback(() => {
+    suppressNextPressRef.current = false;
+  }, []);
+
+  const canTap = useCallback(() => {
+    if (holding.get()) {
+      return false;
+    }
+
+    if (suppressNextPressRef.current) {
+      suppressNextPressRef.current = false;
+
+      return false;
+    }
+
+    return true;
+  }, [holding]);
 
   return {
     sortable: {
@@ -53,6 +72,10 @@ export function useHoldToReorder({ onMove, onMenu }: HoldToReorder) {
         dragged.set(false);
         holding.set(true);
         scheduleOnRN(Haptics.selectionAsync);
+
+        if (onDragActiveChange !== undefined) {
+          scheduleOnRN(onDragActiveChange, true);
+        }
       },
       onDragMove: ({ touchData }: DragMoveParams) => {
         'worklet';
@@ -77,6 +100,7 @@ export function useHoldToReorder({ onMove, onMenu }: HoldToReorder) {
       },
       onDragEnd: ({ key, fromIndex, toIndex }: DragEndParams) => {
         holding.set(false);
+        onDragActiveChange?.(false);
         suppressNextPressRef.current = true;
         const outcome = dropOutcome({ fromIndex, toIndex, dragged: dragged.get() });
 
@@ -99,21 +123,7 @@ export function useHoldToReorder({ onMove, onMenu }: HoldToReorder) {
       },
     },
     holding,
-    clearTapSuppression: () => {
-      suppressNextPressRef.current = false;
-    },
-    canTap: () => {
-      if (holding.get()) {
-        return false;
-      }
-
-      if (suppressNextPressRef.current) {
-        suppressNextPressRef.current = false;
-
-        return false;
-      }
-
-      return true;
-    },
+    clearTapSuppression,
+    canTap,
   };
 }

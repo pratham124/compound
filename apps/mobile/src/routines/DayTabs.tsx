@@ -445,13 +445,15 @@ function DayTab({
           </Animated.Text>
         </Animated.View>
       </Pressable>
-      <HoldMenu
-        anchor={anchor}
-        visible={menuOpen}
-        actions={dayMenu(count)}
-        onAction={(action) => onEdit(dayEdit(day.id, position, action))}
-        onDismiss={onDismissMenu}
-      />
+      {menuOpen ? (
+        <HoldMenu
+          anchor={anchor}
+          visible
+          actions={dayMenu(count)}
+          onAction={(action) => onEdit(dayEdit(day.id, position, action))}
+          onDismiss={onDismissMenu}
+        />
+      ) : null}
     </View>
   );
 }

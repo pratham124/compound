@@ -1,10 +1,11 @@
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Dimensions,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
-  useWindowDimensions,
   View,
   type ScrollViewInstance,
 } from 'react-native';
@@ -16,7 +17,6 @@ import Animated, {
   interpolate,
   interpolateColor,
   ReduceMotion,
-  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -36,6 +36,10 @@ type TargetScrubberProps = {
   value: number;
   min: number;
   max: number;
+  /** False for off-screen cards and inactive day panels: draws the same track without mounting a ScrollView or worklets. */
+  interactive?: boolean;
+  /** Optional override when a parent already subscribes to Reduce Motion. */
+  reduceMotion?: boolean;
   onChange: (value: number) => void;
 };
 
@@ -44,9 +48,10 @@ export const SLOT = 46;
 const PILL_HEIGHT = 40;
 const TRACK_HEIGHT = 52;
 
-/** Numbers drawn either side of the centre; re-windowing only runs once scrolling drifts half a window away. */
+/** Numbers drawn either side of the centre while dragging; re-windowing runs once scrolling drifts half a window away. */
 const WINDOW = 16;
 const REWINDOW_MARGIN = 8;
+const MIN_RESTING_HALF = 3;
 
 const WHOLE_NUMBER = /^\d+$/;
 
@@ -63,31 +68,47 @@ export function typedTarget(text: string, min: number, max: number): number | nu
   return WHOLE_NUMBER.test(trimmed) ? Math.min(max, Math.max(min, Number(trimmed))) : null;
 }
 
-type ScrubberSlotProps = {
-  number: number;
+/** Inclusive range of numbers to mount for a strip: only the viewport slots at rest, expanding to WINDOW during interaction. */
+export function visibleSlotRange({
+  centre,
+  min,
+  max,
+  width,
+  engaged,
+}: {
+  centre: number;
   min: number;
-  pad: number;
-  unit: string;
+  max: number;
+  width: number;
+  engaged: boolean;
+}) {
+  const half = engaged
+    ? WINDOW
+    : Math.max(MIN_RESTING_HALF, Math.ceil((width - SLOT) / (2 * SLOT)));
+
+  return {
+    first: Math.max(min, centre - half),
+    last: Math.min(max, centre + half),
+  };
+}
+
+type AnimatedSlotLabelProps = {
+  number: number;
+  slotCenter: number;
   scrollX: SharedValue<number>;
   reduceMotion: boolean;
   onAccent: string;
   secondary: string;
-  onPick: (number: number) => void;
 };
 
-function ScrubberSlot({
+function AnimatedSlotLabel({
   number,
-  min,
-  pad,
-  unit,
+  slotCenter,
   scrollX,
   reduceMotion,
   onAccent,
   secondary,
-  onPick,
-}: ScrubberSlotProps) {
-  const slotCenter = (number - min) * SLOT;
-
+}: AnimatedSlotLabelProps) {
   const animatedText = useAnimatedStyle(() => {
     const distance = Math.abs(scrollX.get() - slotCenter) / SLOT;
     const opacity = interpolate(distance, [0, 1], [1, 0.65], Extrapolation.CLAMP);
@@ -103,40 +124,268 @@ function ScrubberSlot({
   });
 
   return (
+    <Animated.Text
+      numberOfLines={1}
+      adjustsFontSizeToFit={number >= 100}
+      minimumFontScale={0.7}
+      maxFontSizeMultiplier={1.4}
+      style={[styles.slotLabel, animatedText]}
+    >
+      {number}
+    </Animated.Text>
+  );
+}
+
+type ScrubberSlotProps = {
+  number: number;
+  min: number;
+  pad: number;
+  unit: string;
+  selected: boolean;
+  engaged: boolean;
+  scrollX: SharedValue<number>;
+  reduceMotion: boolean;
+  onAccent: string;
+  secondary: string;
+  onPick: (number: number) => void;
+};
+
+const ScrubberSlot = memo(function ScrubberSlot({
+  number,
+  min,
+  pad,
+  unit,
+  selected,
+  engaged,
+  scrollX,
+  reduceMotion,
+  onAccent,
+  secondary,
+  onPick,
+}: ScrubberSlotProps) {
+  const slotCenter = (number - min) * SLOT;
+
+  const staticStyle = selected
+    ? { color: onAccent, opacity: 1 }
+    : reduceMotion
+      ? { color: secondary, opacity: 0.65 }
+      : { color: secondary, opacity: 0.65, transform: [{ scale: 0.9 }] };
+
+  return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={plural(number, unit)}
       onPress={() => onPick(number)}
       style={[styles.slot, { left: pad + slotCenter }]}
     >
-      <Animated.Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-        maxFontSizeMultiplier={1.4}
-        style={[styles.slotLabel, animatedText]}
-      >
-        {number}
-      </Animated.Text>
+      {engaged ? (
+        <AnimatedSlotLabel
+          number={number}
+          slotCenter={slotCenter}
+          scrollX={scrollX}
+          reduceMotion={reduceMotion}
+          onAccent={onAccent}
+          secondary={secondary}
+        />
+      ) : (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit={number >= 100}
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={1.4}
+          style={[styles.slotLabel, staticStyle]}
+        >
+          {number}
+        </Text>
+      )}
     </Pressable>
+  );
+});
+
+function RestingScrubber({
+  label,
+  unit,
+  value,
+  min,
+  max,
+  reduceMotion,
+  onChange,
+  onPromote,
+}: Omit<TargetScrubberProps, 'interactive' | 'reduceMotion'> & {
+  reduceMotion: boolean;
+  onPromote: (openTyped: boolean) => void;
+}) {
+  const { palette } = useAppearance();
+
+  const estimatedWidth = Math.max(
+    SLOT,
+    Dimensions.get('window').width - ESTIMATED_HORIZONTAL_INSET,
+  );
+
+  const { first, last } = visibleSlotRange({
+    centre: value,
+    min,
+    max,
+    width: estimatedWidth,
+    engaged: false,
+  });
+
+  const numbers = Array.from({ length: last - first + 1 }, (_, index) => first + index);
+
+  function step(next: number) {
+    void Haptics.selectionAsync();
+    onChange(next);
+  }
+
+  return (
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityHint="Opens a number pad to type the value."
+      accessibilityValue={{ min, max, now: value, text: plural(value, unit) }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+      onAccessibilityAction={({ nativeEvent }) => {
+        if (nativeEvent.actionName === 'increment') {
+          step(Math.min(max, value + 1));
+        } else if (nativeEvent.actionName === 'decrement') {
+          step(Math.max(min, value - 1));
+        } else if (nativeEvent.actionName === 'activate') {
+          onPromote(true);
+        }
+      }}
+      onTouchStart={() => onPromote(false)}
+      style={[styles.track, { backgroundColor: palette.bg }]}
+    >
+      <View
+        pointerEvents="none"
+        style={[styles.pill, { backgroundColor: palette.accent, boxShadow: clayShadow(palette) }]}
+      />
+      <View pointerEvents="none" style={styles.restingRow}>
+        {numbers.map((number) => {
+          const offset = (number - value) * SLOT;
+          const isSelected = number === value;
+
+          return (
+            <Text
+              key={number}
+              numberOfLines={1}
+              adjustsFontSizeToFit={number >= 100}
+              minimumFontScale={0.7}
+              maxFontSizeMultiplier={1.4}
+              style={[
+                styles.slotLabel,
+                styles.restingSlot,
+                isSelected
+                  ? { color: palette.onAccent, opacity: 1, transform: [{ translateX: offset }] }
+                  : reduceMotion
+                    ? {
+                        color: palette.secondary,
+                        opacity: 0.65,
+                        transform: [{ translateX: offset }],
+                      }
+                    : {
+                        color: palette.secondary,
+                        opacity: 0.65,
+                        transform: [{ translateX: offset }, { scale: 0.9 }],
+                      },
+              ]}
+            >
+              {number}
+            </Text>
+          );
+        })}
+      </View>
+      <View
+        pointerEvents="none"
+        style={[
+          styles.fade,
+          {
+            left: 0,
+            experimental_backgroundImage: `linear-gradient(to right, ${palette.bg}, ${palette.bg}00)`,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.fade,
+          {
+            right: 0,
+            experimental_backgroundImage: `linear-gradient(to left, ${palette.bg}, ${palette.bg}00)`,
+          },
+        ]}
+      />
+    </View>
   );
 }
 
-/** A horizontal strip of numbers that scrolls with momentum and snaps one number under the accent pill. */
-export function TargetScrubber({ label, unit, value, min, max, onChange }: TargetScrubberProps) {
-  const { palette } = useAppearance();
+function SystemReduceMotionTargetScrubber(props: TargetScrubberProps) {
   const reduceMotion = useReduceMotion();
+
+  return <TargetScrubberBody {...props} reduceMotion={reduceMotion} />;
+}
+
+/** A horizontal strip of numbers that scrolls with momentum and snaps one number under the accent pill. */
+export const TargetScrubber = memo(function TargetScrubber(props: TargetScrubberProps) {
+  if (props.reduceMotion === undefined) {
+    return <SystemReduceMotionTargetScrubber {...props} />;
+  }
+
+  return <TargetScrubberBody {...props} reduceMotion={props.reduceMotion} />;
+});
+
+function TargetScrubberBody({
+  interactive = true,
+  reduceMotion,
+  ...props
+}: Omit<TargetScrubberProps, 'reduceMotion'> & { reduceMotion: boolean }) {
+  const [promoted, setPromoted] = useState<'none' | 'scroll' | 'type'>('none');
+
+  if (!interactive && promoted === 'none') {
+    return (
+      <RestingScrubber
+        {...props}
+        reduceMotion={reduceMotion}
+        onPromote={(openTyped) => setPromoted(openTyped ? 'type' : 'scroll')}
+      />
+    );
+  }
+
+  return (
+    <InteractiveTargetScrubber
+      {...props}
+      reduceMotion={reduceMotion}
+      initialTyped={promoted === 'type'}
+    />
+  );
+}
+
+function InteractiveTargetScrubber({
+  label,
+  unit,
+  value,
+  min,
+  max,
+  reduceMotion,
+  initialTyped,
+  onChange,
+}: Omit<TargetScrubberProps, 'interactive' | 'reduceMotion'> & {
+  reduceMotion: boolean;
+  initialTyped: boolean;
+}) {
+  const { palette } = useAppearance();
   const strip = useRef<ScrollViewInstance>(null);
-  const windowWidth = useWindowDimensions().width;
 
   const [width, setWidth] = useState(() =>
-    Math.max(SLOT, windowWidth - ESTIMATED_HORIZONTAL_INSET),
+    Math.max(SLOT, Dimensions.get('window').width - ESTIMATED_HORIZONTAL_INSET),
   );
 
   const [centred, setCentred] = useState(value);
+  const [engaged, setEngaged] = useState(false);
   const centredRef = useRef(value);
   const moving = useRef(false);
-  const [typed, setTyped] = useState<string | null>(null);
+  const [typed, setTyped] = useState<string | null>(() => (initialTyped ? String(value) : null));
 
   const snapPoint = useCallback((number: number) => (number - min) * SLOT, [min]);
 
@@ -156,7 +405,10 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
     if (!moving.current) {
       const target = snapPoint(centredRef.current);
 
-      scrollX.set(target);
+      if (scrollX.get() !== target) {
+        scrollX.set(target);
+      }
+
       strip.current?.scrollTo({ x: target, animated: false });
     }
   }
@@ -174,6 +426,7 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
 
   const beginDrag = useCallback(() => {
     moving.current = true;
+    setEngaged(true);
     setTyped(null);
   }, []);
 
@@ -193,6 +446,7 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
       moving.current = false;
       centredRef.current = next;
       setCentred(next);
+      setEngaged(false);
       windowCenter.set(next);
       lastHapticSlot.set(next);
 
@@ -201,34 +455,6 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
       }
     },
     [atOffset, onChange, value, windowCenter, lastHapticSlot],
-  );
-
-  useAnimatedReaction(
-    () => {
-      if (!dragging.get()) {
-        return null;
-      }
-
-      return Math.min(max, Math.max(min, min + Math.round(scrollX.get() / SLOT)));
-    },
-    (slot, previous) => {
-      if (slot === null) {
-        return;
-      }
-
-      if (slot !== lastHapticSlot.get()) {
-        lastHapticSlot.set(slot);
-
-        if (previous !== null) {
-          scheduleOnRN(Haptics.selectionAsync);
-        }
-      }
-
-      if (Math.abs(slot - windowCenter.get()) >= REWINDOW_MARGIN) {
-        windowCenter.set(slot);
-        scheduleOnRN(rewindow, slot);
-      }
-    },
   );
 
   const scrollHandler = useAnimatedScrollHandler({
@@ -241,7 +467,25 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
       scheduleOnRN(beginDrag);
     },
     onScroll: (event) => {
-      scrollX.set(event.contentOffset.x);
+      const x = event.contentOffset.x;
+
+      scrollX.set(x);
+
+      if (!dragging.get()) {
+        return;
+      }
+
+      const slot = Math.min(max, Math.max(min, min + Math.round(x / SLOT)));
+
+      if (slot !== lastHapticSlot.get()) {
+        lastHapticSlot.set(slot);
+        scheduleOnRN(Haptics.selectionAsync);
+      }
+
+      if (Math.abs(slot - windowCenter.get()) >= REWINDOW_MARGIN) {
+        windowCenter.set(slot);
+        scheduleOnRN(rewindow, slot);
+      }
     },
     onEndDrag: (event) => {
       const x = event.contentOffset.x;
@@ -270,6 +514,7 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
   const pick = useCallback(
     (next: number) => {
       if (next === centredRef.current) {
+        setEngaged(false);
         setTyped(String(value));
 
         return;
@@ -314,8 +559,7 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
   }
 
   const pad = Math.max(0, (width - SLOT) / 2);
-  const first = Math.max(min, centred - WINDOW);
-  const last = Math.min(max, centred + WINDOW);
+  const { first, last } = visibleSlotRange({ centre: centred, min, max, width, engaged });
   const shown = Array.from({ length: last - first + 1 }, (_, index) => first + index);
 
   return (
@@ -370,6 +614,8 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
             min={min}
             pad={pad}
             unit={unit}
+            selected={number === centred}
+            engaged={engaged}
             scrollX={scrollX}
             reduceMotion={reduceMotion}
             onAccent={palette.onAccent}
@@ -430,6 +676,20 @@ const styles = StyleSheet.create({
     borderRadius: radius.field,
     overflow: 'hidden',
     justifyContent: 'center',
+  },
+  restingRow: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  restingSlot: {
+    position: 'absolute',
+    width: SLOT,
+    textAlign: 'center',
   },
   pill: {
     position: 'absolute',

@@ -6,6 +6,8 @@ import {
   View,
   useWindowDimensions,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -37,7 +39,7 @@ import { ExerciseDetail } from '../exercises/ExerciseDetail.tsx';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
 import { layout, motion, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { DayPanel } from './DayPanel.tsx';
+import { DayPanel, SCROLL_BAND_HEIGHT } from './DayPanel.tsx';
 import { DayTabs, didExistingOrderChange } from './DayTabs.tsx';
 import { chrome } from './editorChrome.ts';
 import { DAY_GLIDE_SPRING, easeOut } from './editorMotion.ts';
@@ -59,6 +61,27 @@ const DAY_REDUCED_FADE_MS = 120;
 const dayReducedFade = { duration: DAY_REDUCED_FADE_MS, easing: dayGlideEasing };
 
 export const DAY_TRACK_TEST_ID = 'day-track';
+
+/** Day indices mounted inside the horizontal track: the active day, its immediate neighbours, and a departing day mid-glide. */
+export function mountedDayIndices({
+  dayCount,
+  activeIndex,
+  previousIndex,
+}: {
+  dayCount: number;
+  activeIndex: number;
+  previousIndex: number | null;
+}): ReadonlySet<number> {
+  const mounted = new Set<number>();
+
+  for (const candidate of [activeIndex - 1, activeIndex, activeIndex + 1, previousIndex]) {
+    if (candidate !== null && candidate >= 0 && candidate < dayCount) {
+      mounted.add(candidate);
+    }
+  }
+
+  return mounted;
+}
 
 /** Which side a step enters from and exits toward: in `new`, name is step 1 (left); in `edit`, days is root (left) and rename pushes from the right. */
 export function stepSlideDirection(mode: 'new' | 'edit', step: EditorStep): 'left' | 'right' {
@@ -242,6 +265,9 @@ function DaysStep({
   const mountedRef = useRef(true);
   const settlingHeightRef = useRef(false);
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [glidingFromId, setGlidingFromId] = useState<RoutineDayId | null>(null);
+  const [scrollBand, setScrollBand] = useState(0);
+  const scrollBandRef = useRef(0);
   const viewportHeightRef = useRef<number | null>(null);
 
   activeDayRef.current = day.id;
@@ -254,10 +280,16 @@ function DaysStep({
     [],
   );
 
-  const settleViewportHeight = useCallback((settledDayId: RoutineDayId) => {
+  const settleGlide = useCallback((settledDayId: RoutineDayId) => {
     settlingHeightRef.current = false;
 
-    if (!mountedRef.current || activeDayRef.current !== settledDayId) {
+    if (!mountedRef.current) {
+      return;
+    }
+
+    setGlidingFromId(null);
+
+    if (activeDayRef.current !== settledDayId) {
       return;
     }
 
@@ -273,11 +305,14 @@ function DaysStep({
     const widthChanged = prevWidthRef.current !== pageWidth;
     const reordered = didExistingOrderChange(prevDayIdsRef.current, dayIds);
     const previousDayId = prevSelectedRef.current;
+    const prevIndex = prevDayIdsRef.current.indexOf(previousDayId);
     const dayChanged = previousDayId !== day.id;
 
     prevWidthRef.current = pageWidth;
     prevDayIdsRef.current = dayIds;
     prevSelectedRef.current = day.id;
+
+    let keepDepartingDay = false;
 
     if (dayChanged) {
       const fromHeight = Math.max(
@@ -286,15 +321,22 @@ function DaysStep({
       );
 
       const toHeight = panelHeightsRef.current.get(day.id);
+      const willGlide = trackReadyRef.current && !widthChanged && !reordered && !reduceMotion;
+
+      keepDepartingDay = willGlide && prevIndex !== -1 && Math.abs(index - prevIndex) > 1;
+      setGlidingFromId(keepDepartingDay ? previousDayId : null);
 
       if (toHeight !== undefined) {
-        if (!reduceMotion && !reordered && fromHeight > toHeight) {
+        if (willGlide && fromHeight > toHeight) {
           settlingHeightRef.current = true;
           setViewportHeight(fromHeight);
         } else {
           settlingHeightRef.current = false;
           setViewportHeight(toHeight);
         }
+      } else if (willGlide && fromHeight > 0) {
+        settlingHeightRef.current = true;
+        setViewportHeight(fromHeight);
       } else {
         settlingHeightRef.current = false;
       }
@@ -303,6 +345,7 @@ function DaysStep({
     if (!trackReadyRef.current || widthChanged || reordered) {
       trackReadyRef.current = true;
       settlingHeightRef.current = false;
+      setGlidingFromId(null);
       trackX.set(targetX);
       trackOpacity.set(1);
 
@@ -317,6 +360,7 @@ function DaysStep({
 
     if (reduceMotion) {
       settlingHeightRef.current = false;
+      setGlidingFromId(null);
       trackX.set(targetX);
       trackOpacity.set(0);
       trackOpacity.set(withTiming(1, dayReducedFade));
@@ -325,30 +369,21 @@ function DaysStep({
     }
 
     const targetDayId = day.id;
-    const shouldSettleHeight = settlingHeightRef.current;
+    const needsGlideCallback = settlingHeightRef.current || keepDepartingDay;
 
     trackOpacity.set(1);
     trackX.set(
-      shouldSettleHeight
+      needsGlideCallback
         ? withSpring(targetX, DAY_GLIDE_SPRING, (finished) => {
             'worklet';
 
             if (finished) {
-              scheduleOnRN(settleViewportHeight, targetDayId);
+              scheduleOnRN(settleGlide, targetDayId);
             }
           })
         : withSpring(targetX, DAY_GLIDE_SPRING),
     );
-  }, [
-    index,
-    pageWidth,
-    orderKey,
-    day.id,
-    reduceMotion,
-    trackX,
-    trackOpacity,
-    settleViewportHeight,
-  ]);
+  }, [index, pageWidth, orderKey, day.id, reduceMotion, trackX, trackOpacity, settleGlide]);
 
   const recordPanelHeight = useCallback((dayId: RoutineDayId, height: number) => {
     if (height <= 0) {
@@ -363,8 +398,10 @@ function DaysStep({
 
     panelHeightsRef.current.set(dayId, height);
 
-    if (dayId === activeDayRef.current && !settlingHeightRef.current) {
-      setViewportHeight(height);
+    if (dayId === activeDayRef.current) {
+      if (!settlingHeightRef.current || height > (viewportHeightRef.current ?? 0)) {
+        setViewportHeight(height);
+      }
     }
   }, []);
 
@@ -377,10 +414,32 @@ function DaysStep({
     [pageWidth],
   );
 
+  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const nextBand = Math.floor(
+      Math.max(0, event.nativeEvent.contentOffset.y) / SCROLL_BAND_HEIGHT,
+    );
+
+    if (nextBand !== scrollBandRef.current) {
+      scrollBandRef.current = nextBand;
+      setScrollBand(nextBand);
+    }
+  }, []);
+
   const trackStyle = useAnimatedStyle(() => ({
     opacity: trackOpacity.get(),
     transform: [{ translateX: trackX.get() }],
   }));
+
+  const glidingFromIndex =
+    glidingFromId === null
+      ? null
+      : routine.days.findIndex((candidate) => candidate.id === glidingFromId);
+
+  const mountedIndices = mountedDayIndices({
+    dayCount: routine.days.length,
+    activeIndex: index,
+    previousIndex: glidingFromIndex === -1 ? null : glidingFromIndex,
+  });
 
   return (
     <SafeAreaView
@@ -413,6 +472,8 @@ function DaysStep({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets
+        scrollEventThrottle={100}
+        onScroll={handleScroll}
       >
         <View style={styles.daysHeader}>
           {failed ? (
@@ -446,22 +507,28 @@ function DaysStep({
             testID={DAY_TRACK_TEST_ID}
             style={[styles.dayTrack, { width: pageWidth * routine.days.length }, trackStyle]}
           >
-            {routine.days.map((candidate, candidateIndex) => (
-              <DayPanel
-                key={candidate.id}
-                day={candidate}
-                number={candidateIndex + 1}
-                total={routine.days.length}
-                width={pageWidth}
-                active={candidate.id === day.id}
-                scroll={scroll}
-                onMeasureHeight={recordPanelHeight}
-                onEdit={onEdit}
-                onAddExercise={onAddExercise}
-                onSwapExercise={onSwapExercise}
-                onOpenExercise={onOpenExercise}
-              />
-            ))}
+            {routine.days.map((candidate, candidateIndex) =>
+              mountedIndices.has(candidateIndex) ? (
+                <DayPanel
+                  key={candidate.id}
+                  day={candidate}
+                  number={candidateIndex + 1}
+                  total={routine.days.length}
+                  width={pageWidth}
+                  active={candidate.id === day.id}
+                  reduceMotion={reduceMotion}
+                  scrollBand={candidate.id === day.id ? scrollBand : 0}
+                  scroll={scroll}
+                  onMeasureHeight={recordPanelHeight}
+                  onEdit={onEdit}
+                  onAddExercise={onAddExercise}
+                  onSwapExercise={onSwapExercise}
+                  onOpenExercise={onOpenExercise}
+                />
+              ) : (
+                <View key={candidate.id} style={{ width: pageWidth }} />
+              ),
+            )}
           </Animated.View>
         </View>
       </Animated.ScrollView>
