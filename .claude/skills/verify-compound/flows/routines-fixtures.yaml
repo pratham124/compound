@@ -55,19 +55,19 @@ appId: com.pratham124.compound
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Worst"
       - extendedWaitUntil:
-          visible: ".*, day 1 of \\d+"
+          visible: ".* · Day 1 of \\d+"
           timeout: 15000
       - takeScreenshot: routines-fixture-day-worst
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Demo"
       - extendedWaitUntil:
-          visible: ".*, day 1 of \\d+"
+          visible: ".* · Day 1 of \\d+"
           timeout: 15000
       - takeScreenshot: routines-fixture-day-demo
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Empty"
       - extendedWaitUntil:
-          visible: ".*, day 1 of \\d+"
+          visible: ".* · Day 1 of \\d+"
           timeout: 15000
       - takeScreenshot: routines-fixture-day-empty
       - back
@@ -143,19 +143,19 @@ appId: com.pratham124.compound
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Worst"
       - extendedWaitUntil:
-          visible: ".*, day 1 of \\d+"
+          visible: ".* · Day 1 of \\d+"
           timeout: 15000
       - takeScreenshot: routines-fixture-day-worst-large
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Demo"
       - extendedWaitUntil:
-          visible: ".*, day 1 of \\d+"
+          visible: ".* · Day 1 of \\d+"
           timeout: 15000
       - takeScreenshot: routines-fixture-day-demo-large
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=day&routineData=Empty"
       - extendedWaitUntil:
-          visible: ".*, day 1 of \\d+"
+          visible: ".* · Day 1 of \\d+"
           timeout: 15000
       - takeScreenshot: routines-fixture-day-empty-large
       - back
