@@ -8,15 +8,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { sortableCallbacks } from '../components/sortablesMock.tsx';
 import { currentStyle } from '../testing/animatedStyle.ts';
 import { applyRoutineEdit, Routine, RoutineDayId, type RoutineExerciseId } from './routine.ts';
+import { DAY_TAB_PILL_TEST_ID, resolveTabRect, type TabRect } from './DayTabs.tsx';
+import { DAY_GLIDE_SPRING } from './editorMotion.ts';
 import {
-  DAY_GLIDE_SPRING,
-  DAY_TAB_PILL_TEST_ID,
   DAY_TRACK_TEST_ID,
-  resolveTabRect,
   RoutineEditor,
   stepSlideDirection,
   type EditorStep,
-  type TabRect,
 } from './RoutineEditor.tsx';
 
 jest.setTimeout(15_000);
@@ -232,6 +230,23 @@ describe('the days step', () => {
     expect(seen.saves).toBe(2);
     await fireEvent.press(screen.getByRole('tab', { name: 'Push' }));
     expect(screen.getByText('Day 1 of 3')).toBeOnTheScreen();
+  });
+
+  it('keeps the day name field at least 44 points tall and lets the Sets and Reps labels grow with large text', async () => {
+    const { rendered } = renderEditor(pushPull, 'days');
+
+    await rendered;
+
+    const nameField = StyleSheet.flatten(screen.getByLabelText('Day 1 name').props.style);
+
+    expect(nameField.minHeight).toBeGreaterThanOrEqual(44);
+
+    for (const label of ['Sets', 'Reps']) {
+      const style = StyleSheet.flatten(screen.getAllByText(label)[0]?.props.style);
+
+      expect(style.width).toBeUndefined();
+      expect(style.minWidth).toBeGreaterThan(0);
+    }
   });
 
   it('slides an exercise to a new place in one move, with a selection tap on the lift and a light one on the drop', async () => {

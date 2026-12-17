@@ -252,6 +252,23 @@ describe('typing a target on the centre number', () => {
     }
   });
 
+  it('stops being one atomic element while the number pad field is open, so a screen reader can reach it', async () => {
+    haptics();
+
+    const rendered = await render(reps(10, () => {}));
+
+    try {
+      expect(screen.getByRole('adjustable', { name: 'Reps' })).toHaveProp('accessible', true);
+      await fireEvent.press(screen.getByRole('button', { name: '10 reps' }));
+      expect(screen.getByDisplayValue('10')).toHaveProp('accessibilityLabel', 'Reps');
+      expect(screen.queryByRole('adjustable', { name: 'Reps' })).toBeNull();
+      await fireEvent(screen.getByDisplayValue('10'), 'blur');
+      expect(screen.getByRole('adjustable', { name: 'Reps' })).toHaveProp('accessible', true);
+    } finally {
+      await rendered.unmount();
+    }
+  });
+
   it('drops the typed text when a neighbour is tapped instead', async () => {
     haptics();
     const onChange = jest.fn();

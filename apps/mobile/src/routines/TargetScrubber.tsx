@@ -320,7 +320,7 @@ export function TargetScrubber({ label, unit, value, min, max, onChange }: Targe
 
   return (
     <View
-      accessible
+      accessible={typed === null}
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityHint="Opens a number pad to type the value."

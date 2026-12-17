@@ -203,6 +203,200 @@ it(
 );
 
 it(
+  'ignores Close, Rename and a swipe down while the save is in flight, then leaves once with no discard prompt',
+  async () => {
+    const { db, native } = openTestDatabase();
+    const network = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Airplane mode'));
+    const alerts: Parameters<typeof Alert.alert>[0][] = [];
+
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((title) => {
+      alerts.push(title);
+    });
+
+    const existing = Routine.parse({
+      id: '01930000-0000-7000-8000-000000000021',
+      name: 'Push pull',
+      days: [
+        {
+          id: '01930000-0000-7000-8000-000000000022',
+          name: 'Push',
+          exercises: [
+            {
+              id: '01930000-0000-7000-8000-000000000023',
+              exerciseId: 'Barbell_Squat',
+              sets: 3,
+              reps: 8,
+            },
+          ],
+        },
+      ],
+    });
+
+    let app: Awaited<ReturnType<typeof renderRouter>> | undefined;
+
+    try {
+      await migrateLocalDatabase(db);
+      const backing = createRoutineStore(db, person);
+
+      await backing.save(existing);
+
+      let finishSave: () => void = () => {};
+      let saveStarted = false;
+
+      const slowStore = {
+        list: () => backing.list(),
+        save: async (routine: Routine) => {
+          saveStarted = true;
+          await new Promise<void>((resolve) => {
+            finishSave = resolve;
+          });
+          await backing.save(routine);
+        },
+      };
+
+      function Wrapper({ children }: { children: ReactNode }) {
+        return (
+          <AuthClientContext value={authClient}>
+            <WorkoutStoreContext value={async () => createWorkoutStore(db, person)}>
+              <RoutineStoreContext value={async () => slowStore}>{children}</RoutineStoreContext>
+            </WorkoutStoreContext>
+          </AuthClientContext>
+        );
+      }
+
+      app = await renderRouter(
+        {
+          _layout: RootLayout,
+          '(tabs)/_layout': TabsLayout,
+          '(tabs)/train': Train,
+          'train/routine': RoutineScreen,
+          'train/new-routine': NewRoutine,
+        },
+        { initialUrl: '/train', wrapper: Wrapper },
+      );
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await waitFor(() => expect(screen).toHavePathname('/train/routine'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Edit routine' }));
+      await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
+      await fireEvent.changeText(await screen.findByLabelText('Day 1 name'), 'Chest');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(saveStarted).toBe(true));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Rename routine' }));
+      await act(async () => {
+        router.back();
+      });
+      expect(alerts).toEqual([]);
+      expect(screen).toHavePathname('/train/new-routine');
+      expect(screen.queryByLabelText('Routine name')).toBeNull();
+
+      await act(async () => {
+        finishSave();
+      });
+      await waitFor(() => expect(screen).toHavePathname('/train/routine'));
+      expect(alerts).toEqual([]);
+      expect((await backing.list())[0]?.days[0]?.name).toBe('Chest');
+    } finally {
+      await app?.unmount();
+      alertSpy.mockRestore();
+      network.mockRestore();
+      native.close();
+    }
+  },
+  LONG_FLOW_MS,
+);
+
+it(
+  'does not go back a second time when the screen was already closed before the save finished',
+  async () => {
+    const { db, native } = openTestDatabase();
+    const network = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Airplane mode'));
+
+    const existing = Routine.parse({
+      id: '01930000-0000-7000-8000-000000000031',
+      name: 'Push pull',
+      days: [
+        {
+          id: '01930000-0000-7000-8000-000000000032',
+          name: 'Push',
+          exercises: [],
+        },
+      ],
+    });
+
+    let app: Awaited<ReturnType<typeof renderRouter>> | undefined;
+
+    try {
+      await migrateLocalDatabase(db);
+      const backing = createRoutineStore(db, person);
+
+      await backing.save(existing);
+
+      let finishSave: () => void = () => {};
+      let saveStarted = false;
+
+      const slowStore = {
+        list: () => backing.list(),
+        save: async (routine: Routine) => {
+          saveStarted = true;
+          await new Promise<void>((resolve) => {
+            finishSave = resolve;
+          });
+          await backing.save(routine);
+        },
+      };
+
+      function Wrapper({ children }: { children: ReactNode }) {
+        return (
+          <AuthClientContext value={authClient}>
+            <WorkoutStoreContext value={async () => createWorkoutStore(db, person)}>
+              <RoutineStoreContext value={async () => slowStore}>{children}</RoutineStoreContext>
+            </WorkoutStoreContext>
+          </AuthClientContext>
+        );
+      }
+
+      app = await renderRouter(
+        {
+          _layout: RootLayout,
+          '(tabs)/_layout': TabsLayout,
+          '(tabs)/train': Train,
+          'train/routine': RoutineScreen,
+          'train/new-routine': NewRoutine,
+        },
+        { initialUrl: '/train', wrapper: Wrapper },
+      );
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await waitFor(() => expect(screen).toHavePathname('/train/routine'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Edit routine' }));
+      await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(saveStarted).toBe(true));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+      expect(screen).toHavePathname('/train/new-routine');
+
+      await act(async () => {
+        router.replace('/train');
+      });
+      await waitFor(() => expect(screen).toHavePathname('/train'));
+      await act(async () => {
+        finishSave();
+      });
+      expect(screen).toHavePathname('/train');
+    } finally {
+      await app?.unmount();
+      network.mockRestore();
+      native.close();
+    }
+  },
+  LONG_FLOW_MS,
+);
+
+it(
   'edits a saved routine as an edit sheet: ✕ and Save, Rename routine and back to the days, a guarded swipe, and no duplicate',
   async () => {
     const { db, native } = openTestDatabase();
