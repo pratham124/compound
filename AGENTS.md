@@ -16,6 +16,8 @@ Use these skills when writing or reviewing code in each area. Follow them where 
 
 ## Shared components
 
+Before building or changing UI, read `DESIGN.md`.
+
 Before building a button, row, sheet bar or other control in `apps/mobile/`, look in `apps/mobile/src/components/` and in screens that already show the same control, and reuse what's there. For example, every sheet or full-screen step closes with `SheetCloseButton`. When a control you need exists only inside one screen, move it into `src/components/` and have both places use it. A control then looks and behaves the same on every screen, and a design change is one edit. When handing UI work to a subagent, tell it the same.
 
 ## Code comments
