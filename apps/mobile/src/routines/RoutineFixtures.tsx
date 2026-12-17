@@ -1,0 +1,170 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Button } from '../components/Button.tsx';
+import { TabScreen } from '../components/TabScreen.tsx';
+import { exercises } from '../exercises/catalogue.ts';
+import { useAppearance } from '../theme/useAppearance.ts';
+import { TrainHome } from '../workout/TrainHome.tsx';
+import {
+  applyRoutineEdit,
+  MAX_DAYS,
+  NAME_MAX,
+  Routine,
+  TARGET_REPS,
+  type RoutineDayId,
+  type RoutineEdit,
+} from './routine.ts';
+import { RoutineEditor, type EditorStep } from './RoutineEditor.tsx';
+import { DayPage, RoutinePage } from './RoutinePages.tsx';
+
+const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+
+const demo = Routine.parse({
+  id: id(1),
+  name: 'Push pull legs',
+  days: [
+    {
+      id: id(2),
+      name: 'Push',
+      exercises: [
+        { id: id(3), exerciseId: 'Barbell_Bench_Press_-_Medium_Grip', sets: 3, reps: 8 },
+        { id: id(4), exerciseId: 'Standing_Military_Press', sets: 3, reps: 10 },
+      ],
+    },
+    {
+      id: id(5),
+      name: 'Pull',
+      exercises: [{ id: id(6), exerciseId: 'Pullups', sets: 1, reps: 1 }],
+    },
+    { id: id(7), name: 'Legs', exercises: [] },
+  ],
+});
+
+const longestName = exercises.reduce((found, exercise) =>
+  exercise.name.length > found.name.length ? exercise : found,
+);
+
+// The longest names the editor accepts, every day it allows, the longest catalogue name and the highest targets.
+const worst = Routine.parse({
+  id: id(10),
+  name: 'Push / pull / legs, hypertrophy block 3 (twelve weeks) ✨💪'
+    .padEnd(NAME_MAX, 'x')
+    .slice(0, NAME_MAX),
+  days: Array.from({ length: MAX_DAYS }, (_, day) => ({
+    id: id(100 + day),
+    name:
+      day === 0
+        ? 'Oberkörper-Hypertrophie mit Schwerpunkt Rücken und Schultern'
+        : day === 1
+          ? 'Pectoraux'
+          : `Jour ${day + 1}`,
+    exercises:
+      day === 2
+        ? []
+        : exercises.slice(0, day === 0 ? 50 : 2).map((exercise, index) => ({
+            id: id(1000 + day * 100 + index),
+            exerciseId: index === 0 ? longestName.id : exercise.id,
+            sets: index === 0 ? 10 : 1,
+            reps: index === 0 ? TARGET_REPS.max : 1,
+          })),
+  })),
+});
+
+const lone = Routine.parse({
+  id: id(20),
+  name: 'A',
+  days: [{ id: id(21), name: 'B', exercises: [] }],
+});
+
+const DATA = { Demo: demo, Worst: worst, Empty: lone } as const;
+
+const VIEWS = ['home', 'editor', 'routine', 'day'] as const;
+
+/** Dev only: compound://dev-fixtures?fixture=routines&routineView=<view>&routineData=<Demo|Worst|Empty>. */
+export function RoutineFixtures() {
+  const params = useLocalSearchParams<{ routineView?: string; routineData?: string }>();
+  const router = useRouter();
+  const { palette } = useAppearance();
+
+  const data =
+    params.routineData === 'Worst' || params.routineData === 'Empty' ? params.routineData : 'Demo';
+
+  const view = VIEWS.find((candidate) => candidate === params.routineView) ?? 'editor';
+  const [draft, setDraft] = useState<Routine>(DATA[data]);
+  const routine = DATA[data];
+  const day = routine.days[0];
+  const [step, setStep] = useState<EditorStep>('days');
+  const [editorDay, setEditorDay] = useState<RoutineDayId | null>(null);
+  const shownDay = draft.days.find((candidate) => candidate.id === editorDay) ?? draft.days[0];
+  const edit = (change: RoutineEdit) => setDraft((current) => applyRoutineEdit(current, change));
+
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {(['Demo', 'Worst', 'Empty'] as const).map((label) => (
+          <Button
+            key={label}
+            palette={palette}
+            label={`Routine ${label}`}
+            variant="quiet"
+            onPress={() => {
+              router.setParams({ routineData: label });
+              setDraft(DATA[label]);
+            }}
+          />
+        ))}
+      </View>
+      {view === 'home' ? (
+        <TabScreen title="Train">
+          <TrainHome
+            disabled={false}
+            starting={false}
+            onStart={() => {}}
+            routines={{ kind: 'ready', routines: routine === demo ? [demo] : [routine, demo] }}
+            onNewRoutine={() => {}}
+            onOpenRoutine={() => {}}
+            onRetryRoutines={() => {}}
+          />
+        </TabScreen>
+      ) : null}
+      {view === 'editor' && shownDay !== undefined ? (
+        <RoutineEditor
+          mode="new"
+          routine={draft}
+          step={step}
+          day={shownDay}
+          saving={false}
+          failed={data === 'Worst'}
+          onStep={setStep}
+          onDay={setEditorDay}
+          onEdit={edit}
+          onAddDay={() => {}}
+          onAddExercise={() => {}}
+          onSwapExercise={() => {}}
+          onClose={() => {}}
+          onSave={() => {}}
+        />
+      ) : null}
+      {view === 'routine' ? (
+        <RoutinePage
+          routine={routine}
+          addDayDisabled={routine.days.length >= MAX_DAYS}
+          onOpenDay={() => {}}
+          onAddDay={() => {}}
+        />
+      ) : null}
+      {view === 'day' && day !== undefined ? (
+        <DayPage
+          routine={routine}
+          day={day}
+          starting={false}
+          blocked={data === 'Worst' ? 'Finish the workout in progress first.' : null}
+          onOpenExercise={() => {}}
+          onStart={() => {}}
+        />
+      ) : null}
+    </View>
+  );
+}

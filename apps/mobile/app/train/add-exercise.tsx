@@ -12,15 +12,26 @@ export default function AddExerciseScreen() {
   const { state, addExercise } = useWorkouts();
   const router = useRouter();
   const { palette } = useAppearance();
-  const added = useMemo(() => state.kind === 'ready' && state.active !== null ? catalogueIdsIn(state.active) : new Set<never>(), [state]);
+
+  const added = useMemo(
+    () =>
+      state.kind === 'ready' && state.active !== null
+        ? catalogueIdsIn(state.active)
+        : new Set<never>(),
+    [state],
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.bg }}>
       <SheetBar onClose={() => router.back()} />
-      <ExerciseList compact inWorkout={added} onSelect={(exerciseId) => {
-        addExercise(exerciseId);
-        router.back();
-      }} />
+      <ExerciseList
+        compact
+        inWorkout={added}
+        onSelect={(exerciseId) => {
+          addExercise(exerciseId);
+          router.back();
+        }}
+      />
     </SafeAreaView>
   );
 }

@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useRef, useState } from 'react';
 
-import type { ShellAuthClient } from "./AuthClientContext.tsx";
-import { endSessionOnServer } from "./serverSignOut.ts";
-import { signOut } from "./signOut.ts";
+import type { ShellAuthClient } from './AuthClientContext.tsx';
+import { endSessionOnServer } from './serverSignOut.ts';
+import { signOut } from './signOut.ts';
 
-export type SignOutAuthClient = Pick<ShellAuthClient, "getCookie" | "signOut">;
+export type SignOutAuthClient = Pick<ShellAuthClient, 'getCookie' | 'signOut'>;
 
 /**
  * Signs out through the server first and clears the phone's session only if that worked (see `signOut`), tracking
@@ -41,7 +41,7 @@ export function useSignOut({
 
     running.current = false;
     setSigningOut(false);
-    setFailed(outcome.kind === "failed");
+    setFailed(outcome.kind === 'failed');
   }
 
   return { signingOut, failed, run };

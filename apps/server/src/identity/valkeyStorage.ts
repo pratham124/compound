@@ -11,7 +11,11 @@ export function valkeyStorage(valkey: Redis): SecondaryStorage {
     // either deletes it, and the code would sign someone in twice.
     getAndDelete: (key) => valkey.getdel(KEY_PREFIX + key),
     increment: async (key, ttl) => {
-      const results = await valkey.multi().incr(KEY_PREFIX + key).expire(KEY_PREFIX + key, ttl, 'NX').exec();
+      const results = await valkey
+        .multi()
+        .incr(KEY_PREFIX + key)
+        .expire(KEY_PREFIX + key, ttl, 'NX')
+        .exec();
 
       return z.number().parse(results?.[0]?.[1]);
     },

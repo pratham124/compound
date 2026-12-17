@@ -1,4 +1,11 @@
-import { Me, Profile, ProfileQuery, ProfileUpdate, Unauthenticated, UserId } from '@compound/contracts';
+import {
+  Me,
+  Profile,
+  ProfileQuery,
+  ProfileUpdate,
+  Unauthenticated,
+  UserId,
+} from '@compound/contracts';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -52,46 +59,52 @@ export const identity: FastifyPluginAsync<IdentityOptions> = async (app, { auth,
     },
   });
 
-  app.withTypeProvider<ZodTypeProvider>().get(
-    '/me',
-    { schema: { response: { 200: Me, 401: Unauthenticated } } },
-    async (request, reply) => {
-      const session = await sessionFor(auth, request);
+  app
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/me',
+      { schema: { response: { 200: Me, 401: Unauthenticated } } },
+      async (request, reply) => {
+        const session = await sessionFor(auth, request);
 
-      if (session === null) {
-        return reply.code(401).send({ error: 'unauthenticated' });
-      }
+        if (session === null) {
+          return reply.code(401).send({ error: 'unauthenticated' });
+        }
 
-      const { id, name, email } = session.user;
+        const { id, name, email } = session.user;
 
-      return { id: UserId.parse(id), name, email };
-    },
-  );
-  app.withTypeProvider<ZodTypeProvider>().get(
-    '/me/profile',
-    { schema: { querystring: ProfileQuery, response: { 200: Profile, 401: Unauthenticated } } },
-    async (request, reply) => {
-      const userId = await signedInUserId(auth, request);
+        return { id: UserId.parse(id), name, email };
+      },
+    );
+  app
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/me/profile',
+      { schema: { querystring: ProfileQuery, response: { 200: Profile, 401: Unauthenticated } } },
+      async (request, reply) => {
+        const userId = await signedInUserId(auth, request);
 
-      if (userId === null) {
-        return reply.code(401).send({ error: 'unauthenticated' });
-      }
+        if (userId === null) {
+          return reply.code(401).send({ error: 'unauthenticated' });
+        }
 
-      return profiles.getOrCreate(userId, request.query.timeZone);
-    },
-  );
+        return profiles.getOrCreate(userId, request.query.timeZone);
+      },
+    );
 
-  app.withTypeProvider<ZodTypeProvider>().put(
-    '/me/profile',
-    { schema: { body: ProfileUpdate, response: { 200: Profile, 401: Unauthenticated } } },
-    async (request, reply) => {
-      const userId = await signedInUserId(auth, request);
+  app
+    .withTypeProvider<ZodTypeProvider>()
+    .put(
+      '/me/profile',
+      { schema: { body: ProfileUpdate, response: { 200: Profile, 401: Unauthenticated } } },
+      async (request, reply) => {
+        const userId = await signedInUserId(auth, request);
 
-      if (userId === null) {
-        return reply.code(401).send({ error: 'unauthenticated' });
-      }
+        if (userId === null) {
+          return reply.code(401).send({ error: 'unauthenticated' });
+        }
 
-      return profiles.setUnits(userId, request.body.units);
-    },
-  );
+        return profiles.setUnits(userId, request.body.units);
+      },
+    );
 };

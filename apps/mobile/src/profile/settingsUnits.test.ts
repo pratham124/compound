@@ -12,8 +12,14 @@ function profile(units: Units) {
 function heldResponse(units: Units) {
   let release = () => {};
   let markRequested = () => {};
-  const response = new Promise<Profile>((resolve) => { release = () => resolve(profile(units)); });
-  const requested = new Promise<void>((resolve) => { markRequested = resolve; });
+
+  const response = new Promise<Profile>((resolve) => {
+    release = () => resolve(profile(units));
+  });
+
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve;
+  });
 
   function respond() {
     markRequested();
@@ -69,8 +75,14 @@ it('does not let a late profile load overwrite a unit saved while it was out', a
 });
 
 it('still returns the profile when the phone database cannot open', async () => {
-  const broken = async () => { throw new Error('Disk full'); };
+  const broken = async () => {
+    throw new Error('Disk full');
+  };
 
-  await expect(loadProfileAndCacheUnit(broken, async () => profile('imperial'))).resolves.toEqual(profile('imperial'));
-  await expect(saveUnitsAndCache(broken, async () => profile('metric'))).resolves.toEqual(profile('metric'));
+  await expect(loadProfileAndCacheUnit(broken, async () => profile('imperial'))).resolves.toEqual(
+    profile('imperial'),
+  );
+  await expect(saveUnitsAndCache(broken, async () => profile('metric'))).resolves.toEqual(
+    profile('metric'),
+  );
 });

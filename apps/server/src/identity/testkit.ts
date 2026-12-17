@@ -15,7 +15,10 @@ import { migrate } from './migrate.ts';
 
 export type SentCode = { email: string; code: string };
 
-export async function startIdentity(t: TestContext, { syncKinds = SYNC_KINDS }: { syncKinds?: readonly RegisteredKind[] } = {}) {
+export async function startIdentity(
+  t: TestContext,
+  { syncKinds = SYNC_KINDS }: { syncKinds?: readonly RegisteredKind[] } = {},
+) {
   const config = parseConfig(process.env);
   const connections = connect(config);
 
@@ -30,8 +33,20 @@ export async function startIdentity(t: TestContext, { syncKinds = SYNC_KINDS }: 
     },
   };
 
-  const auth = createAuth({ pool: connections.authPool, valkey: connections.valkey, config, mailer });
-  const app = buildApp({ logger: false, healthChecks: connections.healthChecks, auth, apiPool: connections.apiPool, syncKinds });
+  const auth = createAuth({
+    pool: connections.authPool,
+    valkey: connections.valkey,
+    config,
+    mailer,
+  });
+
+  const app = buildApp({
+    logger: false,
+    healthChecks: connections.healthChecks,
+    auth,
+    apiPool: connections.apiPool,
+    syncKinds,
+  });
 
   t.after(() => app.close());
 
@@ -42,10 +57,17 @@ export async function startIdentity(t: TestContext, { syncKinds = SYNC_KINDS }: 
   return { app, client, config, connections, sentCodes };
 }
 
-export async function signInByEmail(client: Awaited<ReturnType<typeof startIdentity>>['client'], sentCodes: { code: string }[]) {
+export async function signInByEmail(
+  client: Awaited<ReturnType<typeof startIdentity>>['client'],
+  sentCodes: { code: string }[],
+) {
   const email = uniqueEmail();
 
-  await client.inject({ method: 'POST', url: '/api/auth/email-otp/send-verification-otp', payload: { email, type: 'sign-in' } });
+  await client.inject({
+    method: 'POST',
+    url: '/api/auth/email-otp/send-verification-otp',
+    payload: { email, type: 'sign-in' },
+  });
 
   const response = await client.inject({
     method: 'POST',
@@ -70,11 +92,15 @@ export async function fakeApple(t: TestContext, audience: string) {
   const jwk = { ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'RS256', use: 'sig' };
   const realFetch = globalThis.fetch;
 
-  t.mock.method(globalThis, 'fetch', async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-    const url = input instanceof Request ? input.url : input.toString();
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : input.toString();
 
-    return url === APPLE_KEYS_URL ? Response.json({ keys: [jwk] }) : realFetch(input, init);
-  });
+      return url === APPLE_KEYS_URL ? Response.json({ keys: [jwk] }) : realFetch(input, init);
+    },
+  );
 
   return {
     idToken: (claims: { sub: string; email: string }) =>

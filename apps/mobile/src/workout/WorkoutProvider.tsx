@@ -1,5 +1,13 @@
 import type { Exercise } from '@compound/contracts';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { useAuthClient } from '../auth/AuthClientContext.tsx';
 import { useSignedInSession } from '../auth/useSignedInSession.ts';
@@ -7,7 +15,9 @@ import { fetchProfile } from '../profile/profileApi.ts';
 import { refreshWorkoutUnits } from '../profile/refreshWorkoutUnits.ts';
 import { useSyncKick } from '../sync/OutboxSync.tsx';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
+import type { RoutineDay } from '../routines/routine.ts';
 import type { LastTimes } from './lastTime.ts';
+import { workoutFromDay } from './workoutFromDay.ts';
 import { pickExercise } from './pickExercise.ts';
 import { useLastTimes } from './useLastTimes.ts';
 import { useLatest } from './useLatest.ts';
@@ -27,7 +37,8 @@ type WorkoutActions = {
   focus: WorkoutExerciseId | null;
   clearFocus: () => void;
   reload: () => void;
-  start: () => Promise<void>;
+  /** Starts an empty workout, or one filled in from a routine's day; false when the database refused it or a workout is already open. */
+  start: (day?: RoutineDay) => Promise<boolean>;
   edit: (edit: WorkoutEdit) => void;
   remove: (removal: WorkoutRemoval) => void;
   addExercise: (exerciseId: Exercise['id']) => void;
@@ -52,22 +63,44 @@ export function WorkoutProvider({ children }: { children: ReactNode }) {
   const authClient = useAuthClient();
   const { session } = useSignedInSession();
 
-  const refreshUnits = useCallback<RefreshUnits>((store, isCurrent) => refreshWorkoutUnits(store, async () => {
-    if (!isCurrent()) {
-      return null;
-    }
+  const refreshUnits = useCallback<RefreshUnits>(
+    (store, isCurrent) =>
+      refreshWorkoutUnits(
+        store,
+        async () => {
+          if (!isCurrent()) {
+            return null;
+          }
 
-    const cookie = await authClient.getCookie();
+          const cookie = await authClient.getCookie();
 
-    if (!isCurrent()) {
-      return null;
-    }
+          if (!isCurrent()) {
+            return null;
+          }
 
-    return fetchProfile({ baseUrl: process.env.EXPO_PUBLIC_API_URL, cookie, fetch: globalThis.fetch, timeoutMs: 5000, timeZone: undefined });
-  }, isCurrent), [authClient]);
+          return fetchProfile({
+            baseUrl: process.env.EXPO_PUBLIC_API_URL,
+            cookie,
+            fetch: globalThis.fetch,
+            timeoutMs: 5000,
+            timeZone: undefined,
+          });
+        },
+        isCurrent,
+      ),
+    [authClient],
+  );
 
   // Deliberately no expiry check: an expired session still opens this account's local workouts offline; the sync ticket enforces the session.
-  return <AccountWorkouts key={session?.user.id ?? 'signed-out'} userId={session?.user.id ?? null} refreshUnits={refreshUnits}>{children}</AccountWorkouts>;
+  return (
+    <AccountWorkouts
+      key={session?.user.id ?? 'signed-out'}
+      userId={session?.user.id ?? null}
+      refreshUnits={refreshUnits}
+    >
+      {children}
+    </AccountWorkouts>
+  );
 }
 
 type AccountWorkoutsProps = {
@@ -85,8 +118,22 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
   const store = useRef<WorkoutStore | null>(null);
   const latestWorkout = useRef<Workout | null>(null);
   const saves = useSaveQueue(store);
-  const { state, showActive } = useWorkoutStore({ userId, attempt, store, latestWorkout, saves, refreshUnits });
-  const lastTimes = useLastTimes({ store, active: state.kind === 'ready' ? state.active : null, attempt });
+
+  const { state, showActive } = useWorkoutStore({
+    userId,
+    attempt,
+    store,
+    latestWorkout,
+    saves,
+    refreshUnits,
+  });
+
+  const lastTimes = useLastTimes({
+    store,
+    active: state.kind === 'ready' ? state.active : null,
+    attempt,
+  });
+
   const { persist, holdLock, markFailed, isLocked, isMounted, whenSaved } = saves;
   // The actions are read by memoised list rows, so they keep their identity and look at the current state through these.
   const latestState = useLatest(state);
@@ -103,77 +150,112 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
 
   const clearFocus = useCallback(() => setFocus(null), []);
 
-  const start = useCallback(async () => {
-    if (isLocked() || latestWorkout.current !== null || latestState.current.kind !== 'ready' || store.current === null) {
-      return;
-    }
+  const start = useCallback(
+    async (day?: RoutineDay) => {
+      const current = latestState.current;
 
-    const workout: Workout = { id: WorkoutId.parse(uuidv7()), startedAt: Date.now(), finishedAt: null, exercises: [] };
-
-    await holdLock(async () => {
-      try {
-        await persist(workout);
-        latestWorkout.current = workout;
-        showActive(workout);
-      } catch {
-        markFailed();
+      if (
+        isLocked() ||
+        latestWorkout.current !== null ||
+        current.kind !== 'ready' ||
+        store.current === null
+      ) {
+        return false;
       }
-    });
-  }, [isLocked, holdLock, persist, markFailed, showActive, latestState]);
 
-  const apply = useCallback((update: (latest: Workout) => Workout | null) => {
-    const latest = latestWorkout.current;
+      const id = WorkoutId.parse(uuidv7());
+      const startedAt = Date.now();
 
-    if (!isMounted() || isLocked() || latest === null || latestState.current.kind !== 'ready') {
-      return;
-    }
+      const workout: Workout =
+        day === undefined
+          ? { id, startedAt, finishedAt: null, exercises: [] }
+          : workoutFromDay({ id, startedAt, day, unit: current.unit, newId: uuidv7 });
 
-    const updated = update(latest);
+      return holdLock(async () => {
+        try {
+          await persist(workout);
+          latestWorkout.current = workout;
+          showActive(workout);
 
-    if (updated === null) {
-      return;
-    }
+          return true;
+        } catch {
+          markFailed();
 
-    latestWorkout.current = updated;
-    showActive(updated);
-    void persist(updated).catch(() => {});
-  }, [isMounted, isLocked, persist, showActive, latestState]);
-
-  const edit = useCallback((change: WorkoutEdit) => {
-    apply((latest) => applyWorkoutEdit(latest, change));
-  }, [apply]);
-
-  const remove = useCallback((removal: WorkoutRemoval) => {
-    apply((latest) => removeWorkoutItem(latest, removal));
-  }, [apply]);
-
-  const addExercise = useCallback((exerciseId: Exercise['id']) => {
-    const current = latestState.current;
-
-    if (current.kind !== 'ready') {
-      return;
-    }
-
-    const { unit } = current;
-
-    apply((latest) => {
-      const picked = pickExercise(latest, exerciseId, unit, { exercise: WorkoutExerciseId.parse(uuidv7()), set: WorkoutSetId.parse(uuidv7()) });
-
-      switch (picked.kind) {
-        case 'existing':
-          setFocus(picked.focus);
-
-          return null;
-        case 'added':
-          return picked.workout;
-        default: {
-          const _exhaustive: never = picked;
-
-          return _exhaustive;
+          return false;
         }
+      });
+    },
+    [isLocked, holdLock, persist, markFailed, showActive, latestState],
+  );
+
+  const apply = useCallback(
+    (update: (latest: Workout) => Workout | null) => {
+      const latest = latestWorkout.current;
+
+      if (!isMounted() || isLocked() || latest === null || latestState.current.kind !== 'ready') {
+        return;
       }
-    });
-  }, [apply, latestState]);
+
+      const updated = update(latest);
+
+      if (updated === null) {
+        return;
+      }
+
+      latestWorkout.current = updated;
+      showActive(updated);
+      void persist(updated).catch(() => {});
+    },
+    [isMounted, isLocked, persist, showActive, latestState],
+  );
+
+  const edit = useCallback(
+    (change: WorkoutEdit) => {
+      apply((latest) => applyWorkoutEdit(latest, change));
+    },
+    [apply],
+  );
+
+  const remove = useCallback(
+    (removal: WorkoutRemoval) => {
+      apply((latest) => removeWorkoutItem(latest, removal));
+    },
+    [apply],
+  );
+
+  const addExercise = useCallback(
+    (exerciseId: Exercise['id']) => {
+      const current = latestState.current;
+
+      if (current.kind !== 'ready') {
+        return;
+      }
+
+      const { unit } = current;
+
+      apply((latest) => {
+        const picked = pickExercise(latest, exerciseId, unit, {
+          exercise: WorkoutExerciseId.parse(uuidv7()),
+          set: WorkoutSetId.parse(uuidv7()),
+        });
+
+        switch (picked.kind) {
+          case 'existing':
+            setFocus(picked.focus);
+
+            return null;
+          case 'added':
+            return picked.workout;
+          default: {
+            const _exhaustive: never = picked;
+
+            return _exhaustive;
+          }
+        }
+      });
+    },
+    [apply, latestState],
+  );
 
   const retry = useCallback(() => {
     const latest = latestWorkout.current;
@@ -212,22 +294,53 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     });
   }, [isLocked, holdLock, persist, markFailed, showActive, latestState, latestKickSync]);
 
-  const find = useCallback(async (id: WorkoutId) => await store.current?.byId(id) ?? null, []);
+  const find = useCallback(async (id: WorkoutId) => (await store.current?.byId(id)) ?? null, []);
 
   const { saving, error } = saves;
 
   const actions = useMemo<WorkoutActions>(
-    () => ({ state, lastTimes, saving, error, focus, clearFocus, reload, start, edit, remove, addExercise, retry, finish, find }),
-    [state, lastTimes, saving, error, focus, clearFocus, reload, start, edit, remove, addExercise, retry, finish, find],
+    () => ({
+      state,
+      lastTimes,
+      saving,
+      error,
+      focus,
+      clearFocus,
+      reload,
+      start,
+      edit,
+      remove,
+      addExercise,
+      retry,
+      finish,
+      find,
+    }),
+    [
+      state,
+      lastTimes,
+      saving,
+      error,
+      focus,
+      clearFocus,
+      reload,
+      start,
+      edit,
+      remove,
+      addExercise,
+      retry,
+      finish,
+      find,
+    ],
   );
 
-  const status: WorkoutStatus = state.kind === 'loading' || (state.kind === 'ready' && state.active !== null) ? { kind: 'in-progress' } : { kind: 'idle' };
+  const status: WorkoutStatus =
+    state.kind === 'loading' || (state.kind === 'ready' && state.active !== null)
+      ? { kind: 'in-progress' }
+      : { kind: 'idle' };
 
   return (
     <WorkoutContext value={actions}>
-      <WorkoutStatusContext value={status}>
-        {children}
-      </WorkoutStatusContext>
+      <WorkoutStatusContext value={status}>{children}</WorkoutStatusContext>
     </WorkoutContext>
   );
 }

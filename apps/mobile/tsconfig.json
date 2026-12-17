@@ -1,17 +1,7 @@
 {
-  "extends": [
-    "expo/tsconfig.base",
-    "../../tsconfig.base.json"
-  ],
+  "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
   "compilerOptions": {
-    "types": [
-      "jest"
-    ]
+    "types": ["jest"]
   },
-  "include": [
-    "app",
-    "src",
-    "*.ts",
-    "*.tsx"
-  ]
+  "include": ["app", "src", "*.ts", "*.tsx"]
 }

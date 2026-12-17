@@ -9,9 +9,17 @@ const savedByServer = Profile.parse({ timeZone: 'Asia/Tokyo', units: 'imperial' 
 
 describe('useProfile', () => {
   it('loads the profile and then shows it', async () => {
-    const { result } = await renderHook(() => useProfile({ load: async () => metric, save: async () => imperial }));
+    const { result } = await renderHook(() =>
+      useProfile({ load: async () => metric, save: async () => imperial }),
+    );
 
-    await waitFor(() => expect(result.current.state).toEqual({ kind: 'ready', profile: metric, save: { kind: 'idle' } }));
+    await waitFor(() =>
+      expect(result.current.state).toEqual({
+        kind: 'ready',
+        profile: metric,
+        save: { kind: 'idle' },
+      }),
+    );
   });
 
   it('reports a failed load, and loads again on retry', async () => {
@@ -40,12 +48,18 @@ describe('useProfile', () => {
   });
 
   it('shows the profile the server saved after a units change', async () => {
-    const { result } = await renderHook(() => useProfile({ load: async () => metric, save: async () => savedByServer }));
+    const { result } = await renderHook(() =>
+      useProfile({ load: async () => metric, save: async () => savedByServer }),
+    );
 
     await waitFor(() => expect(result.current.state.kind).toBe('ready'));
     await act(() => result.current.chooseUnits('imperial'));
 
-    expect(result.current.state).toEqual({ kind: 'ready', profile: savedByServer, save: { kind: 'idle' } });
+    expect(result.current.state).toEqual({
+      kind: 'ready',
+      profile: savedByServer,
+      save: { kind: 'idle' },
+    });
   });
 
   it('keeps the old units and flags the failure when saving fails', async () => {
@@ -61,20 +75,30 @@ describe('useProfile', () => {
     await waitFor(() => expect(result.current.state.kind).toBe('ready'));
     await act(() => result.current.chooseUnits('imperial'));
 
-    expect(result.current.state).toEqual({ kind: 'ready', profile: metric, save: { kind: 'failed' } });
+    expect(result.current.state).toEqual({
+      kind: 'ready',
+      profile: metric,
+      save: { kind: 'failed' },
+    });
   });
 
   it('marks the chosen units as saving until the server answers', async () => {
     const answer = Promise.withResolvers<Profile>();
 
-    const { result } = await renderHook(() => useProfile({ load: async () => metric, save: () => answer.promise }));
+    const { result } = await renderHook(() =>
+      useProfile({ load: async () => metric, save: () => answer.promise }),
+    );
 
     await waitFor(() => expect(result.current.state.kind).toBe('ready'));
     await act(async () => {
       void result.current.chooseUnits('imperial');
     });
 
-    expect(result.current.state).toEqual({ kind: 'ready', profile: metric, save: { kind: 'saving', units: 'imperial' } });
+    expect(result.current.state).toEqual({
+      kind: 'ready',
+      profile: metric,
+      save: { kind: 'saving', units: 'imperial' },
+    });
 
     await act(async () => answer.resolve(imperial));
   });
@@ -92,7 +116,11 @@ describe('useProfile', () => {
     });
 
     expect(save).toHaveBeenCalledTimes(1);
-    expect(result.current.state).toEqual({ kind: 'ready', profile: metric, save: { kind: 'saving', units: 'imperial' } });
+    expect(result.current.state).toEqual({
+      kind: 'ready',
+      profile: metric,
+      save: { kind: 'saving', units: 'imperial' },
+    });
 
     await act(async () => answer.resolve(imperial));
   });
@@ -119,7 +147,11 @@ describe('useProfile', () => {
     await act(() => result.current.chooseUnits('imperial'));
     await act(() => result.current.chooseUnits('metric'));
 
-    expect(result.current.state).toEqual({ kind: 'ready', profile: metric, save: { kind: 'idle' } });
+    expect(result.current.state).toEqual({
+      kind: 'ready',
+      profile: metric,
+      save: { kind: 'idle' },
+    });
   });
 
   it('ignores a load answer that arrives after a retry has started', async () => {
@@ -127,14 +159,27 @@ describe('useProfile', () => {
     const loads = [first.promise, Promise.resolve(imperial)];
 
     const { result } = await renderHook(() =>
-      useProfile({ load: () => loads.shift() ?? Promise.resolve(imperial), save: async () => imperial }),
+      useProfile({
+        load: () => loads.shift() ?? Promise.resolve(imperial),
+        save: async () => imperial,
+      }),
     );
 
     await act(async () => result.current.retry());
-    await waitFor(() => expect(result.current.state).toEqual({ kind: 'ready', profile: imperial, save: { kind: 'idle' } }));
+    await waitFor(() =>
+      expect(result.current.state).toEqual({
+        kind: 'ready',
+        profile: imperial,
+        save: { kind: 'idle' },
+      }),
+    );
 
     await act(async () => first.resolve(metric));
 
-    expect(result.current.state).toEqual({ kind: 'ready', profile: imperial, save: { kind: 'idle' } });
+    expect(result.current.state).toEqual({
+      kind: 'ready',
+      profile: imperial,
+      save: { kind: 'idle' },
+    });
   });
 });

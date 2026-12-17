@@ -1,4 +1,11 @@
-import { Exercise, SyncCursor, SyncKey, UserId, WorkoutBody, type SyncPulledItem } from '@compound/contracts';
+import {
+  Exercise,
+  SyncCursor,
+  SyncKey,
+  UserId,
+  WorkoutBody,
+  type SyncPulledItem,
+} from '@compound/contracts';
 import fc from 'fast-check';
 import { z } from 'zod';
 
@@ -15,14 +22,27 @@ const person = UserId.parse('01930000-0000-7000-8000-00000000000a');
 
 const nothingToUpload: Upload = async () => ({ status: 'uploaded', outcomes: [] });
 
-function serverWorkout(n: number, sets: WorkoutBody['exercises'][number]['sets']): SyncPulledItem & { body: WorkoutBody } {
+function serverWorkout(
+  n: number,
+  sets: WorkoutBody['exercises'][number]['sets'],
+): SyncPulledItem & { body: WorkoutBody } {
   const hex = n.toString(16).padStart(4, '0');
 
   return {
     itemId: `01930000-${hex}-7000-8000-000000000001`,
     changedAt: 5_000_000 + n,
     key: SyncKey.parse(`01930000-${hex}-7000-8000-0000000000ff`),
-    body: { startedAt: 1_000_000, finishedAt: 4_600_000, exercises: [{ id: `01930000-${hex}-7000-8000-000000000002`, exerciseId: Exercise.shape.id.parse('Barbell_Squat'), sets }] },
+    body: {
+      startedAt: 1_000_000,
+      finishedAt: 4_600_000,
+      exercises: [
+        {
+          id: `01930000-${hex}-7000-8000-000000000002`,
+          exerciseId: Exercise.shape.id.parse('Barbell_Squat'),
+          sets,
+        },
+      ],
+    },
   };
 }
 
@@ -59,7 +79,11 @@ function lastWriteWinsServer() {
 
   function claim(item: SyncPulledItem) {
     const current = stored.get(item.itemId);
-    const newer = current === undefined || item.changedAt > current.changedAt || (item.changedAt === current.changedAt && item.key > current.key);
+
+    const newer =
+      current === undefined ||
+      item.changedAt > current.changedAt ||
+      (item.changedAt === current.changedAt && item.key > current.key);
 
     if (newer) {
       seq += 1;
@@ -71,17 +95,28 @@ function lastWriteWinsServer() {
 
   const upload: Upload = async (changes) => ({
     status: 'uploaded',
-    outcomes: changes.map(({ key, itemId, changedAt, body }) => ({ key, outcome: claim({ key, itemId, changedAt, body }) ? 'applied' as const : 'stale' as const })),
+    outcomes: changes.map(({ key, itemId, changedAt, body }) => ({
+      key,
+      outcome: claim({ key, itemId, changedAt, body }) ? ('applied' as const) : ('stale' as const),
+    })),
   });
 
   const pull: Pull = async ({ after }) => {
     const from = after === null ? 0 : Number(after.split('.')[0]);
-    const items = [...stored.values()].filter((item) => item.seq > from).toSorted((a, b) => a.seq - b.seq);
+
+    const items = [...stored.values()]
+      .filter((item) => item.seq > from)
+      .toSorted((a, b) => a.seq - b.seq);
+
     const last = items.at(-1);
 
     return {
       status: 'pulled',
-      page: { items: items.map(({ seq: _seq, ...item }) => item), cursor: last === undefined ? after : SyncCursor.parse(`${last.seq}.${last.itemId}`), more: false },
+      page: {
+        items: items.map(({ seq: _seq, ...item }) => item),
+        cursor: last === undefined ? after : SyncCursor.parse(`${last.seq}.${last.itemId}`),
+        more: false,
+      },
     };
   };
 
@@ -89,7 +124,9 @@ function lastWriteWinsServer() {
 }
 
 function setsOf(workout: Workout | null) {
-  return workout?.exercises.flatMap((exercise) => exercise.sets.map(({ reps, weight }) => ({ reps, weight })));
+  return workout?.exercises.flatMap((exercise) =>
+    exercise.sets.map(({ reps, weight }) => ({ reps, weight })),
+  );
 }
 
 async function migratedDatabase() {
@@ -102,10 +139,27 @@ async function migratedDatabase() {
 
 it('a fresh install downloads every page of past workouts into the local database, as the logger stores them', async () => {
   const { native, db } = await migratedDatabase();
-  const bodyweight = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 12, weight: null, unit: 'kg' }]);
-  const loaded = serverWorkout(2, [{ id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 102.5, unit: 'lb' }]);
+
+  const bodyweight = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 12, weight: null, unit: 'kg' },
+  ]);
+
+  const loaded = serverWorkout(2, [
+    { id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 102.5, unit: 'lb' },
+  ]);
+
   const server = servingHistory([bodyweight, loaded]);
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: nothingToUpload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: nothingToUpload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
 
   try {
@@ -113,12 +167,44 @@ it('a fresh install downloads every page of past workouts into the local databas
     await runner.settled();
 
     expect(await store.byId(WorkoutId.parse(bodyweight.itemId))).toEqual({
-      id: bodyweight.itemId, startedAt: 1_000_000, finishedAt: 4_600_000,
-      exercises: [{ id: '01930000-0001-7000-8000-000000000002', exerciseId: 'Barbell_Squat', sets: [{ id: '01930000-0001-7000-8000-000000000003', reps: '12', weight: '', unit: 'kg', done: true }] }],
+      id: bodyweight.itemId,
+      startedAt: 1_000_000,
+      finishedAt: 4_600_000,
+      exercises: [
+        {
+          id: '01930000-0001-7000-8000-000000000002',
+          exerciseId: 'Barbell_Squat',
+          sets: [
+            {
+              id: '01930000-0001-7000-8000-000000000003',
+              reps: '12',
+              weight: '',
+              unit: 'kg',
+              done: true,
+            },
+          ],
+        },
+      ],
     });
     expect(await store.byId(WorkoutId.parse(loaded.itemId))).toEqual({
-      id: loaded.itemId, startedAt: 1_000_000, finishedAt: 4_600_000,
-      exercises: [{ id: '01930000-0002-7000-8000-000000000002', exerciseId: 'Barbell_Squat', sets: [{ id: '01930000-0002-7000-8000-000000000003', reps: '5', weight: '102.5', unit: 'lb', done: true }] }],
+      id: loaded.itemId,
+      startedAt: 1_000_000,
+      finishedAt: 4_600_000,
+      exercises: [
+        {
+          id: '01930000-0002-7000-8000-000000000002',
+          exerciseId: 'Barbell_Squat',
+          sets: [
+            {
+              id: '01930000-0002-7000-8000-000000000003',
+              reps: '5',
+              weight: '102.5',
+              unit: 'lb',
+              done: true,
+            },
+          ],
+        },
+      ],
     });
     expect(server.asked).toEqual([null, `1.${bodyweight.itemId}`]);
     expect(await store.active()).toBeNull();
@@ -129,73 +215,114 @@ it('a fresh install downloads every page of past workouts into the local databas
 });
 
 it('however downloads repeat pages (a crash before the cursor saved, or a page asked for twice), each workout is stored once as its newest version and nothing queues to upload', async () => {
-  const actions = fc.array(fc.oneof(
-    fc.record({ type: fc.constant('edit' as const), workout: fc.integer({ min: 1, max: 3 }), reps: fc.array(fc.integer({ min: 1, max: 999 }), { minLength: 1, maxLength: 3 }) }),
-    fc.record({ type: fc.constant('sync' as const), rewind: fc.nat() }),
-  ), { maxLength: 12 });
+  const actions = fc.array(
+    fc.oneof(
+      fc.record({
+        type: fc.constant('edit' as const),
+        workout: fc.integer({ min: 1, max: 3 }),
+        reps: fc.array(fc.integer({ min: 1, max: 999 }), { minLength: 1, maxLength: 3 }),
+      }),
+      fc.record({ type: fc.constant('sync' as const), rewind: fc.nat() }),
+    ),
+    { maxLength: 12 },
+  );
 
-  await fc.assert(fc.asyncProperty(actions, async (planned) => {
-    const { native, db } = await migratedDatabase();
-    const server = lastWriteWinsServer();
-    const seen: (SyncCursor | null)[] = [null];
-    let rewind: number | null = null;
+  await fc.assert(
+    fc.asyncProperty(actions, async (planned) => {
+      const { native, db } = await migratedDatabase();
+      const server = lastWriteWinsServer();
+      const seen: (SyncCursor | null)[] = [null];
+      let rewind: number | null = null;
 
-    // Asks once from a cursor already used, as a phone that crashed before saving its cursor would.
-    const pull: Pull = async ({ kind, after }, signal) => {
-      const from = rewind === null ? after : (seen[rewind % seen.length] ?? null);
+      // Asks once from a cursor already used, as a phone that crashed before saving its cursor would.
+      const pull: Pull = async ({ kind, after }, signal) => {
+        const from = rewind === null ? after : (seen[rewind % seen.length] ?? null);
 
-      rewind = null;
+        rewind = null;
 
-      const result = await server.pull({ kind, after: from }, signal);
+        const result = await server.pull({ kind, after: from }, signal);
 
-      if (result.status === 'pulled') {
-        seen.push(result.page.cursor);
-      }
-
-      return result;
-    };
-
-    const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull, appVersion: '1.0.0', wakeUps: [] });
-    const store = createWorkoutStore(db, person);
-    let clock = 5_000_000;
-
-    try {
-      for (const action of planned) {
-        if (action.type === 'edit') {
-          clock += 1;
-          server.edit({ ...serverWorkout(action.workout, action.reps.map((reps, index) => ({ id: `01930000-000${action.workout}-7000-8000-00000000010${index}`, reps, weight: null, unit: 'kg' }))), changedAt: clock });
-        } else {
-          rewind = action.rewind;
-          runner.kick();
-          await runner.settled();
+        if (result.status === 'pulled') {
+          seen.push(result.page.cursor);
         }
+
+        return result;
+      };
+
+      const runner = createSyncRunner({
+        db,
+        userId: person,
+        kinds: [workoutSyncKind],
+        upload: server.upload,
+        pull,
+        appVersion: '1.0.0',
+        wakeUps: [],
+      });
+
+      const store = createWorkoutStore(db, person);
+      let clock = 5_000_000;
+
+      try {
+        for (const action of planned) {
+          if (action.type === 'edit') {
+            clock += 1;
+            server.edit({
+              ...serverWorkout(
+                action.workout,
+                action.reps.map((reps, index) => ({
+                  id: `01930000-000${action.workout}-7000-8000-00000000010${index}`,
+                  reps,
+                  weight: null,
+                  unit: 'kg',
+                })),
+              ),
+              changedAt: clock,
+            });
+          } else {
+            rewind = action.rewind;
+            runner.kick();
+            await runner.settled();
+          }
+        }
+
+        rewind = null;
+        runner.kick();
+        await runner.settled();
+
+        for (const [itemId, item] of server.stored) {
+          const sets = WorkoutBody.parse(item.body).exercises.flatMap((exercise) =>
+            exercise.sets.map(({ reps }) => ({ reps: String(reps), weight: '' })),
+          );
+
+          expect(setsOf(await store.byId(WorkoutId.parse(itemId)))).toEqual(sets);
+        }
+
+        expect(native.prepare('SELECT COUNT(*) AS n FROM workouts').all()).toEqual([
+          { n: server.stored.size },
+        ]);
+        expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);
+      } finally {
+        runner.stop();
+        native.close();
       }
-
-      rewind = null;
-      runner.kick();
-      await runner.settled();
-
-      for (const [itemId, item] of server.stored) {
-        const sets = WorkoutBody.parse(item.body).exercises.flatMap((exercise) => exercise.sets.map(({ reps }) => ({ reps: String(reps), weight: '' })));
-
-        expect(setsOf(await store.byId(WorkoutId.parse(itemId)))).toEqual(sets);
-      }
-
-      expect(native.prepare('SELECT COUNT(*) AS n FROM workouts').all()).toEqual([{ n: server.stored.size }]);
-      expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);
-    } finally {
-      runner.stop();
-      native.close();
-    }
-  }), { numRuns: 40 });
+    }),
+    { numRuns: 40 },
+  );
 });
 
 it('an edit made on this phone while a download runs is kept unless the other device edited later', async () => {
   const { native, db } = await migratedDatabase();
   const server = lastWriteWinsServer();
   const store = createWorkoutStore(db, person);
-  const kept = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
-  const replaced = serverWorkout(2, [{ id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
+
+  const kept = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
+
+  const replaced = serverWorkout(2, [
+    { id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
+
   let editDuringDownload = false;
 
   const pull: Pull = async (request, signal) => {
@@ -206,7 +333,13 @@ it('an edit made on this phone while a download runs is kept unless the other de
         const workout = await store.byId(WorkoutId.parse(id));
 
         if (workout !== null) {
-          await store.save({ ...workout, exercises: workout.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, reps: '7' })) })) });
+          await store.save({
+            ...workout,
+            exercises: workout.exercises.map((exercise) => ({
+              ...exercise,
+              sets: exercise.sets.map((set) => ({ ...set, reps: '7' })),
+            })),
+          });
         }
       }
     }
@@ -214,7 +347,15 @@ it('an edit made on this phone while a download runs is kept unless the other de
     return server.pull(request, signal);
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: server.upload,
+    pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
 
   try {
     server.edit(kept);
@@ -224,15 +365,32 @@ it('an edit made on this phone while a download runs is kept unless the other de
 
     const now = Date.now();
 
-    server.edit({ ...serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 1, weight: 1, unit: 'kg' }]), changedAt: now - 60_000 });
-    server.edit({ ...serverWorkout(2, [{ id: '01930000-0002-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' }]), changedAt: now + 60_000 });
+    server.edit({
+      ...serverWorkout(1, [
+        { id: '01930000-0001-7000-8000-000000000003', reps: 1, weight: 1, unit: 'kg' },
+      ]),
+      changedAt: now - 60_000,
+    });
+    server.edit({
+      ...serverWorkout(2, [
+        { id: '01930000-0002-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' },
+      ]),
+      changedAt: now + 60_000,
+    });
     editDuringDownload = true;
     runner.kick();
     await runner.settled();
 
-    expect(setsOf(await store.byId(WorkoutId.parse(kept.itemId)))).toEqual([{ reps: '7', weight: '100' }]);
-    expect(setsOf(await store.byId(WorkoutId.parse(replaced.itemId)))).toEqual([{ reps: '9', weight: '90' }]);
-    expect(native.prepare('SELECT item_id FROM sync_outbox ORDER BY item_id').all()).toEqual([{ item_id: kept.itemId }, { item_id: replaced.itemId }]);
+    expect(setsOf(await store.byId(WorkoutId.parse(kept.itemId)))).toEqual([
+      { reps: '7', weight: '100' },
+    ]);
+    expect(setsOf(await store.byId(WorkoutId.parse(replaced.itemId)))).toEqual([
+      { reps: '9', weight: '90' },
+    ]);
+    expect(native.prepare('SELECT item_id FROM sync_outbox ORDER BY item_id').all()).toEqual([
+      { item_id: kept.itemId },
+      { item_id: replaced.itemId },
+    ]);
   } finally {
     runner.stop();
     native.close();
@@ -241,11 +399,31 @@ it('an edit made on this phone while a download runs is kept unless the other de
 
 it('a workout in progress on this phone is never replaced by one sent down under the same id', async () => {
   const { native, db } = await migratedDatabase();
-  const sent = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
+
+  const sent = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
+
   const server = servingHistory([sent]);
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: nothingToUpload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: nothingToUpload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
-  const inProgress = Workout.parse({ id: sent.itemId, startedAt: 1_000_000, finishedAt: null, exercises: [] });
+
+  const inProgress = Workout.parse({
+    id: sent.itemId,
+    startedAt: 1_000_000,
+    finishedAt: null,
+    exercises: [],
+  });
 
   try {
     await store.save(inProgress);
@@ -261,19 +439,46 @@ it('a workout in progress on this phone is never replaced by one sent down under
 
 it('an upload the server keeps failing does not stop downloads, and stays queued for the next try', async () => {
   const { native, db } = await migratedDatabase();
-  const sent = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
+
+  const sent = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
+
   const server = servingHistory([sent]);
-  const failing: Upload = async () => { throw new Error('The server answered 500'); };
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: failing, pull: server.pull, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [60_000] });
+
+  const failing: Upload = async () => {
+    throw new Error('The server answered 500');
+  };
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: failing,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+    retryDelaysMs: [60_000],
+  });
+
   const store = createWorkoutStore(db, person);
 
   try {
-    await store.save(Workout.parse({ id: '01930000-0009-7000-8000-000000000001', startedAt: 0, finishedAt: 60_000, exercises: [] }));
+    await store.save(
+      Workout.parse({
+        id: '01930000-0009-7000-8000-000000000001',
+        startedAt: 0,
+        finishedAt: 60_000,
+        exercises: [],
+      }),
+    );
     runner.kick();
     await runner.settled();
 
     expect(await store.byId(WorkoutId.parse(sent.itemId))).not.toBeNull();
-    expect(native.prepare('SELECT item_id FROM sync_outbox').all()).toEqual([{ item_id: '01930000-0009-7000-8000-000000000001' }]);
+    expect(native.prepare('SELECT item_id FROM sync_outbox').all()).toEqual([
+      { item_id: '01930000-0009-7000-8000-000000000001' },
+    ]);
   } finally {
     runner.stop();
     native.close();
@@ -300,7 +505,12 @@ async function createDraftNotes(db: LocalDatabase, userId: UserId) {
   const kind: SyncKind = {
     kind: 'draft_note',
     load: async (localDb, { userId: owner, itemId }) => {
-      const rows = await localDb.getAllAsync('SELECT text FROM draft_notes WHERE user_id = ? AND id = ?', owner, itemId);
+      const rows = await localDb.getAllAsync(
+        'SELECT text FROM draft_notes WHERE user_id = ? AND id = ?',
+        owner,
+        itemId,
+      );
+
       const row = DraftNoteBody.safeParse(rows[0]);
 
       return row.success ? { status: 'ready', body: row.data } : { status: 'gone' };
@@ -317,7 +527,10 @@ async function createDraftNotes(db: LocalDatabase, userId: UserId) {
           SELECT ?, ?, ?, '' WHERE ${unlessNewerHere.sql}
           ON CONFLICT(id) DO UPDATE SET text = excluded.text, draft = ''
             WHERE draft_notes.user_id = excluded.user_id`,
-        itemId, owner, parsed.data.text, ...unlessNewerHere.params,
+        itemId,
+        owner,
+        parsed.data.text,
+        ...unlessNewerHere.params,
       );
 
       return changes > 0 ? 'stored' : 'skipped';
@@ -330,18 +543,29 @@ async function createDraftNotes(db: LocalDatabase, userId: UserId) {
 
     await db.runAsync(
       'INSERT INTO draft_notes (id, user_id, text, draft) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET text = excluded.text, draft = excluded.draft',
-      note.id, userId, note.text, note.draft,
+      note.id,
+      userId,
+      note.text,
+      note.draft,
     );
     await db.runAsync(
       'INSERT INTO sync_outbox (key, user_id, kind, item_id, changed_at) VALUES (?, ?, ?, ?, ?)',
-      key, userId, 'draft_note', note.id, changedAt,
+      key,
+      userId,
+      'draft_note',
+      note.id,
+      changedAt,
     );
 
     return { key, changedAt };
   }
 
   async function read(id: string) {
-    const rows = await db.getAllAsync('SELECT text, draft FROM draft_notes WHERE user_id = ? AND id = ?', userId, id);
+    const rows = await db.getAllAsync(
+      'SELECT text, draft FROM draft_notes WHERE user_id = ? AND id = ?',
+      userId,
+      id,
+    );
 
     return DraftNoteRow.parse(rows[0]);
   }
@@ -353,7 +577,17 @@ it("this phone's own upload coming back down is recorded as held and leaves its 
   const { native, db } = await migratedDatabase();
   const server = lastWriteWinsServer();
   const notes = await createDraftNotes(db, person);
-  const runner = createSyncRunner({ db, userId: person, kinds: [notes.kind], upload: server.upload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [notes.kind],
+    upload: server.upload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const noteId = '01930000-0009-7000-8000-000000000001';
 
   try {
@@ -366,7 +600,9 @@ it("this phone's own upload coming back down is recorded as held and leaves its 
 
     expect(server.stored.has(noteId)).toBe(true);
     expect(await notes.read(noteId)).toEqual({ text: 'Squat cue', draft: 'knees out' });
-    expect(native.prepare('SELECT changed_at, key FROM sync_held WHERE item_id = ?').all(noteId)).toEqual([{ changed_at: saved.changedAt, key: saved.key }]);
+    expect(
+      native.prepare('SELECT changed_at, key FROM sync_held WHERE item_id = ?').all(noteId),
+    ).toEqual([{ changed_at: saved.changedAt, key: saved.key }]);
   } finally {
     runner.stop();
     native.close();
@@ -376,10 +612,26 @@ it("this phone's own upload coming back down is recorded as held and leaves its 
 it('an edit here that the server answers stale, losing to a later one from another device, gives way to it in the same sync', async () => {
   const { native, db } = await migratedDatabase();
   const server = lastWriteWinsServer();
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: server.upload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
+
   // Stamped by a tablet whose clock is a minute ahead of this phone's.
-  const tablet = { ...serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' }]), changedAt: Date.now() + 60_000 };
+  const tablet = {
+    ...serverWorkout(1, [
+      { id: '01930000-0001-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' },
+    ]),
+    changedAt: Date.now() + 60_000,
+  };
 
   try {
     server.edit(tablet);
@@ -392,11 +644,19 @@ it('an edit here that the server answers stale, losing to a later one from anoth
       throw new Error('The workout did not come down');
     }
 
-    await store.save({ ...downloaded, exercises: downloaded.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, reps: '1' })) })) });
+    await store.save({
+      ...downloaded,
+      exercises: downloaded.exercises.map((exercise) => ({
+        ...exercise,
+        sets: exercise.sets.map((set) => ({ ...set, reps: '1' })),
+      })),
+    });
     runner.kick();
     await runner.settled();
 
-    expect(setsOf(await store.byId(WorkoutId.parse(tablet.itemId)))).toEqual([{ reps: '9', weight: '90' }]);
+    expect(setsOf(await store.byId(WorkoutId.parse(tablet.itemId)))).toEqual([
+      { reps: '9', weight: '90' },
+    ]);
   } finally {
     runner.stop();
     native.close();
@@ -404,11 +664,31 @@ it('an edit here that the server answers stale, losing to a later one from anoth
 });
 
 const fullerCopy = Workout.parse({
-  id: '01930000-0009-7000-8000-000000000001', startedAt: 0, finishedAt: 60_000,
-  exercises: [{ id: '01930000-0009-7000-8000-000000000002', exerciseId: 'Barbell_Squat', sets: [
-    { id: '01930000-0009-7000-8000-000000000003', reps: '5', weight: '60.50', unit: 'kg', done: true },
-    { id: '01930000-0009-7000-8000-000000000004', reps: '3', weight: '70', unit: 'kg', done: false },
-  ] }],
+  id: '01930000-0009-7000-8000-000000000001',
+  startedAt: 0,
+  finishedAt: 60_000,
+  exercises: [
+    {
+      id: '01930000-0009-7000-8000-000000000002',
+      exerciseId: 'Barbell_Squat',
+      sets: [
+        {
+          id: '01930000-0009-7000-8000-000000000003',
+          reps: '5',
+          weight: '60.50',
+          unit: 'kg',
+          done: true,
+        },
+        {
+          id: '01930000-0009-7000-8000-000000000004',
+          reps: '3',
+          weight: '70',
+          unit: 'kg',
+          done: false,
+        },
+      ],
+    },
+  ],
 });
 
 it("an upload replayed after its answer was lost, so answered stale, still leaves this phone's copy as it was", async () => {
@@ -431,7 +711,16 @@ it("an upload replayed after its answer was lost, so answered stale, still leave
     return result;
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [notes.kind], upload: losingFirstAnswer, pull: server.pull, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [60_000] });
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [notes.kind],
+    upload: losingFirstAnswer,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+    retryDelaysMs: [60_000],
+  });
 
   try {
     const saved = await notes.save({ id: noteId, text: 'Bench cue', draft: 'pause 1s' });
@@ -446,7 +735,9 @@ it("an upload replayed after its answer was lost, so answered stale, still leave
     expect(answers).toBe(2);
     expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);
     expect(await notes.read(noteId)).toEqual({ text: 'Bench cue', draft: 'pause 1s' });
-    expect(native.prepare('SELECT changed_at, key FROM sync_held WHERE item_id = ?').all(noteId)).toEqual([{ changed_at: saved.changedAt, key: saved.key }]);
+    expect(
+      native.prepare('SELECT changed_at, key FROM sync_held WHERE item_id = ?').all(noteId),
+    ).toEqual([{ changed_at: saved.changedAt, key: saved.key }]);
   } finally {
     runner.stop();
     native.close();
@@ -456,9 +747,23 @@ it("an upload replayed after its answer was lost, so answered stale, still leave
 it('a workout uploaded before this app recorded which change each copy holds keeps its copy when it first comes down', async () => {
   const { native, db } = await migratedDatabase();
   const server = lastWriteWinsServer();
-  const nothingToDownload: Pull = async () => ({ status: 'pulled', page: { items: [], cursor: null, more: false } });
+
+  const nothingToDownload: Pull = async () => ({
+    status: 'pulled',
+    page: { items: [], cursor: null, more: false },
+  });
+
   const store = createWorkoutStore(db, person);
-  const uploading = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: nothingToDownload, appVersion: '1.0.0', wakeUps: [] });
+
+  const uploading = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: server.upload,
+    pull: nothingToDownload,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
 
   try {
     await store.save(fullerCopy);
@@ -468,7 +773,15 @@ it('a workout uploaded before this app recorded which change each copy holds kee
     // As on a phone that uploaded it before 0007-sync-download-state existed.
     native.exec('DELETE FROM sync_held');
 
-    const updated = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: server.pull, appVersion: '1.1.0', wakeUps: [] });
+    const updated = createSyncRunner({
+      db,
+      userId: person,
+      kinds: [workoutSyncKind],
+      upload: server.upload,
+      pull: server.pull,
+      appVersion: '1.1.0',
+      wakeUps: [],
+    });
 
     updated.kick();
     await updated.settled();
@@ -483,23 +796,56 @@ it('a workout uploaded before this app recorded which change each copy holds kee
 
 it('an edit the server refused for its clock does not hold back the version another device stored, and gives way to it', async () => {
   const { native, db } = await migratedDatabase();
-  const tablet = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' }]);
+
+  const tablet = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' },
+  ]);
+
   const server = lastWriteWinsServer();
-  const refusingClock: Upload = async (changes) => ({ status: 'uploaded', outcomes: changes.map(({ key }) => ({ key, outcome: 'rejected' as const, reason: 'clock' as const })) });
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: refusingClock, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const refusingClock: Upload = async (changes) => ({
+    status: 'uploaded',
+    outcomes: changes.map(({ key }) => ({
+      key,
+      outcome: 'rejected' as const,
+      reason: 'clock' as const,
+    })),
+  });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: refusingClock,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
 
   try {
     const sent = { ...tablet, changedAt: Date.now() - 60_000 };
 
-    await store.save(Workout.parse({ id: tablet.itemId, startedAt: 1_000_000, finishedAt: 4_600_000, exercises: [] }));
+    await store.save(
+      Workout.parse({
+        id: tablet.itemId,
+        startedAt: 1_000_000,
+        finishedAt: 4_600_000,
+        exercises: [],
+      }),
+    );
     server.edit(sent);
     runner.kick();
     await runner.settled();
 
-    expect(setsOf(await store.byId(WorkoutId.parse(tablet.itemId)))).toEqual([{ reps: '9', weight: '90' }]);
+    expect(setsOf(await store.byId(WorkoutId.parse(tablet.itemId)))).toEqual([
+      { reps: '9', weight: '90' },
+    ]);
     expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);
-    expect(native.prepare('SELECT changed_at, key FROM sync_held WHERE item_id = ?').all(tablet.itemId)).toEqual([{ changed_at: sent.changedAt, key: sent.key }]);
+    expect(
+      native.prepare('SELECT changed_at, key FROM sync_held WHERE item_id = ?').all(tablet.itemId),
+    ).toEqual([{ changed_at: sent.changedAt, key: sent.key }]);
   } finally {
     runner.stop();
     native.close();
@@ -508,17 +854,53 @@ it('an edit the server refused for its clock does not hold back the version anot
 
 it('a workout edited here and rejected for a reason other than the clock is not replaced by an older version from another device', async () => {
   const { native, db } = await migratedDatabase();
-  const olderTablet = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 1, weight: 1, unit: 'kg' }]);
+
+  const olderTablet = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 1, weight: 1, unit: 'kg' },
+  ]);
+
   const server = lastWriteWinsServer();
-  const refusingTooLarge: Upload = async (changes) => ({ status: 'uploaded', outcomes: changes.map(({ key }) => ({ key, outcome: 'rejected' as const, reason: 'too-large' as const })) });
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: refusingTooLarge, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const refusingTooLarge: Upload = async (changes) => ({
+    status: 'uploaded',
+    outcomes: changes.map(({ key }) => ({
+      key,
+      outcome: 'rejected' as const,
+      reason: 'too-large' as const,
+    })),
+  });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: refusingTooLarge,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
 
   const local = Workout.parse({
-    id: olderTablet.itemId, startedAt: 1_000_000, finishedAt: 4_600_000,
-    exercises: [{ id: '01930000-0001-7000-8000-000000000002', exerciseId: 'Barbell_Squat', sets: [
-      { id: '01930000-0001-7000-8000-000000000003', reps: '7', weight: '100', unit: 'kg', done: true },
-    ] }],
+    id: olderTablet.itemId,
+    startedAt: 1_000_000,
+    finishedAt: 4_600_000,
+    exercises: [
+      {
+        id: '01930000-0001-7000-8000-000000000002',
+        exerciseId: 'Barbell_Squat',
+        sets: [
+          {
+            id: '01930000-0001-7000-8000-000000000003',
+            reps: '7',
+            weight: '100',
+            unit: 'kg',
+            done: true,
+          },
+        ],
+      },
+    ],
   });
 
   try {
@@ -528,7 +910,9 @@ it('a workout edited here and rejected for a reason other than the clock is not 
     await runner.settled();
 
     expect(setsOf(await store.byId(local.id))).toEqual([{ reps: '7', weight: '100' }]);
-    expect(native.prepare('SELECT item_id, rejected_reason FROM sync_outbox').all()).toEqual([{ item_id: local.id, rejected_reason: 'too-large' }]);
+    expect(native.prepare('SELECT item_id, rejected_reason FROM sync_outbox').all()).toEqual([
+      { item_id: local.id, rejected_reason: 'too-large' },
+    ]);
   } finally {
     runner.stop();
     native.close();
@@ -537,23 +921,47 @@ it('a workout edited here and rejected for a reason other than the clock is not 
 
 it('stopping during a download, as signing out or switching account does, writes nothing and saves no cursor, even if the server answers', async () => {
   const { native, db } = await migratedDatabase();
-  const sent = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
+
+  const sent = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
+
   const store = createWorkoutStore(db, person);
   let resolvePullStarted = () => {};
   let resolveAnswer = () => {};
-  const pullStarted = new Promise<void>((resolve) => { resolvePullStarted = resolve; });
-  const answer = new Promise<void>((resolve) => { resolveAnswer = resolve; });
+
+  const pullStarted = new Promise<void>((resolve) => {
+    resolvePullStarted = resolve;
+  });
+
+  const answer = new Promise<void>((resolve) => {
+    resolveAnswer = resolve;
+  });
+
   let aborted = false;
 
   const pull: Pull = async (_request, signal) => {
-    signal.addEventListener('abort', () => { aborted = true; });
+    signal.addEventListener('abort', () => {
+      aborted = true;
+    });
     resolvePullStarted();
     await answer;
 
-    return { status: 'pulled', page: { items: [sent], cursor: SyncCursor.parse(`1.${sent.itemId}`), more: false } };
+    return {
+      status: 'pulled',
+      page: { items: [sent], cursor: SyncCursor.parse(`1.${sent.itemId}`), more: false },
+    };
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: nothingToUpload, pull, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: nothingToUpload,
+    pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
 
   try {
     runner.kick();
@@ -573,8 +981,21 @@ it('stopping during a download, as signing out or switching account does, writes
 
 it('a page whose items fail partway through is asked for again from the same cursor, and the item that failed still comes down', async () => {
   const { native, db } = await migratedDatabase();
-  const first: SyncPulledItem = { itemId: '01930000-0001-7000-8000-000000000001', changedAt: 1, key: SyncKey.parse('01930000-0001-7000-8000-0000000000aa'), body: { text: 'one' } };
-  const second: SyncPulledItem = { itemId: '01930000-0002-7000-8000-000000000001', changedAt: 2, key: SyncKey.parse('01930000-0002-7000-8000-0000000000aa'), body: { text: 'two' } };
+
+  const first: SyncPulledItem = {
+    itemId: '01930000-0001-7000-8000-000000000001',
+    changedAt: 1,
+    key: SyncKey.parse('01930000-0001-7000-8000-0000000000aa'),
+    body: { text: 'one' },
+  };
+
+  const second: SyncPulledItem = {
+    itemId: '01930000-0002-7000-8000-000000000001',
+    changedAt: 2,
+    key: SyncKey.parse('01930000-0002-7000-8000-0000000000aa'),
+    body: { text: 'two' },
+  };
+
   const pageCursor = SyncCursor.parse(`2.${second.itemId}`);
   const asked: (string | null)[] = [];
   const stored = new Map<string, unknown>();
@@ -585,9 +1006,10 @@ it('a page whose items fail partway through is asked for again from the same cur
 
     return {
       status: 'pulled',
-      page: after === null
-        ? { items: [first, second], cursor: pageCursor, more: false }
-        : { items: [], cursor: after, more: false },
+      page:
+        after === null
+          ? { items: [first, second], cursor: pageCursor, more: false }
+          : { items: [], cursor: after, more: false },
     };
   };
 
@@ -606,7 +1028,16 @@ it('a page whose items fail partway through is asked for again from the same cur
     },
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [flakyKind], upload: nothingToUpload, pull, appVersion: '1.0.0', wakeUps: [], retryDelaysMs: [60_000] });
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [flakyKind],
+    upload: nothingToUpload,
+    pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+    retryDelaysMs: [60_000],
+  });
 
   try {
     runner.kick();
@@ -620,7 +1051,9 @@ it('a page whose items fail partway through is asked for again from the same cur
     expect(asked).toEqual([null, null]);
     expect(stored.get(first.itemId)).toEqual({ text: 'one' });
     expect(stored.get(second.itemId)).toEqual({ text: 'two' });
-    expect(native.prepare('SELECT cursor FROM sync_cursors').all()).toEqual([{ cursor: pageCursor }]);
+    expect(native.prepare('SELECT cursor FROM sync_cursors').all()).toEqual([
+      { cursor: pageCursor },
+    ]);
   } finally {
     runner.stop();
     native.close();
@@ -631,7 +1064,15 @@ it('an item this app version could not read comes down again after an app update
   const { native, db } = await migratedDatabase();
   const noteId = '01930000-0009-7000-8000-0000000000aa';
   const notes = new Map<string, string>();
-  const server = servingHistory([{ itemId: noteId, changedAt: 1, key: SyncKey.parse('01930000-0009-7000-8000-0000000000ab'), body: { text: 'Bench next week', mood: 'keen' } }]);
+
+  const server = servingHistory([
+    {
+      itemId: noteId,
+      changedAt: 1,
+      key: SyncKey.parse('01930000-0009-7000-8000-0000000000ab'),
+      body: { text: 'Bench next week', mood: 'keen' },
+    },
+  ]);
 
   // The older app's kind refuses a body with a field it doesn't know; the updated one reads it.
   function noteKind(readsMood: boolean): SyncKind {
@@ -639,7 +1080,11 @@ it('an item this app version could not read comes down again after an app update
       kind: 'note',
       load: async () => ({ status: 'gone' }),
       receive: async (_db, { itemId, body }) => {
-        const note = (readsMood ? z.object({ text: z.string(), mood: z.string() }) : z.strictObject({ text: z.string() })).safeParse(body);
+        const note = (
+          readsMood
+            ? z.object({ text: z.string(), mood: z.string() })
+            : z.strictObject({ text: z.string() })
+        ).safeParse(body);
 
         if (!note.success) {
           return 'unreadable';
@@ -652,7 +1097,15 @@ it('an item this app version could not read comes down again after an app update
     };
   }
 
-  const older = createSyncRunner({ db, userId: person, kinds: [noteKind(false)], upload: nothingToUpload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+  const older = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [noteKind(false)],
+    upload: nothingToUpload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
 
   try {
     older.kick();
@@ -660,7 +1113,15 @@ it('an item this app version could not read comes down again after an app update
     older.stop();
     expect(notes.has(noteId)).toBe(false);
 
-    const updated = createSyncRunner({ db, userId: person, kinds: [noteKind(true)], upload: nothingToUpload, pull: server.pull, appVersion: '1.1.0', wakeUps: [] });
+    const updated = createSyncRunner({
+      db,
+      userId: person,
+      kinds: [noteKind(true)],
+      upload: nothingToUpload,
+      pull: server.pull,
+      appVersion: '1.1.0',
+      wakeUps: [],
+    });
 
     updated.kick();
     await updated.settled();
@@ -675,19 +1136,39 @@ it('an item this app version could not read comes down again after an app update
 it('a workout edited on another device replaces the copy on this phone the next time it is online', async () => {
   const { native, db } = await migratedDatabase();
   const server = lastWriteWinsServer();
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: server.upload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
-  const original = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
+
+  const original = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
 
   try {
     server.edit(original);
     runner.kick();
     await runner.settled();
-    server.edit({ ...serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 6, weight: 100, unit: 'kg' }]), changedAt: original.changedAt + 1 });
+    server.edit({
+      ...serverWorkout(1, [
+        { id: '01930000-0001-7000-8000-000000000003', reps: 6, weight: 100, unit: 'kg' },
+      ]),
+      changedAt: original.changedAt + 1,
+    });
     runner.kick();
     await runner.settled();
 
-    expect(setsOf(await store.byId(WorkoutId.parse(original.itemId)))).toEqual([{ reps: '6', weight: '100' }]);
+    expect(setsOf(await store.byId(WorkoutId.parse(original.itemId)))).toEqual([
+      { reps: '6', weight: '100' },
+    ]);
   } finally {
     runner.stop();
     native.close();
@@ -697,10 +1178,26 @@ it('a workout edited on another device replaces the copy on this phone the next 
 it('when this phone and another device both edit a workout, each ends with the edit made last, whichever arrives first', async () => {
   const { native, db } = await migratedDatabase();
   const server = lastWriteWinsServer();
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind], upload: server.upload, pull: server.pull, appVersion: '1.0.0', wakeUps: [] });
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload: server.upload,
+    pull: server.pull,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
   const store = createWorkoutStore(db, person);
-  const keptHere = serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
-  const takenFromTablet = serverWorkout(2, [{ id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' }]);
+
+  const keptHere = serverWorkout(1, [
+    { id: '01930000-0001-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
+
+  const takenFromTablet = serverWorkout(2, [
+    { id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 100, unit: 'kg' },
+  ]);
 
   try {
     server.edit(keptHere);
@@ -711,8 +1208,18 @@ it('when this phone and another device both edit a workout, each ends with the e
     const now = Date.now();
 
     // The tablet edited the first workout a minute before this phone did, and the second a minute after.
-    server.edit({ ...serverWorkout(1, [{ id: '01930000-0001-7000-8000-000000000003', reps: 1, weight: 1, unit: 'kg' }]), changedAt: now - 60_000 });
-    server.edit({ ...serverWorkout(2, [{ id: '01930000-0002-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' }]), changedAt: now + 60_000 });
+    server.edit({
+      ...serverWorkout(1, [
+        { id: '01930000-0001-7000-8000-000000000003', reps: 1, weight: 1, unit: 'kg' },
+      ]),
+      changedAt: now - 60_000,
+    });
+    server.edit({
+      ...serverWorkout(2, [
+        { id: '01930000-0002-7000-8000-000000000003', reps: 9, weight: 90, unit: 'kg' },
+      ]),
+      changedAt: now + 60_000,
+    });
 
     for (const id of [keptHere.itemId, takenFromTablet.itemId]) {
       const workout = await store.byId(WorkoutId.parse(id));
@@ -721,15 +1228,29 @@ it('when this phone and another device both edit a workout, each ends with the e
         throw new Error('The workout did not come down');
       }
 
-      await store.save({ ...workout, exercises: workout.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, reps: '7' })) })) });
+      await store.save({
+        ...workout,
+        exercises: workout.exercises.map((exercise) => ({
+          ...exercise,
+          sets: exercise.sets.map((set) => ({ ...set, reps: '7' })),
+        })),
+      });
     }
 
     runner.kick();
     await runner.settled();
 
-    expect(setsOf(await store.byId(WorkoutId.parse(keptHere.itemId)))).toEqual([{ reps: '7', weight: '100' }]);
-    expect(setsOf(await store.byId(WorkoutId.parse(takenFromTablet.itemId)))).toEqual([{ reps: '9', weight: '90' }]);
-    expect(server.stored.get(keptHere.itemId)?.body).toEqual(expect.objectContaining({ exercises: [expect.objectContaining({ sets: [expect.objectContaining({ reps: 7 })] })] }));
+    expect(setsOf(await store.byId(WorkoutId.parse(keptHere.itemId)))).toEqual([
+      { reps: '7', weight: '100' },
+    ]);
+    expect(setsOf(await store.byId(WorkoutId.parse(takenFromTablet.itemId)))).toEqual([
+      { reps: '9', weight: '90' },
+    ]);
+    expect(server.stored.get(keptHere.itemId)?.body).toEqual(
+      expect.objectContaining({
+        exercises: [expect.objectContaining({ sets: [expect.objectContaining({ reps: 7 })] })],
+      }),
+    );
     expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);
   } finally {
     runner.stop();

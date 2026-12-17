@@ -6,7 +6,8 @@ import { PressableScale } from '../components/PressableScale.tsx';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 
-const IMAGE_ROOT = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
+const IMAGE_ROOT =
+  'https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
 
 export function ExercisePicture({ path, label }: { path: string; label: string }) {
   const { palette } = useAppearance();
@@ -27,7 +28,11 @@ export function ExercisePicture({ path, label }: { path: string; label: string }
         onLoad={() => setState('loaded')}
         onError={() => setState('failed')}
       />
-      {state === 'loading' ? <Text style={[type.footnote, styles.note, { color: palette.secondary }]}>Pictures download on first view.</Text> : null}
+      {state === 'loading' ? (
+        <Text style={[type.footnote, styles.note, { color: palette.secondary }]}>
+          Pictures download on first view.
+        </Text>
+      ) : null}
       {state === 'failed' ? (
         <PressableScale
           accessibilityRole="button"
@@ -38,7 +43,9 @@ export function ExercisePicture({ path, label }: { path: string; label: string }
           }}
           style={styles.retry}
         >
-          <Text style={[type.footnote, { color: palette.accent }]}>Picture unavailable. Connect and tap to retry.</Text>
+          <Text style={[type.footnote, { color: palette.accent }]}>
+            Picture unavailable. Connect and tap to retry.
+          </Text>
         </PressableScale>
       ) : null}
     </View>

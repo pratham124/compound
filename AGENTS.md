@@ -14,6 +14,10 @@ Use these skills when writing or reviewing code in each area. Follow them where 
 - **`break-ui` on a screen:** put the worst-case data behind a dev-only fixture switch in `apps/mobile/app/dev-fixtures.tsx` instead of a web toggle, and test the largest text size instead of browser zoom.
 - **`find-animation-opportunities` on a screen:** skip its web-only sweeps (`:active`, `display: none`) and give its values as Reanimated settings.
 
+## Shared components
+
+Before building a button, row, sheet bar or other control in `apps/mobile/`, look in `apps/mobile/src/components/` and in screens that already show the same control, and reuse what's there. For example, every sheet or full-screen step closes with `SheetCloseButton`. When a control you need exists only inside one screen, move it into `src/components/` and have both places use it. A control then looks and behaves the same on every screen, and a design change is one edit. When handing UI work to a subagent, tell it the same.
+
 ## Code comments
 
 Don't write a comment that restates what the code already says, such as explaining what `SplashScreen.setOptions({ fade: true, duration: 200 })` does or why 200ms was picked. Comment only what a reader couldn't get from the code: a hidden constraint, a workaround, or a choice someone would otherwise "fix". The reasoning behind a choice goes in the PR description. When handing work to a subagent, tell it the same.

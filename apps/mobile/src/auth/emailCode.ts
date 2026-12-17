@@ -14,10 +14,15 @@ export type RequestOutcome =
   | { kind: 'rate-limited' }
   | { kind: 'failed' };
 
-export type VerifyOutcome = { kind: 'signed-in' } | { kind: 'refused' } | { kind: 'rate-limited' } | { kind: 'failed' };
+export type VerifyOutcome =
+  { kind: 'signed-in' } | { kind: 'refused' } | { kind: 'rate-limited' } | { kind: 'failed' };
 
 const Email = z.email();
-const Code = z.string().length(EMAIL_CODE_LENGTH).regex(/^[0-9]+$/);
+
+const Code = z
+  .string()
+  .length(EMAIL_CODE_LENGTH)
+  .regex(/^[0-9]+$/);
 
 export async function requestEmailCode({
   sendCode,

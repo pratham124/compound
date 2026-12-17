@@ -6,7 +6,11 @@ import RootLayout from '../../app/_layout.tsx';
 import TabsLayout from '../../app/(tabs)/_layout.tsx';
 import Today from '../../app/(tabs)/index.tsx';
 import Settings from '../../app/settings.tsx';
-import { AuthClientContext, type SessionUser, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
+import {
+  AuthClientContext,
+  type SessionUser,
+  type ShellAuthClient,
+} from '../auth/AuthClientContext.tsx';
 import { UserId } from '@compound/contracts';
 import { WorkoutStoreContext } from '../workout/WorkoutStoreContext.ts';
 import { createWorkoutStore } from '../workout/workoutStore.ts';
@@ -26,7 +30,10 @@ async function openStore() {
 }
 
 const signedIn: ShellAuthClient = {
-  useSession: () => ({ data: { user: { id: person, name: 'Pratham Sitoula', email: 'pratham@example.com' } }, isPending: false }),
+  useSession: () => ({
+    data: { user: { id: person, name: 'Pratham Sitoula', email: 'pratham@example.com' } },
+    isPending: false,
+  }),
   getCookie: async () => 'session=abc',
   signOut: async () => undefined,
 };
@@ -36,7 +43,11 @@ function SignInStub() {
 }
 
 function SignedIn({ children }: { children: ReactNode }) {
-  return <WorkoutStoreContext value={openStore}><AuthClientContext value={signedIn}>{children}</AuthClientContext></WorkoutStoreContext>;
+  return (
+    <WorkoutStoreContext value={openStore}>
+      <AuthClientContext value={signedIn}>{children}</AuthClientContext>
+    </WorkoutStoreContext>
+  );
 }
 
 describe('Settings screen', () => {
@@ -79,7 +90,11 @@ describe('Signing out from Settings', () => {
 
   /** A client whose session really goes away when signOut runs, so the app's sign-in gate reacts as it does on a phone. */
   function StatefulSession({ children }: { children: ReactNode }) {
-    const [user, setUser] = useState<SessionUser | null>({ id: person, name: 'Pratham Sitoula', email: 'pratham@example.com' });
+    const [user, setUser] = useState<SessionUser | null>({
+      id: person,
+      name: 'Pratham Sitoula',
+      email: 'pratham@example.com',
+    });
 
     const client: ShellAuthClient = {
       useSession: () => ({ data: user === null ? null : { user }, isPending: false }),
@@ -98,7 +113,13 @@ describe('Signing out from Settings', () => {
     });
 
     await renderRouter(
-      { _layout: RootLayout, '(tabs)/_layout': TabsLayout, '(tabs)/index': Today, settings: Settings, 'sign-in': SignInStub },
+      {
+        _layout: RootLayout,
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/index': Today,
+        settings: Settings,
+        'sign-in': SignInStub,
+      },
       { initialUrl: '/settings', wrapper: StatefulSession },
     );
 
@@ -117,7 +138,13 @@ describe('Signing out from Settings', () => {
     });
 
     await renderRouter(
-      { _layout: RootLayout, '(tabs)/_layout': TabsLayout, '(tabs)/index': Today, settings: Settings, 'sign-in': SignInStub },
+      {
+        _layout: RootLayout,
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/index': Today,
+        settings: Settings,
+        'sign-in': SignInStub,
+      },
       { initialUrl: '/settings', wrapper: StatefulSession },
     );
 

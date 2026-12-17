@@ -18,8 +18,14 @@ export function greetingFor({ now, name }: { now: Date; name: string }): string 
 
 /** "Saturday, 7 November": weekday, day, month, no year, in day-month order. */
 export function dateLineFor(now: Date): string {
-  const parts = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).formatToParts(now);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((candidate) => candidate.type === type)?.value ?? '';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).formatToParts(now);
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value ?? '';
 
   return `${part('weekday')}, ${part('day')} ${part('month')}`;
 }

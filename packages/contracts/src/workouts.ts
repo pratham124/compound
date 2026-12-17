@@ -7,12 +7,13 @@ export const SYNC_KIND_WORKOUT = 'workout';
 
 export const MAX_EXERCISES_PER_WORKOUT = 50;
 export const MAX_SETS_PER_EXERCISE = 50;
+export const MAX_REPS_PER_SET = 999;
 
 const Timestamp = z.number().int().min(0).max(8_640_000_000_000_000);
 
 export const ServerWorkoutSet = z.object({
   id: UuidV7,
-  reps: z.number().int().min(1).max(999),
+  reps: z.number().int().min(1).max(MAX_REPS_PER_SET),
   /** Null is bodyweight. */
   weight: z.number().min(0).max(99999).nullable(),
   unit: z.enum(['kg', 'lb']),
@@ -38,7 +39,10 @@ export const WorkoutBody = WorkoutFields.superRefine((workout, context) => {
     context.addIssue({ code: 'custom', message: 'The workout finishes before it starts' });
   }
 
-  const ids = workout.exercises.flatMap((exercise) => [exercise.id, ...exercise.sets.map((set) => set.id)]);
+  const ids = workout.exercises.flatMap((exercise) => [
+    exercise.id,
+    ...exercise.sets.map((set) => set.id),
+  ]);
 
   if (new Set(ids).size !== ids.length) {
     context.addIssue({ code: 'custom', message: 'An exercise or set id appears twice' });

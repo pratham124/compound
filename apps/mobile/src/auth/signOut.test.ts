@@ -10,7 +10,10 @@ describe('signOut', () => {
   it('forgets the session on the phone once the server has ended it', async () => {
     const clearLocalSession = localSession();
 
-    const outcome = await signOut({ endSessionOnServer: async () => ({ status: 'ok' }), clearLocalSession });
+    const outcome = await signOut({
+      endSessionOnServer: async () => ({ status: 'ok' }),
+      clearLocalSession,
+    });
 
     expect(outcome).toEqual({ kind: 'signed-out' });
     expect(clearLocalSession).toHaveBeenCalledTimes(1);
@@ -32,7 +35,10 @@ describe('signOut', () => {
   it('keeps the session on the phone when the server answers with an error', async () => {
     const clearLocalSession = localSession();
 
-    const outcome = await signOut({ endSessionOnServer: async () => ({ status: 'error' }), clearLocalSession });
+    const outcome = await signOut({
+      endSessionOnServer: async () => ({ status: 'error' }),
+      clearLocalSession,
+    });
 
     expect(outcome).toEqual({ kind: 'failed' });
     expect(clearLocalSession).not.toHaveBeenCalled();

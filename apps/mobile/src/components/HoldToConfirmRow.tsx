@@ -1,7 +1,12 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, Text } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';

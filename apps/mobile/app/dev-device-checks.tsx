@@ -56,7 +56,8 @@ async function describeDatabase(db: SQLiteDatabase) {
 }
 
 function describeNetwork({ isInternetReachable, type }: NetworkState) {
-  const reachable = isInternetReachable === undefined ? 'unknown' : isInternetReachable ? 'online' : 'OFFLINE';
+  const reachable =
+    isInternetReachable === undefined ? 'unknown' : isInternetReachable ? 'online' : 'OFFLINE';
 
   return `network: ${reachable} (${type ?? 'unknown'})`;
 }
@@ -97,22 +98,42 @@ export default function DevDeviceChecks() {
 
   return (
     <ScrollView style={{ backgroundColor: palette.bg }} contentContainerStyle={styles.content}>
-      <Text style={[type.footnote, { color: palette.label }]}>
-        {describeNetwork(network)}
-      </Text>
-      <Button palette={palette} label="Haptic tap" onPress={() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)} />
+      <Text style={[type.footnote, { color: palette.label }]}>{describeNetwork(network)}</Text>
+      <Button
+        palette={palette}
+        label="Haptic tap"
+        onPress={() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+      />
 
-      <Button palette={palette} label="Create database and check backup" onPress={() => void createDatabase()} />
+      <Button
+        palette={palette}
+        label="Create database and check backup"
+        onPress={() => void createDatabase()}
+      />
       <Text style={[type.footnote, { color: palette.label }]}>{`database: ${databaseResult}`}</Text>
 
-      <Button palette={palette} label="Load image (online)" onPress={() => showImage('memory-disk')} />
+      <Button
+        palette={palette}
+        label="Load image (online)"
+        onPress={() => showImage('memory-disk')}
+      />
       <Button
         palette={palette}
         label="Clear memory cache"
-        onPress={() => void Image.clearMemoryCache().then((cleared) => setCacheNote(`memory cache cleared: ${cleared}`))}
+        onPress={() =>
+          void Image.clearMemoryCache().then((cleared) =>
+            setCacheNote(`memory cache cleared: ${cleared}`),
+          )
+        }
       />
-      <Button palette={palette} label="Load image (cache on disk only)" onPress={() => showImage('disk')} />
-      <Text style={[type.footnote, { color: palette.label }]}>{`image: ${describeImage(imageStep)}\n${cacheNote}`}</Text>
+      <Button
+        palette={palette}
+        label="Load image (cache on disk only)"
+        onPress={() => showImage('disk')}
+      />
+      <Text
+        style={[type.footnote, { color: palette.label }]}
+      >{`image: ${describeImage(imageStep)}\n${cacheNote}`}</Text>
       {imageStep.kind === 'idle' ? null : (
         <Image
           key={imageRun}
@@ -120,7 +141,9 @@ export default function DevDeviceChecks() {
           source={{ uri: IMAGE_URL }}
           cachePolicy={imageStep.policy}
           style={styles.image}
-          onLoad={(event) => setImageStep({ kind: 'loaded', policy: imageStep.policy, cacheType: event.cacheType })}
+          onLoad={(event) =>
+            setImageStep({ kind: 'loaded', policy: imageStep.policy, cacheType: event.cacheType })
+          }
           onError={() => setImageStep({ kind: 'failed', policy: imageStep.policy })}
         />
       )}
@@ -128,9 +151,21 @@ export default function DevDeviceChecks() {
   );
 }
 
-function Button({ palette, label, onPress }: { palette: Palette; label: string; onPress: () => void }) {
+function Button({
+  palette,
+  label,
+  onPress,
+}: {
+  palette: Palette;
+  label: string;
+  onPress: () => void;
+}) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.button, { backgroundColor: palette.accent }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.button, { backgroundColor: palette.accent }]}
+    >
       <Text style={[type.footnote, { color: palette.onAccent }]}>{label}</Text>
     </Pressable>
   );
@@ -138,6 +173,11 @@ function Button({ palette, label, onPress }: { palette: Palette; label: string; 
 
 const styles = StyleSheet.create({
   content: { gap: space.lg, padding: layout.screenMargin, paddingTop: space.xxl * 4 },
-  button: { minHeight: layout.minTouch, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.capsule },
+  button: {
+    minHeight: layout.minTouch,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.capsule,
+  },
   image: { width: 200, height: 150 },
 });

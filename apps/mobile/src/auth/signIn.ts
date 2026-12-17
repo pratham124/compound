@@ -7,12 +7,18 @@ export type AppleCredentialResult =
 
 export type AppleSignInDeps = {
   requestAppleIdentityToken: () => Promise<AppleCredentialResult>;
-  exchange: (credential: { token: string; fullName: AppleFullName | null }) => Promise<{ ok: boolean }>;
+  exchange: (credential: {
+    token: string;
+    fullName: AppleFullName | null;
+  }) => Promise<{ ok: boolean }>;
 };
 
 export type SignInOutcome = { kind: 'signed-in' } | { kind: 'cancelled' } | { kind: 'failed' };
 
-export async function signInWithApple({ requestAppleIdentityToken, exchange }: AppleSignInDeps): Promise<SignInOutcome> {
+export async function signInWithApple({
+  requestAppleIdentityToken,
+  exchange,
+}: AppleSignInDeps): Promise<SignInOutcome> {
   try {
     const credential = await requestAppleIdentityToken();
 
@@ -53,7 +59,8 @@ export function appleUser(fullName: AppleFullName | null): AppleUser | undefined
   return Object.keys(name).length === 0 ? undefined : { name };
 }
 
-export type SignedInLabel = { kind: 'name'; name: string } | { kind: 'email'; email: string } | { kind: 'apple' };
+export type SignedInLabel =
+  { kind: 'name'; name: string } | { kind: 'email'; email: string } | { kind: 'apple' };
 
 const APPLE_RELAY_DOMAIN = '@privaterelay.appleid.com';
 

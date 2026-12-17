@@ -30,15 +30,38 @@ export default function SettingsScreen() {
   const openStore = session === null ? null : () => openWorkoutStore(session.user.id);
 
   const { state, retry, chooseUnits } = useProfile({
-    load: () => loadProfileAndCacheUnit(openStore, async () => fetchProfile({ baseUrl, cookie: await authClient.getCookie(), fetch: globalThis.fetch, timeoutMs: REQUEST_TIMEOUT_MS, timeZone: phoneTimeZone })),
-    save: (units) => saveUnitsAndCache(openStore, async () => saveUnits({ baseUrl, cookie: await authClient.getCookie(), fetch: globalThis.fetch, timeoutMs: REQUEST_TIMEOUT_MS, units })),
+    load: () =>
+      loadProfileAndCacheUnit(openStore, async () =>
+        fetchProfile({
+          baseUrl,
+          cookie: await authClient.getCookie(),
+          fetch: globalThis.fetch,
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          timeZone: phoneTimeZone,
+        }),
+      ),
+    save: (units) =>
+      saveUnitsAndCache(openStore, async () =>
+        saveUnits({
+          baseUrl,
+          cookie: await authClient.getCookie(),
+          fetch: globalThis.fetch,
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          units,
+        }),
+      ),
   });
 
   return (
     <TabScreen title="Settings">
       <View style={styles.groups}>
         {session === null ? null : <SettingsProfileGroup palette={palette} user={session.user} />}
-        <ProfileCard palette={palette} state={state} onChooseUnits={(units) => void chooseUnits(units)} onRetry={retry} />
+        <ProfileCard
+          palette={palette}
+          state={state}
+          onChooseUnits={(units) => void chooseUnits(units)}
+          onRetry={retry}
+        />
         <SignOutGroup
           palette={palette}
           onSignOut={() => void signOut.run()}

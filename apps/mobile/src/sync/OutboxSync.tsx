@@ -103,9 +103,14 @@ export function OutboxSync({ kinds, openDatabase, children }: OutboxSyncProps) {
           throw new Error('The account changed during the request');
         }
 
-        return { baseUrl: process.env.EXPO_PUBLIC_API_URL, cookie, fetch, timeoutMs: REQUEST_TIMEOUT_MS, signal };
+        return {
+          baseUrl: process.env.EXPO_PUBLIC_API_URL,
+          cookie,
+          fetch,
+          timeoutMs: REQUEST_TIMEOUT_MS,
+          signal,
+        };
       }
-
 
       const db = await openDatabase();
 
@@ -119,15 +124,20 @@ export function OutboxSync({ kinds, openDatabase, children }: OutboxSyncProps) {
         kinds,
         appVersion,
         wakeUps,
-        upload: async (changes, signal) => uploadChanges({ ...(await connection(signal)), changes }),
-        pull: async ({ kind, after }, signal) => downloadChanges({ ...(await connection(signal)), kind, after }),
+        upload: async (changes, signal) =>
+          uploadChanges({ ...(await connection(signal)), changes }),
+        pull: async ({ kind, after }, signal) =>
+          downloadChanges({ ...(await connection(signal)), kind, after }),
       });
       runner.current = started;
       started.kick();
     }
 
     void start(userId).catch((error) => {
-      console.error('Outbox sync could not start, so nothing uploads or downloads until the account changes or the app restarts', error);
+      console.error(
+        'Outbox sync could not start, so nothing uploads or downloads until the account changes or the app restarts',
+        error,
+      );
     });
 
     return () => {

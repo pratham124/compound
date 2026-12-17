@@ -37,20 +37,55 @@ export function Mochi({ palette, width, height, blinking }: MochiProps) {
   } as const;
 
   return (
-    <Svg width={width} height={height} viewBox="0 6 54 42" accessible={false} importantForAccessibility="no-hide-descendants">
+    <Svg
+      width={width}
+      height={height}
+      viewBox="0 6 54 42"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
       <Path d={BODY} fill={palette.char} stroke={palette.charEdge} strokeWidth={1} />
       <Path d={SHADE} fill={palette.charEdge} opacity={0.35} />
-      <Ellipse cx={17} cy={16.5} rx={6.5} ry={3} rotation={-28} origin="17, 16.5" fill="#fff" opacity={0.6} />
+      <Ellipse
+        cx={17}
+        cy={16.5}
+        rx={6.5}
+        ry={3}
+        rotation={-28}
+        origin="17, 16.5"
+        fill="#fff"
+        opacity={0.6}
+      />
       <Circle cx={31} cy={11.5} r={0.9} fill="#fff" opacity={0.6} />
       <Circle cx={36} cy={13.8} r={0.7} fill="#fff" opacity={0.55} />
       <Circle cx={27.5} cy={13.6} r={0.6} fill="#fff" opacity={0.5} />
       <G>
-        <AnimatedEllipse cx={20.5} cy={28.5} rx={EYE_RADIUS} ry={EYE_RADIUS} fill={palette.eyes} animatedProps={blink} />
-        <AnimatedEllipse cx={33.5} cy={28.5} rx={EYE_RADIUS} ry={EYE_RADIUS} fill={palette.eyes} animatedProps={blink} />
+        <AnimatedEllipse
+          cx={20.5}
+          cy={28.5}
+          rx={EYE_RADIUS}
+          ry={EYE_RADIUS}
+          fill={palette.eyes}
+          animatedProps={blink}
+        />
+        <AnimatedEllipse
+          cx={33.5}
+          cy={28.5}
+          rx={EYE_RADIUS}
+          ry={EYE_RADIUS}
+          fill={palette.eyes}
+          animatedProps={blink}
+        />
       </G>
       <Ellipse cx={14.5} cy={32.5} rx={3.6} ry={2.1} fill={palette.blush} opacity={0.55} />
       <Ellipse cx={39.5} cy={32.5} rx={3.6} ry={2.1} fill={palette.blush} opacity={0.55} />
-      <Path d="M25.2 32.3 Q27 34.1 28.8 32.3" stroke={palette.eyes} strokeWidth={1.5} fill="none" strokeLinecap="round" />
+      <Path
+        d="M25.2 32.3 Q27 34.1 28.8 32.3"
+        stroke={palette.eyes}
+        strokeWidth={1.5}
+        fill="none"
+        strokeLinecap="round"
+      />
     </Svg>
   );
 }

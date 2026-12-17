@@ -2,11 +2,12 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { ROW_INSET, RowCard } from '../components/LinkRow.tsx';
 import { SheetCloseButton } from '../components/SheetCloseButton.tsx';
 import { findExercise } from '../exercises/catalogue.ts';
-import { layout, numberVariant, space, type } from '../theme/tokens.ts';
+import { layout, numberVariant, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { lastTimeButton, lastTimeSet, type LastTimeTarget } from './lastTime.ts';
+import { lastTimeButton, lastTimeSet, lastTimeSummary, type LastTimeTarget } from './lastTime.ts';
 
 type LastTimeSheetProps = {
   target: LastTimeTarget | null;
@@ -40,16 +41,28 @@ export function LastTimeSheet({ target }: LastTimeSheetProps) {
 
   const { exerciseId, unit, lastTime } = target;
 
+  // ScrollView must be the sole root child of this formSheet screen (without stickyHeaderIndices, whose native
+  // wrapper breaks horizontal header flex under Fabric) so react-native-screens sizes it cleanly.
   return (
-    <View style={[styles.sheet, { backgroundColor: palette.bg }]}>
+    <ScrollView
+      style={[styles.sheet, { backgroundColor: palette.bg }]}
+      contentContainerStyle={styles.content}
+    >
       <View style={styles.header}>
         <View style={styles.heading}>
-          <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>{lastTimeButton(lastTime).text}</Text>
-          <Text style={[type.footnote, { color: palette.secondary }]}>{findExercise(exerciseId)?.name ?? 'Exercise unavailable'}</Text>
+          <Text accessibilityRole="header" style={[type.title2, { color: palette.label }]}>
+            {lastTimeButton(lastTime).text}
+          </Text>
+          <Text style={[type.subheadline, { color: palette.secondary }]}>
+            {findExercise(exerciseId)?.name ?? 'Exercise unavailable'}
+          </Text>
         </View>
         <SheetCloseButton onPress={close} />
       </View>
-      <ScrollView contentContainerStyle={styles.rows}>
+      <Text style={[type.footnote, styles.summary, { color: palette.secondary }]}>
+        {lastTimeSummary(lastTime, unit)}
+      </Text>
+      <RowCard>
         {lastTime.sets.map((set, index) => {
           const shownSet = lastTimeSet(set, unit);
 
@@ -58,25 +71,76 @@ export function LastTimeSheet({ target }: LastTimeSheetProps) {
               key={`${set.id}-${index}`}
               accessible
               accessibilityLabel={`Set ${index + 1}, ${shownSet.spoken}`}
-              style={[styles.row, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.separator } : null]}
+              style={[styles.row, large ? styles.rowStacked : null]}
             >
-              <Text style={[type.body, styles.setNumber, large ? styles.setNumberLarge : null, { color: palette.secondary }]}>{index + 1}</Text>
-              <Text style={[type.body, styles.setValue, { color: palette.label }]}>{shownSet.text}</Text>
+              <View
+                style={[
+                  styles.setBadge,
+                  large ? styles.setBadgeLarge : null,
+                  { backgroundColor: palette.accentSoft },
+                ]}
+              >
+                <Text
+                  maxFontSizeMultiplier={1.5}
+                  style={[type.footnote, styles.setNumber, { color: palette.accent }]}
+                >
+                  {index + 1}
+                </Text>
+              </View>
+              <Text
+                style={[
+                  type.headline,
+                  styles.setValue,
+                  large ? styles.setValueStacked : null,
+                  { color: palette.label },
+                ]}
+              >
+                {shownSet.text}
+              </Text>
             </View>
           );
         })}
-      </ScrollView>
-    </View>
+      </RowCard>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, paddingHorizontal: layout.screenMargin, paddingTop: space.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: layout.minTouch, paddingBottom: space.sm },
-  heading: { flex: 1 },
-  rows: { paddingBottom: space.xxl },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: layout.minTouch, gap: space.md },
-  setNumber: { width: 30, fontWeight: '600', fontVariant: numberVariant },
-  setNumberLarge: { width: 44 },
-  setValue: { flex: 1, fontVariant: numberVariant },
+  sheet: { flex: 1 },
+  content: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: space.xl,
+    paddingBottom: space.xxl,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.sm,
+    minHeight: layout.minTouch,
+  },
+  heading: { flex: 1, minWidth: 0, gap: space.xxs },
+  summary: { marginTop: space.md, marginBottom: space.sm, fontVariant: numberVariant },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 52,
+    gap: space.md,
+    paddingHorizontal: ROW_INSET,
+    paddingVertical: 10,
+  },
+  rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.xs },
+  setBadge: {
+    minWidth: 28,
+    minHeight: 28,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.capsule,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  setBadgeLarge: { minWidth: 44, minHeight: 34 },
+  setNumber: { fontWeight: '700', fontVariant: numberVariant },
+  setValue: { flexShrink: 1, textAlign: 'right', fontVariant: numberVariant },
+  setValueStacked: { textAlign: 'left' },
 });

@@ -5,7 +5,10 @@ import type { SaveQueue } from './useSaveQueue.ts';
 import type { WeightUnit, Workout } from './workout.ts';
 import type { WorkoutStore } from './workoutStore.ts';
 
-export type WorkoutState = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; active: Workout | null; unit: WeightUnit };
+export type WorkoutState =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'ready'; active: Workout | null; unit: WeightUnit };
 
 export type RefreshUnits = (store: WorkoutStore, isCurrent: () => boolean) => Promise<WeightUnit>;
 
@@ -22,7 +25,14 @@ type UseWorkoutStoreParams = {
 };
 
 /** Opens this account's database and reads its active workout and unit, then refreshes the unit from the server. */
-export function useWorkoutStore({ userId, attempt, store, latestWorkout, saves, refreshUnits }: UseWorkoutStoreParams) {
+export function useWorkoutStore({
+  userId,
+  attempt,
+  store,
+  latestWorkout,
+  saves,
+  refreshUnits,
+}: UseWorkoutStoreParams) {
   const openStore = useWorkoutStoreFactory();
   const [state, setState] = useState<WorkoutState>({ kind: 'loading' });
   const { snapshot, unchangedSince, isMounted } = saves;
@@ -65,7 +75,9 @@ export function useWorkoutStore({ userId, attempt, store, latestWorkout, saves, 
         const freshUnit = await refreshUnits(opened, isCurrent);
 
         if (!cancelled) {
-          setState((previous) => previous.kind === 'ready' ? { ...previous, unit: freshUnit } : previous);
+          setState((previous) =>
+            previous.kind === 'ready' ? { ...previous, unit: freshUnit } : previous,
+          );
         }
       } catch {
         // Offline or the server is down: the unit saved on the phone stays.
@@ -80,11 +92,13 @@ export function useWorkoutStore({ userId, attempt, store, latestWorkout, saves, 
 
     void loadWorkouts(userId);
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [userId, attempt, openStore, refreshUnits]);
 
   const showActive = useCallback((active: Workout | null) => {
-    setState((previous) => previous.kind === 'ready' ? { ...previous, active } : previous);
+    setState((previous) => (previous.kind === 'ready' ? { ...previous, active } : previous));
   }, []);
 
   return { state, showActive };

@@ -14,7 +14,12 @@ export function workoutBody(workout: Workout & { finishedAt: number }) {
       exerciseId: exercise.exerciseId,
       sets: exercise.sets
         .filter((set) => set.done && validSet(set))
-        .map((set) => ({ id: set.id, reps: Number(set.reps), weight: setWeight(set), unit: set.unit })),
+        .map((set) => ({
+          id: set.id,
+          reps: Number(set.reps),
+          weight: setWeight(set),
+          unit: set.unit,
+        })),
     })),
   });
 }
@@ -40,7 +45,13 @@ export function downloadedWorkout(itemId: string, body: WorkoutBody) {
     exercises: body.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseId: exercise.exerciseId,
-      sets: exercise.sets.map((set) => ({ id: set.id, reps: String(set.reps), weight: set.weight === null ? '' : String(set.weight), unit: set.unit, done: true })),
+      sets: exercise.sets.map((set) => ({
+        id: set.id,
+        reps: String(set.reps),
+        weight: set.weight === null ? '' : String(set.weight),
+        unit: set.unit,
+        done: true,
+      })),
     })),
   });
 }
@@ -56,7 +67,11 @@ function receiveUnless(condition: string) {
 export const workoutSyncKind: SyncKind = {
   kind: SYNC_KIND_WORKOUT,
   load: async (db, { userId, itemId }) => {
-    const rows = await db.getAllAsync('SELECT body FROM workouts WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL', userId, itemId);
+    const rows = await db.getAllAsync(
+      'SELECT body FROM workouts WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL',
+      userId,
+      itemId,
+    );
 
     if (rows.length === 0) {
       return { status: 'gone' };
@@ -71,7 +86,9 @@ export const workoutSyncKind: SyncKind = {
 
     const body = workoutBody({ ...workout, finishedAt: workout.finishedAt });
 
-    return body.success ? { status: 'ready', body: body.data } : { status: 'invalid', reason: bodyRejection(body.error) };
+    return body.success
+      ? { status: 'ready', body: body.data }
+      : { status: 'invalid', reason: bodyRejection(body.error) };
   },
   receive: async (db, { userId, itemId, body }, unlessNewerHere) => {
     const parsed = WorkoutBody.safeParse(body);
@@ -88,18 +105,35 @@ export const workoutSyncKind: SyncKind = {
 
     // The same workout this copy would upload: it already holds this change, and it keeps the unticked sets and typed
     // weights the server's copy drops. This catches workouts uploaded before sync_held recorded what each copy holds.
-    const rows = await db.getAllAsync('SELECT body FROM workouts WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL', userId, itemId);
+    const rows = await db.getAllAsync(
+      'SELECT body FROM workouts WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL',
+      userId,
+      itemId,
+    );
+
     const row = StoredRow.safeParse(rows[0]);
     const here = row.success ? storedWorkout(row.data.body) : null;
-    const hereUploads = here === null || here.finishedAt === null ? null : workoutBody({ ...here, finishedAt: here.finishedAt });
 
-    if (hereUploads !== null && hereUploads.success && JSON.stringify(hereUploads.data) === JSON.stringify(parsed.data)) {
+    const hereUploads =
+      here === null || here.finishedAt === null
+        ? null
+        : workoutBody({ ...here, finishedAt: here.finishedAt });
+
+    if (
+      hereUploads !== null &&
+      hereUploads.success &&
+      JSON.stringify(hereUploads.data) === JSON.stringify(parsed.data)
+    ) {
       return 'stored';
     }
 
     const { changes } = await db.runAsync(
       receiveUnless(unlessNewerHere.sql),
-      workout.data.id, userId, workout.data.finishedAt, JSON.stringify(workout.data), ...unlessNewerHere.params,
+      workout.data.id,
+      userId,
+      workout.data.finishedAt,
+      JSON.stringify(workout.data),
+      ...unlessNewerHere.params,
     );
 
     return changes > 0 ? 'stored' : 'skipped';

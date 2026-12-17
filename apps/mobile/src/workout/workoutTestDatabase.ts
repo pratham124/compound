@@ -9,14 +9,20 @@ type NodeDatabase = {
   };
 };
 
-const { DatabaseSync } = jest.requireActual<{ DatabaseSync: new (path: string) => NodeDatabase }>('node:sqlite');
+const { DatabaseSync } = jest.requireActual<{ DatabaseSync: new (path: string) => NodeDatabase }>(
+  'node:sqlite',
+);
 
 export function openTestDatabase(path = ':memory:') {
   const native = new DatabaseSync(path);
 
   const db: LocalDatabase = {
-    execAsync: async (sql) => { native.exec(sql); },
-    runAsync: async (sql, ...params) => ({ changes: Number(native.prepare(sql).run(...params).changes) }),
+    execAsync: async (sql) => {
+      native.exec(sql);
+    },
+    runAsync: async (sql, ...params) => ({
+      changes: Number(native.prepare(sql).run(...params).changes),
+    }),
     getAllAsync: async (sql, ...params) => native.prepare(sql).all(...params),
   };
 

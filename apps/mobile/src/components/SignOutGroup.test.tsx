@@ -7,7 +7,9 @@ import { colors, motion } from '../theme/tokens.ts';
 import { HOLD_FILL_TEST_ID } from './HoldToConfirmRow.tsx';
 import { SignOutGroup } from './SignOutGroup.tsx';
 
-function group(options: { signingOut?: boolean; signOutFailed?: boolean; onSignOut?: jest.Mock } = {}) {
+function group(
+  options: { signingOut?: boolean; signOutFailed?: boolean; onSignOut?: jest.Mock } = {},
+) {
   return (
     <SignOutGroup
       palette={colors.light}
@@ -90,7 +92,9 @@ describe('SignOutGroup delete account row', () => {
     await act(() => jest.advanceTimersByTime(motion.holdToDeleteMs + ONE_FRAME_MS));
 
     expect(haptic).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Warning);
-    expect(screen.getByRole('alert')).toHaveTextContent("Deleting your account isn't available yet.");
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Deleting your account isn't available yet.",
+    );
   });
 
   it('confirms only once however long the hold goes on, and letting go afterwards adds nothing', async () => {
@@ -106,7 +110,9 @@ describe('SignOutGroup delete account row', () => {
     await act(() => jest.advanceTimersByTime(motion.holdToDeleteMs));
 
     expect(haptic).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('alert')).toHaveTextContent("Deleting your account isn't available yet.");
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Deleting your account isn't available yet.",
+    );
   });
 
   it('does not say to hold when a scroll takes the touch away', async () => {
@@ -121,7 +127,9 @@ describe('SignOutGroup delete account row', () => {
     const haptic = jest.spyOn(Haptics, 'notificationAsync').mockResolvedValue();
 
     await render(group());
-    await fireEvent(deleteRow(), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    await fireEvent(deleteRow(), 'accessibilityAction', {
+      nativeEvent: { actionName: 'activate' },
+    });
 
     expect(haptic).not.toHaveBeenCalled();
     expect(screen.queryByRole('alert')).not.toBeOnTheScreen();
@@ -135,7 +143,9 @@ describe('SignOutGroup delete account row', () => {
 
     expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).opacity).toBe(0);
 
-    await fireEvent(screen.getByTestId(HOLD_FILL_TEST_ID), 'layout', { nativeEvent: { layout: { width: 300, height: 44, x: 0, y: 0 } } });
+    await fireEvent(screen.getByTestId(HOLD_FILL_TEST_ID), 'layout', {
+      nativeEvent: { layout: { width: 300, height: 44, x: 0, y: 0 } },
+    });
     await act(() => jest.advanceTimersByTime(ONE_FRAME_MS));
 
     expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).opacity).toBe(1);
@@ -147,21 +157,30 @@ describe('SignOutGroup delete account row', () => {
     const ROW_WIDTH = 300;
 
     await render(group());
-    await fireEvent(screen.getByTestId(HOLD_FILL_TEST_ID), 'layout', { nativeEvent: { layout: { width: ROW_WIDTH, height: 44, x: 0, y: 0 } } });
+    await fireEvent(screen.getByTestId(HOLD_FILL_TEST_ID), 'layout', {
+      nativeEvent: { layout: { width: ROW_WIDTH, height: 44, x: 0, y: 0 } },
+    });
     await act(() => jest.advanceTimersByTime(ONE_FRAME_MS));
 
-    expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).transform[0].translateX).toBe(-ROW_WIDTH);
+    expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).transform[0].translateX).toBe(
+      -ROW_WIDTH,
+    );
 
     await fireEvent(deleteRow(), 'pressIn');
     await act(() => jest.advanceTimersByTime(motion.holdToDeleteMs / 2));
 
-    expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).transform[0].translateX).toBeCloseTo(-ROW_WIDTH / 2, -2);
+    expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).transform[0].translateX).toBeCloseTo(
+      -ROW_WIDTH / 2,
+      -2,
+    );
 
     await act(() => jest.advanceTimersByTime(motion.holdToDeleteMs / 2 - 200));
     await fireEvent(deleteRow(), 'pressOut');
     await act(() => jest.advanceTimersByTime(motion.holdReleaseMs + 100));
 
-    expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).transform[0].translateX).toBe(-ROW_WIDTH);
+    expect(currentStyle(screen.getByTestId(HOLD_FILL_TEST_ID)).transform[0].translateX).toBe(
+      -ROW_WIDTH,
+    );
   });
 
   it('fades the fill in over the hold instead of sweeping under Reduce Motion', async () => {

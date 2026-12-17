@@ -2,7 +2,9 @@ import { ExerciseCatalogue } from '@compound/contracts';
 
 import catalogue from '@compound/exercise-catalogue/catalogue.json';
 
-export const exercises = ExerciseCatalogue.parse(catalogue).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+export const exercises = ExerciseCatalogue.parse(catalogue).sort((a, b) =>
+  a.name.localeCompare(b.name, 'en'),
+);
 
 export const muscleGroups = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] as const;
 
@@ -25,7 +27,8 @@ export function searchExercises({ query, muscle }: { query: string; muscle: Musc
   const name = query.trim().toLowerCase();
 
   return searchable.flatMap(({ exercise, name: exerciseName }) =>
-    exerciseName.includes(name) && (muscle === 'All' || exercise.primaryMuscles.some((value) => muscles[muscle].includes(value)))
+    exerciseName.includes(name) &&
+    (muscle === 'All' || exercise.primaryMuscles.some((value) => muscles[muscle].includes(value)))
       ? [exercise]
       : [],
   );
@@ -36,5 +39,7 @@ export function findExercise(id: string) {
 }
 
 export function displayEquipment(equipment: string | null) {
-  return equipment === null ? 'No equipment listed' : equipment.charAt(0).toUpperCase() + equipment.slice(1);
+  return equipment === null
+    ? 'No equipment listed'
+    : equipment.charAt(0).toUpperCase() + equipment.slice(1);
 }

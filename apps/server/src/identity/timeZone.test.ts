@@ -9,7 +9,11 @@ import { startIdentity } from './testkit.ts';
 // test runner, and this needs Postgres.
 test('every platform time zone is accepted, is one Postgres knows, and parsing it again changes nothing', async (t) => {
   const { connections } = await startIdentity(t);
-  const known = await connections.pool.query<{ name: string }>('select name from pg_timezone_names');
+
+  const known = await connections.pool.query<{ name: string }>(
+    'select name from pg_timezone_names',
+  );
+
   const postgresNames = new Set(known.rows.map(({ name }) => name));
 
   const platform = Intl.supportedValuesOf('timeZone');

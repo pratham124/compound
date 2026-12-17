@@ -1,4 +1,4 @@
-import { Exercise } from '@compound/contracts';
+import { Exercise, MAX_REPS_PER_SET } from '@compound/contracts';
 import { z } from 'zod';
 
 export const WeightUnit = z.enum(['kg', 'lb']);
@@ -27,7 +27,11 @@ export const WorkoutSet = z.object({
 
 export type WorkoutSet = z.infer<typeof WorkoutSet>;
 
-export const WorkoutExercise = z.object({ id: WorkoutExerciseId, exerciseId: Exercise.shape.id, sets: z.array(WorkoutSet) });
+export const WorkoutExercise = z.object({
+  id: WorkoutExerciseId,
+  exerciseId: Exercise.shape.id,
+  sets: z.array(WorkoutSet),
+});
 
 export type WorkoutExercise = z.infer<typeof WorkoutExercise>;
 
@@ -42,7 +46,6 @@ export type Workout = z.infer<typeof Workout>;
 
 const WHOLE_NUMBER = /^\d+$/;
 const DECIMAL = /^\d+(?:[.,]\d+)?$/;
-const MAX_REPS = 999;
 const MAX_WEIGHT = 99999;
 
 function weightNumber(weight: string): number | null {
@@ -50,7 +53,7 @@ function weightNumber(weight: string): number | null {
 }
 
 function validReps(reps: string) {
-  return WHOLE_NUMBER.test(reps) && Number(reps) >= 1 && Number(reps) <= MAX_REPS;
+  return WHOLE_NUMBER.test(reps) && Number(reps) >= 1 && Number(reps) <= MAX_REPS_PER_SET;
 }
 
 // Blank means bodyweight, which is allowed.
@@ -88,9 +91,17 @@ export function shownWeight(set: WorkoutSet, unit: WeightUnit): ShownWeight {
   }
 
   // Gym plates and dumbbells go in steps of 0.5 at the finest, so an exact conversion like 22.05 isn't loadable.
-  return { weight: String(Math.round((unit === 'lb' ? weight * 2.2046226218 : weight / 2.2046226218) * 2) / 2), unit };
+  return {
+    weight: String(
+      Math.round((unit === 'lb' ? weight * 2.2046226218 : weight / 2.2046226218) * 2) / 2,
+    ),
+    unit,
+  };
 }
 
 export function completedSets(workout: Workout) {
-  return workout.exercises.reduce((total, exercise) => total + exercise.sets.filter((set) => set.done).length, 0);
+  return workout.exercises.reduce(
+    (total, exercise) => total + exercise.sets.filter((set) => set.done).length,
+    0,
+  );
 }

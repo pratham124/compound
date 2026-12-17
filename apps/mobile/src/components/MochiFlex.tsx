@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
 import * as Haptics from 'expo-haptics';
 import { StyleSheet, View } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion, type CSSAnimationKeyframes } from 'react-native-reanimated';
+import Animated, {
+  cubicBezier,
+  useReducedMotion,
+  type CSSAnimationKeyframes,
+} from 'react-native-reanimated';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 
 import { motion, press, type Palette } from '../theme/tokens.ts';
@@ -78,7 +82,9 @@ const SWEAT_DRIP: CSSAnimationKeyframes = {
   '100%': { opacity: 0, transform: [{ translateY: 6 }] },
 };
 
-const ARM_PATH = 'M0 14 C2 9.5 9 9.5 11 13 L12.5 6 C12.5 2.5 18.5 2.5 18.5 6 L18 16 C18 19.5 15.5 20.5 12 20.5 L0 20 Z';
+const ARM_PATH =
+  'M0 14 C2 9.5 9 9.5 11 13 L12.5 6 C12.5 2.5 18.5 2.5 18.5 6 L18 16 C18 19.5 15.5 20.5 12 20.5 L0 20 Z';
+
 const SWEAT_PATH = 'M5 0 C5 0 0 6.5 0 9 C0 11.8 2.2 14 5 14 C7.8 14 10 11.8 10 9 C10 6.5 5 0 5 0 Z';
 
 const loop = {
@@ -135,7 +141,12 @@ export function MochiFlex({ palette, play }: MochiFlexProps) {
   }, [play]);
 
   const raiseBody = moving
-    ? { animationName: FLEX_BODY, animationDuration: motion.mochiFlexMs, animationDelay: motion.mochiFlexDelayMs, animationTimingFunction: easeOut } as const
+    ? ({
+        animationName: FLEX_BODY,
+        animationDuration: motion.mochiFlexMs,
+        animationDelay: motion.mochiFlexDelayMs,
+        animationTimingFunction: easeOut,
+      } as const)
     : null;
 
   const pumpBody = moving ? { animationName: PUMP_BODY, ...loop } : null;
@@ -152,7 +163,13 @@ export function MochiFlex({ palette, play }: MochiFlexProps) {
         <Animated.View style={[styles.armLeftOrigin, pumpArm]}>
           <Svg width={18} height={22} viewBox="0 0 20 24" accessible={false}>
             <G transform="translate(20 0) scale(-1 1)">
-              <Path d={ARM_PATH} fill={palette.char} stroke={palette.charEdge} strokeWidth={1} strokeLinejoin="round" />
+              <Path
+                d={ARM_PATH}
+                fill={palette.char}
+                stroke={palette.charEdge}
+                strokeWidth={1}
+                strokeLinejoin="round"
+              />
             </G>
           </Svg>
         </Animated.View>
@@ -160,12 +177,28 @@ export function MochiFlex({ palette, play }: MochiFlexProps) {
       <Animated.View style={[styles.arm, styles.armRight, armStyle('right', mode)]}>
         <Animated.View style={[styles.armRightOrigin, pumpArm]}>
           <Svg width={18} height={22} viewBox="0 0 20 24" accessible={false}>
-            <Path d={ARM_PATH} fill={palette.char} stroke={palette.charEdge} strokeWidth={1} strokeLinejoin="round" />
+            <Path
+              d={ARM_PATH}
+              fill={palette.char}
+              stroke={palette.charEdge}
+              strokeWidth={1}
+              strokeLinejoin="round"
+            />
           </Svg>
         </Animated.View>
       </Animated.View>
       {moving ? (
-        <Animated.View style={[styles.sweat, { animationName: SWEAT_DRIP, animationTimingFunction: easeOut, ...loop, animationDuration: motion.mochiPumpLoopMs * 2 }]}>
+        <Animated.View
+          style={[
+            styles.sweat,
+            {
+              animationName: SWEAT_DRIP,
+              animationTimingFunction: easeOut,
+              ...loop,
+              animationDuration: motion.mochiPumpLoopMs * 2,
+            },
+          ]}
+        >
           <Svg width={5} height={7} viewBox="0 0 10 14" accessible={false}>
             <Path d={SWEAT_PATH} fill={palette.sweat} stroke={palette.sweatEdge} strokeWidth={1} />
             <Circle cx={3.4} cy={9.4} r={1.1} fill="#fff" opacity={0.7} />

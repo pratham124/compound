@@ -11,8 +11,9 @@ describe('bundled exercise catalogue', () => {
   });
 
   it('searches names case-insensitively and trims surrounding spaces', () => {
-    expect(searchExercises({ query: '  iNcLiNe DuMbBeLl PrEsS  ', muscle: 'All' }).map(({ id }) => id))
-      .toEqual(['Incline_Dumbbell_Press']);
+    expect(
+      searchExercises({ query: '  iNcLiNe DuMbBeLl PrEsS  ', muscle: 'All' }).map(({ id }) => id),
+    ).toEqual(['Incline_Dumbbell_Press']);
     expect(searchExercises({ query: 'no such exercise at all', muscle: 'All' })).toEqual([]);
   });
 
@@ -21,7 +22,9 @@ describe('bundled exercise catalogue', () => {
 
     expect(results.map(({ id }) => id)).toContain('Incline_Dumbbell_Press');
     expect(results.map(({ id }) => id)).not.toContain('Dumbbell_Shoulder_Press');
-    expect(searchExercises({ query: '', muscle: 'Core' }).map(({ id }) => id)).toContain('3_4_Sit-Up');
+    expect(searchExercises({ query: '', muscle: 'Core' }).map(({ id }) => id)).toContain(
+      '3_4_Sit-Up',
+    );
   });
 
   it('looks up the stable exercise id and handles an unknown link', () => {

@@ -50,13 +50,20 @@ const routes = {
 
 // The tabs sit behind the sign-in gate; these tests start signed in.
 const signedIn: ShellAuthClient = {
-  useSession: () => ({ data: { user: { id: person, name: 'Pratham', email: 'pratham@example.com' } }, isPending: false }),
+  useSession: () => ({
+    data: { user: { id: person, name: 'Pratham', email: 'pratham@example.com' } },
+    isPending: false,
+  }),
   getCookie: async () => '',
   signOut: async () => undefined,
 };
 
 function SignedIn({ children }: { children: ReactNode }) {
-  return <WorkoutStoreContext value={openStore}><AuthClientContext value={signedIn}>{children}</AuthClientContext></WorkoutStoreContext>;
+  return (
+    <WorkoutStoreContext value={openStore}>
+      <AuthClientContext value={signedIn}>{children}</AuthClientContext>
+    </WorkoutStoreContext>
+  );
 }
 
 async function renderApp(initialUrl: string) {
@@ -101,7 +108,6 @@ describe('chat button in the app shell', () => {
     await waitFor(() => expect(screen).toHavePathname('/quick-chat'));
     expect(await screen.findByRole('header', { name: 'Ask Compound' })).toBeTruthy();
     expect(await screen.findByText('About: Money')).toBeTruthy();
-
   });
 
   it('goes away when you switch to the Chat tab', async () => {
@@ -224,13 +230,15 @@ describe('chat button and Reduce Motion', () => {
     let switchReduceMotion: ((enabled: boolean) => void) | undefined;
 
     // The React Native Jest setup replaces AccessibilityInfo, so its events never fire on their own.
-    jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementationOnce((eventName, handler) => {
-      if (eventName === 'reduceMotionChanged') {
-        switchReduceMotion = handler;
-      }
+    jest
+      .spyOn(AccessibilityInfo, 'addEventListener')
+      .mockImplementationOnce((eventName, handler) => {
+        if (eventName === 'reduceMotionChanged') {
+          switchReduceMotion = handler;
+        }
 
-      return { remove: jest.fn() };
-    });
+        return { remove: jest.fn() };
+      });
 
     await renderApp('/money');
     await screen.findByRole('button', BUTTON);

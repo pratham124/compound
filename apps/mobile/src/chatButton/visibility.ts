@@ -13,10 +13,10 @@ export type Screen =
   | { kind: 'quick-chat' }
   | { kind: 'other' };
 
-const TASK_PATHS: Record<TaskScreen, string> = {
-  'set-up-budgets': '/money/set-up-budgets',
-  'new-routine': '/train/new-routine',
-  'workout-finished': '/train/workout-finished',
+const TASK_PATHS: Record<TaskScreen, readonly string[]> = {
+  'set-up-budgets': ['/money/set-up-budgets'],
+  'new-routine': ['/train/new-routine', '/train/routine-exercise'],
+  'workout-finished': ['/train/workout-finished'],
 };
 
 export function screenFromPathname(pathname: string): Screen {
@@ -27,7 +27,7 @@ export function screenFromPathname(pathname: string): Screen {
   }
 
   for (const task of TASK_SCREENS) {
-    if (TASK_PATHS[task] === pathname) {
+    if (TASK_PATHS[task].includes(pathname)) {
       return { kind: 'task', task };
     }
   }

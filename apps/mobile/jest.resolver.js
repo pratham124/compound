@@ -42,7 +42,9 @@ module.exports = (request, options) => {
   }
 
   const webBuild =
-    (owner === 'react-native-reanimated' && request.startsWith('.') && isReanimatedWebOnly(request)) ||
+    (owner === 'react-native-reanimated' &&
+      request.startsWith('.') &&
+      isReanimatedWebOnly(request)) ||
     owner === 'react-native-worklets' ||
     request === 'react-native-worklets' ||
     request.startsWith('react-native-worklets/');

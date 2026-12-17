@@ -13,7 +13,9 @@ test('the fourth code request from one client within a minute is refused with 42
       payload: { email: uniqueEmail(), type: 'sign-in' },
     });
 
-  const statuses = [await send(), await send(), await send(), await send()].map((response) => response.statusCode);
+  const statuses = [await send(), await send(), await send(), await send()].map(
+    (response) => response.statusCode,
+  );
 
   assert.deepEqual(statuses, [200, 200, 200, 429]);
 });
@@ -29,7 +31,12 @@ test('a different client is not held back by the first one hitting the limit', a
       payload: { email: uniqueEmail(), type: 'sign-in' },
     });
 
-  await Promise.all([send(first.client), send(first.client), send(first.client), send(first.client)]);
+  await Promise.all([
+    send(first.client),
+    send(first.client),
+    send(first.client),
+    send(first.client),
+  ]);
 
   assert.equal((await send(second.client)).statusCode, 200);
 });
@@ -45,9 +52,12 @@ test('a caller cannot dodge the limit by sending a different x-forwarded-for eac
       payload: { email: uniqueEmail(), type: 'sign-in' },
     });
 
-  const statuses = [await send('203.0.113.1'), await send('203.0.113.2'), await send('203.0.113.3'), await send('203.0.113.4')].map(
-    (response) => response.statusCode,
-  );
+  const statuses = [
+    await send('203.0.113.1'),
+    await send('203.0.113.2'),
+    await send('203.0.113.3'),
+    await send('203.0.113.4'),
+  ].map((response) => response.statusCode);
 
   assert.deepEqual(statuses, [200, 200, 200, 429]);
 });

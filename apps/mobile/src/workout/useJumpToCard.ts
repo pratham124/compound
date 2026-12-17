@@ -51,13 +51,16 @@ export function useJumpToCard({ cards, focus, onFocusHandled }: JumpToCardOption
   const latestShow = useLatest(show);
 
   // Cards are memoised, so this must keep its identity; `show` is read through a ref for that.
-  const onCardLaidOut = useCallback((id: WorkoutExerciseId, top: number) => {
-    tops.current.set(id, top);
+  const onCardLaidOut = useCallback(
+    (id: WorkoutExerciseId, top: number) => {
+      tops.current.set(id, top);
 
-    if (waiting.current === id) {
-      latestShow.current(id);
-    }
-  }, [latestShow]);
+      if (waiting.current === id) {
+        latestShow.current(id);
+      }
+    },
+    [latestShow],
+  );
 
   function flashTokenFor(id: WorkoutExerciseId) {
     return flash.id === id ? flash.token : 0;

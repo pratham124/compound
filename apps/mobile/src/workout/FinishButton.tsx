@@ -18,11 +18,21 @@ import { useAppearance } from '../theme/useAppearance.ts';
 import { WRAPPER_OFF_MS } from './loggerMotion.ts';
 
 const FINISH_HEIGHT = 36;
-const FINISH_SLOP = { top: (layout.minTouch - FINISH_HEIGHT) / 2, bottom: (layout.minTouch - FINISH_HEIGHT) / 2 };
+
+const FINISH_SLOP = {
+  top: (layout.minTouch - FINISH_HEIGHT) / 2,
+  bottom: (layout.minTouch - FINISH_HEIGHT) / 2,
+};
+
 const CHECK_PATH = 'M5 12.5l4.5 4.5L19 7.5';
 
 // ReduceMotion.Never, because the colour change is the only cue under Reduce Motion.
-const READY = { duration: 200, easing: Easing.bezier(...press.easing), reduceMotion: ReduceMotion.Never };
+const READY = {
+  duration: 200,
+  easing: Easing.bezier(...press.easing),
+  reduceMotion: ReduceMotion.Never,
+};
+
 const UNREADY = { duration: 150, reduceMotion: ReduceMotion.Never };
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -63,8 +73,18 @@ export function FinishButton({ complete, finishing, onFinish }: FinishButtonProp
       onPress={onFinish}
       style={[styles.finish, { backgroundColor: palette.accentSoft }]}
     >
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.fill, { backgroundColor: palette.accent }, fillStyle]} />
-      {finishing ? <ActivityIndicator color={complete ? palette.onAccent : palette.accent} /> : (
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          styles.fill,
+          { backgroundColor: palette.accent },
+          fillStyle,
+        ]}
+      />
+      {finishing ? (
+        <ActivityIndicator color={complete ? palette.onAccent : palette.accent} />
+      ) : (
         <>
           <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
             <AnimatedPath
@@ -76,7 +96,9 @@ export function FinishButton({ complete, finishing, onFinish }: FinishButtonProp
               strokeLinejoin="round"
             />
           </Svg>
-          <Animated.Text style={[type.subheadline, styles.strong, labelStyle]}>Finish</Animated.Text>
+          <Animated.Text style={[type.subheadline, styles.strong, labelStyle]}>
+            Finish
+          </Animated.Text>
         </>
       )}
     </PressableScale>

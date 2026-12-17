@@ -13,7 +13,9 @@ it('shows the selected exercise instructions, equipment and each image', async (
   expect(screen.getByRole('header', { name: 'Incline Dumbbell Press' })).toBeOnTheScreen();
   expect(screen.getByText('Dumbbell')).toBeOnTheScreen();
   expect(screen.getByText('Chest')).toBeOnTheScreen();
-  expect(screen.getByText(/Lie back on an incline bench with a dumbbell in each hand atop your thighs/)).toBeOnTheScreen();
+  expect(
+    screen.getByText(/Lie back on an incline bench with a dumbbell in each hand atop your thighs/),
+  ).toBeOnTheScreen();
   expect(screen.getByLabelText('Incline Dumbbell Press, picture 1 of 2')).toBeOnTheScreen();
   expect(screen.getByLabelText('Incline Dumbbell Press, picture 2 of 2')).toBeOnTheScreen();
 });

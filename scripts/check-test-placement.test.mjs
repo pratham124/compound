@@ -40,7 +40,9 @@ function check(files, staged = []) {
 
 describe('check-test-placement', () => {
   test('fails a test importing from another package, as the misplaced ticker test did', () => {
-    const result = check({ 'apps/server/src/x.test.ts': fromImport('../../../infra/local/ticker') });
+    const result = check({
+      'apps/server/src/x.test.ts': fromImport('../../../infra/local/ticker'),
+    });
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /apps\/server\/src\/x\.test\.ts/);
@@ -64,7 +66,8 @@ describe('check-test-placement', () => {
 
   test('passes imports that stay inside the package, including ../ paths', () => {
     const result = check({
-      'apps/mobile/src/navigation/shell.test.tsx': fromImport('../../app/_layout.tsx') + fromImport('../auth/AuthClientContext.tsx'),
+      'apps/mobile/src/navigation/shell.test.tsx':
+        fromImport('../../app/_layout.tsx') + fromImport('../auth/AuthClientContext.tsx'),
       'apps/server/src/identity/signIn.test.ts': fromImport('./testkit.ts'),
       'infra/local/tick.test.ts': fromImport('./tick.ts'),
       'scripts/verification/v.test.mjs': fromImport('../helper.mjs'),
@@ -74,19 +77,27 @@ describe('check-test-placement', () => {
   });
 
   test('passes a test that imports its own package plus a fixture from another package', () => {
-    const result = check({ 'apps/server/src/worker.test.ts': fromImport('./worker.ts') + fromImport('../../../infra/local/tick-body.ts') });
+    const result = check({
+      'apps/server/src/worker.test.ts':
+        fromImport('./worker.ts') + fromImport('../../../infra/local/tick-body.ts'),
+    });
 
     assert.equal(result.status, 0, result.stderr);
   });
 
   test('passes a test with no relative imports', () => {
-    const result = check({ 'apps/server/src/y.test.ts': fromImport('node:test') + fromImport('pg') });
+    const result = check({
+      'apps/server/src/y.test.ts': fromImport('node:test') + fromImport('pg'),
+    });
 
     assert.equal(result.status, 0, result.stderr);
   });
 
   test('lists every offender, not just the first', () => {
-    const result = check({ 'scripts/one.test.mjs': fromImport('../x/a.ts'), 'loadtest/two.test.mjs': fromImport('../scripts/b.ts') });
+    const result = check({
+      'scripts/one.test.mjs': fromImport('../x/a.ts'),
+      'loadtest/two.test.mjs': fromImport('../scripts/b.ts'),
+    });
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /scripts\/one\.test\.mjs/);
@@ -94,7 +105,10 @@ describe('check-test-placement', () => {
   });
 
   test('rejects any test file under apps/mobile/app/, even one with no imports', () => {
-    const result = check({ 'apps/mobile/app/index.test.tsx': '', 'apps/mobile/app/__tests__/index.ts': '' });
+    const result = check({
+      'apps/mobile/app/index.test.tsx': '',
+      'apps/mobile/app/__tests__/index.ts': '',
+    });
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /apps\/mobile\/app\/index\.test\.tsx/);
@@ -102,7 +116,10 @@ describe('check-test-placement', () => {
   });
 
   test('counts a staged test and an untracked one alike', () => {
-    const result = check({ 'apps/a/x.test.ts': fromImport('../../b/y'), 'apps/c/z.test.ts': fromImport('../../b/y') }, ['apps/a/x.test.ts']);
+    const result = check(
+      { 'apps/a/x.test.ts': fromImport('../../b/y'), 'apps/c/z.test.ts': fromImport('../../b/y') },
+      ['apps/a/x.test.ts'],
+    );
 
     assert.match(result.stderr, /apps\/a\/x\.test\.ts/);
     assert.match(result.stderr, /apps\/c\/z\.test\.ts/);

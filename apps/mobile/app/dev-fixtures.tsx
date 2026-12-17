@@ -8,6 +8,7 @@ import { SettingsProfileGroup } from '../src/components/SettingsProfileGroup.tsx
 import { SignOutGroup } from '../src/components/SignOutGroup.tsx';
 import { ExerciseFixtures } from '../src/exercises/ExerciseFixtures.tsx';
 import type { ProfileState } from '../src/profile/useProfile.ts';
+import { RoutineFixtures } from '../src/routines/RoutineFixtures.tsx';
 import { layout, radius, space, type } from '../src/theme/tokens.ts';
 import { useAppearance } from '../src/theme/useAppearance.ts';
 import { WorkoutFixtures } from '../src/workout/WorkoutFixtures.tsx';
@@ -21,7 +22,10 @@ const FIXTURES = [
       email: 'bartholomew.fitzgerald@northwind-industries-holdings.example.com',
     },
   },
-  { label: 'no name, relay email', user: { name: '', email: 'x7k2m9q4r1@privaterelay.appleid.com' } },
+  {
+    label: 'no name, relay email',
+    user: { name: '', email: 'x7k2m9q4r1@privaterelay.appleid.com' },
+  },
   {
     label: 'no name, long email',
     user: { name: '', email: 'bartholomew.fitzgerald@northwind-industries-holdings.example.com' },
@@ -29,7 +33,14 @@ const FIXTURES = [
 ] as const;
 
 const PROFILES = [
-  { label: 'profile', state: { kind: 'ready', profile: Profile.parse({ timeZone: 'America/Toronto', units: 'metric' }), save: { kind: 'idle' } } },
+  {
+    label: 'profile',
+    state: {
+      kind: 'ready',
+      profile: Profile.parse({ timeZone: 'America/Toronto', units: 'metric' }),
+      save: { kind: 'idle' },
+    },
+  },
   {
     label: 'profile worst',
     state: {
@@ -40,7 +51,11 @@ const PROFILES = [
   },
   {
     label: 'profile saving',
-    state: { kind: 'ready', profile: Profile.parse({ timeZone: 'America/Toronto', units: 'metric' }), save: { kind: 'saving', units: 'imperial' } },
+    state: {
+      kind: 'ready',
+      profile: Profile.parse({ timeZone: 'America/Toronto', units: 'metric' }),
+      save: { kind: 'saving', units: 'imperial' },
+    },
   },
   { label: 'profile loading', state: { kind: 'loading' } },
   { label: 'profile failed', state: { kind: 'failed' } },
@@ -60,6 +75,10 @@ export default function DevFixtures() {
 
   if (fixture === 'workout') {
     return <WorkoutFixtures />;
+  }
+
+  if (fixture === 'routines') {
+    return <RoutineFixtures />;
   }
 
   return (
@@ -83,9 +102,19 @@ export default function DevFixtures() {
             key={label}
             accessibilityRole="button"
             onPress={() => setProfileIndex(index)}
-            style={[styles.chip, { backgroundColor: index === profileIndex ? palette.accent : palette.card }]}
+            style={[
+              styles.chip,
+              { backgroundColor: index === profileIndex ? palette.accent : palette.card },
+            ]}
           >
-            <Text style={[type.footnote, { color: index === profileIndex ? palette.onAccent : palette.label }]}>{label}</Text>
+            <Text
+              style={[
+                type.footnote,
+                { color: index === profileIndex ? palette.onAccent : palette.label },
+              ]}
+            >
+              {label}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -95,9 +124,19 @@ export default function DevFixtures() {
             key={label}
             accessibilityRole="button"
             onPress={() => setSelected(index)}
-            style={[styles.chip, { backgroundColor: index === selected ? palette.accent : palette.card }]}
+            style={[
+              styles.chip,
+              { backgroundColor: index === selected ? palette.accent : palette.card },
+            ]}
           >
-            <Text style={[type.footnote, { color: index === selected ? palette.onAccent : palette.label }]}>{label}</Text>
+            <Text
+              style={[
+                type.footnote,
+                { color: index === selected ? palette.onAccent : palette.label },
+              ]}
+            >
+              {label}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -108,5 +147,10 @@ export default function DevFixtures() {
 const styles = StyleSheet.create({
   content: { flexGrow: 1, justifyContent: 'center', gap: space.xxl, padding: layout.screenMargin },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { minHeight: layout.minTouch, justifyContent: 'center', paddingHorizontal: space.lg, borderRadius: radius.capsule },
+  chip: {
+    minHeight: layout.minTouch,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.capsule,
+  },
 });

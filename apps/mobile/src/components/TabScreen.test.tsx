@@ -15,7 +15,9 @@ describe('TabScreen header', () => {
   });
 
   it('lines the trailing button up with the top of the title block when there is a subtitle', async () => {
-    await render(<TabScreen title="Today" subtitle={<Text>Morning.</Text>} trailing={<Text>button</Text>} />);
+    await render(
+      <TabScreen title="Today" subtitle={<Text>Morning.</Text>} trailing={<Text>button</Text>} />,
+    );
 
     expect(headerStyle().alignItems).toBe('flex-start');
     expect(screen.getByText('Morning.')).toBeOnTheScreen();

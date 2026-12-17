@@ -1,34 +1,156 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { glassEdge, layout, press, radius } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { PressableScale } from './PressableScale.tsx';
+import { GlassIconButton, hasLiquidGlass } from './GlassIconButton.tsx';
+import { PressableScale, type GlyphPress } from './PressableScale.tsx';
 
-const CLOSE_SIZE = 36;
-const CLOSE_GLYPH = 14;
-const CLOSE_SLOP = (layout.minTouch - CLOSE_SIZE) / 2;
+/** Size of every round glass button at the top of a sheet or full-screen step. */
+export const SHEET_BUTTON_SIZE = 36;
+const GLYPH_SIZE = 14;
+const SLOP = (layout.minTouch - SHEET_BUTTON_SIZE) / 2;
+
+function SheetGlyph({ path }: { path: string }) {
+  const { palette } = useAppearance();
+
+  return (
+    <Svg width={GLYPH_SIZE} height={GLYPH_SIZE} viewBox="0 0 12 12" accessible={false}>
+      <Path
+        d={path}
+        fill="none"
+        stroke={palette.label}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function SheetGlassButton({
+  label,
+  path,
+  glyphPress,
+  onPress,
+}: {
+  label: string;
+  path: string;
+  glyphPress: GlyphPress;
+  onPress: () => void;
+}) {
+  return (
+    <GlassIconButton
+      label={label}
+      diameter={SHEET_BUTTON_SIZE}
+      depth="edge"
+      glyphPress={glyphPress}
+      onPress={onPress}
+      glyph={<SheetGlyph path={path} />}
+    />
+  );
+}
 
 /** The round glass close button at the top right of a sheet, the way current iOS sheets close. */
 export function SheetCloseButton({ onPress }: { onPress: () => void }) {
+  return (
+    <SheetGlassButton
+      label="Close"
+      path="M1.5 1.5l9 9M10.5 1.5l-9 9"
+      glyphPress={press.glyph.close}
+      onPress={onPress}
+    />
+  );
+}
+
+const BACK_PATH = 'M8 1.5L3.5 6 8 10.5';
+
+/** The same glass button pointing back, for the top left of a step that has a step before it. */
+export function SheetBackButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <SheetGlassButton
+      label={label}
+      path={BACK_PATH}
+      glyphPress={press.glyph.back}
+      onPress={onPress}
+    />
+  );
+}
+
+// Sits in a native stack header (`headerLeft` / `headerRight`), where iOS already wraps custom buttons in system Liquid Glass.
+function NativeHeaderButton({
+  label,
+  path,
+  glyphPress,
+  onPress,
+}: {
+  label: string;
+  path: string;
+  glyphPress: GlyphPress;
+  onPress: () => void;
+}) {
   const { palette } = useAppearance();
+  const liquid = hasLiquidGlass();
 
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel="Close"
-      hitSlop={CLOSE_SLOP}
-      glyphPress={press.glyph.close}
+      accessibilityLabel={label}
+      hitSlop={SLOP}
+      pressedScale={press.iconScale}
+      glyphPress={glyphPress}
       onPress={onPress}
-      style={[styles.close, { backgroundColor: palette.glass, boxShadow: glassEdge(palette) }]}
+      style={[
+        styles.nativeHeaderButton,
+        liquid ? null : { backgroundColor: palette.glass, boxShadow: glassEdge(palette) },
+      ]}
     >
-      <Svg width={CLOSE_GLYPH} height={CLOSE_GLYPH} viewBox="0 0 12 12">
-        <Path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke={palette.label} strokeWidth={1.8} strokeLinecap="round" />
-      </Svg>
+      <SheetGlyph path={path} />
     </PressableScale>
   );
 }
 
+export function SheetEditButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <NativeHeaderButton
+      label={label}
+      path="M2 10l.6-2.6L8.2 1.8l2 2-5.6 5.6z"
+      glyphPress={press.glyph.edit}
+      onPress={onPress}
+    />
+  );
+}
+
+/** Native stack header back button for modal screens that don't get a system back chevron. */
+export function HeaderBackButton({
+  label = 'Back',
+  onPress,
+}: {
+  label?: string;
+  onPress: () => void;
+}) {
+  return (
+    <NativeHeaderButton
+      label={label}
+      path={BACK_PATH}
+      glyphPress={press.glyph.back}
+      onPress={onPress}
+    />
+  );
+}
+
+/** An empty slot the size of a sheet button, so a centred title stays centred. */
+export function SheetButtonSpacer() {
+  return <View style={styles.spacer} />;
+}
+
 const styles = StyleSheet.create({
-  close: { width: CLOSE_SIZE, height: CLOSE_SIZE, borderRadius: radius.capsule, alignItems: 'center', justifyContent: 'center' },
+  nativeHeaderButton: {
+    width: SHEET_BUTTON_SIZE,
+    height: SHEET_BUTTON_SIZE,
+    borderRadius: radius.capsule,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spacer: { width: SHEET_BUTTON_SIZE, height: SHEET_BUTTON_SIZE },
 });

@@ -153,8 +153,7 @@ html.larger .tbl{--cols:2rem minmax(0,1fr) minmax(0,1fr) 44px}
 .tagrow{grid-column:2 / -1;padding:0 0 4px}
 .tag{display:inline-flex;align-items:center;gap:4px;font-size:.7059rem;line-height:.9412rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:999px}
 .tag svg{width:11px;height:11px}
-.addset,.addex{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;background:transparent;color:var(--accent);font-size:.9412rem;font-weight:600;cursor:pointer;border-radius:var(--r-btn)}
-.addex{min-height:50px;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.addset{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border:0;background:transparent;color:var(--accent);font-size:.9412rem;font-weight:600;cursor:pointer;border-radius:var(--r-btn)}
 .collapsed{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;border:0;background:transparent;padding:0;text-align:left;cursor:pointer}
 .collapsed .r{display:flex;align-items:center;gap:8px;color:var(--secondary);flex:none}
 .collapsed svg.chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -333,9 +332,6 @@ html.larger .lrow:has(.blob) > .tv{padding-left:calc(2.2rem + 12px)}
 .lrow[aria-expanded="true"] .ac svg{transform:rotate(90deg)}
 .dayex{display:flex;flex-direction:column;gap:6px;margin:0 0 6px calc(2.2rem + 12px)}
 .dayh .stk b{font-family:var(--display-font);font-variation-settings:"SOFT" 100,"WONK" 0;font-optical-sizing:auto}
-.ed{position:relative;margin:2px 8px 10px;padding:12px;background:var(--bg);border-radius:18px;display:flex;flex-direction:column;gap:12px}
-.ed-g{min-width:0}
-.ed-l{display:block;color:var(--secondary);font-weight:600;margin:0 0 6px 4px}
 .sc{position:relative;display:flex;align-items:center;height:3.3rem;border-radius:999px;background:var(--accent-soft)}
 .sc-in{display:flex;align-items:center;flex:1;height:100%;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
 .sc-i{flex:1 1 0;min-width:44px;height:100%;border:0;background:transparent;color:var(--label);font:inherit;padding:0;display:grid;place-items:center;font-variant-numeric:tabular-nums;cursor:pointer}
@@ -345,6 +341,76 @@ html.larger .lrow:has(.blob) > .tv{padding-left:calc(2.2rem + 12px)}
 .sc-i.d0{flex:1.25 1 0;cursor:default;font-size:1.2941rem;line-height:1.647rem;font-weight:600;letter-spacing:-.01em;opacity:1;padding-bottom:3px}
 .sc .notch{position:absolute;left:50%;bottom:.3rem;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:var(--accent);pointer-events:none}
 .sc-i:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;border-radius:999px}
+/* Link rows (routine page days, Train's routines): name, one grey summary line, chevron; inset separators; no blobs */
+.lcard{background:var(--card);border-radius:24px;padding:4px 0}
+.lnk{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;position:relative}
+.lnk + .lnk::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--sep)}
+.lnk .tx{flex:1;min-width:0}
+.lnk b{display:block;font-weight:600}
+.lnk .s{display:block;color:var(--secondary);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lnk .tg{font:600 1rem var(--display-font);font-variant-numeric:tabular-nums}
+.lnk .val{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.lnk .val small{display:block;color:var(--secondary);font-size:.76rem}
+.lnk.act{min-height:52px}
+.lnk.act b{color:var(--accent)}
+.card .lst .lnk{padding-left:0;padding-right:0}
+.card .lst .lnk + .lnk::before{left:0}
+.lnk > svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--secondary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pinfoot{position:absolute;left:0;right:0;bottom:96px;padding:12px 16px;background:var(--bg);z-index:4}
+/* New routine: two full-screen steps (name, then days), clay buttons, number strips and the hold menu */
+.clay{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:600;cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.16),0 8px 16px -8px color-mix(in srgb,var(--accent) 55%,transparent)}
+.clay svg{width:20px;height:20px}
+.clay.round{width:64px;height:64px;min-height:0;padding:0}
+.clay.round svg{width:26px;height:26px}
+.clay.block{width:100%;min-height:54px;font-size:1rem}
+.nr{position:absolute;inset:0;padding-top:54px;display:flex;flex-direction:column}
+.nr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px 8px}
+.icb{width:40px;height:40px;margin:2px;border:0;border-radius:20px;display:grid;place-items:center;background:var(--bg);color:var(--label);cursor:pointer}
+.icb svg{width:20px;height:20px}
+.icb.glass{width:36px;height:36px;background:color-mix(in srgb,var(--card) 72%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--label) 12%,transparent)}
+.icb.glass svg{width:14px;height:14px}
+.icb.ok{width:36px;height:36px}
+.icb.ok svg{width:18px;height:18px}
+.icb.ok{background:var(--accent);color:var(--on-accent);box-shadow:inset 0 2px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.16),0 8px 16px -8px color-mix(in srgb,var(--accent) 55%,transparent)}
+.nr-rename{display:flex;align-items:center;gap:6px;min-height:36px;max-width:60%;padding:0 12px;border:0;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 1px 0 var(--glass-edge),0 0 0 .5px var(--glass-line);color:var(--label);font:inherit;font-weight:600}
+.nr-rename b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nr-rename svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--secondary);stroke-width:2;stroke-linejoin:round}
+.nr-dots{display:flex;gap:6px}
+.nr-dots i{width:8px;height:8px;border-radius:4px;background:var(--sep-strong)}
+.nr-dots i.on{width:22px;background:var(--accent)}
+.nr-body{flex:1;overflow:hidden;padding:0 16px;position:relative}
+.nr-ask{margin:30px 2px 22px;font-size:2rem;line-height:1.1}
+.nr-name{width:100%;border:0;border-bottom:2px solid var(--accent);background:none;padding:4px 2px 8px;font:600 2rem var(--display-font);font-variation-settings:"SOFT" 100;color:var(--label)}
+.nr-foot{display:flex;align-items:center;gap:12px;padding:12px 16px 30px}
+.nr-seg{display:flex;gap:6px;padding:4px;background:var(--card);border-radius:999px;margin:2px 0 14px}
+.nr-seg button{flex:1;min-height:44px;border:0;border-radius:999px;background:none;color:var(--secondary);font:inherit;font-weight:600}
+.nr-seg button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+.nr-seg button.pl{flex:0 0 44px;color:var(--accent);display:grid;place-items:center}
+.nr-seg button.pl svg{width:18px;height:18px}
+.nr-day{margin:4px 2px 12px}
+.nr-day h2{margin:0;font-size:1.65rem}
+.nr-ex{background:var(--card);border-radius:22px;padding:14px 14px 14px 16px;margin-bottom:10px}
+.nr-ex b{display:block;min-height:44px;line-height:44px;font-weight:600;font-size:1rem;margin-bottom:6px}
+.nr-wl{display:flex;align-items:center;gap:10px}
+.nr-wl + .nr-wl{margin-top:8px}
+.nr-wl small{width:34px;color:var(--secondary);font-size:.76rem}
+.nr-wheel{position:relative;flex:1;min-width:0;height:52px;border-radius:14px;background:var(--bg);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.nr-wheel .hl{position:absolute;left:50%;top:6px;width:46px;height:40px;margin-left:-23px;border-radius:13px;background:var(--accent)}
+.nr-wheel span{position:relative;flex:none;width:46px;text-align:center;color:var(--secondary);font-weight:500;font-variant-numeric:tabular-nums}
+.nr-wheel span.cur{color:var(--on-accent);font:600 1.18rem var(--display-font)}
+.nr-wheel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--bg),transparent 22%,transparent 78%,var(--bg))}
+.nr-add{width:100%;min-height:56px;border:2px dashed var(--sep-strong);border-radius:22px;background:transparent;color:var(--accent);font:inherit;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.nr-add .pl{width:28px;height:28px;border-radius:14px;background:var(--accent-soft);display:grid;place-items:center}
+.nr-add .pl svg{width:16px;height:16px}
+.nr-dim{position:absolute;inset:0;background:rgba(30,43,39,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:2}
+.nr-lift{position:relative;z-index:3}
+.nr-slot{height:0}
+.nr-drag{position:relative;z-index:3;transform:translateY(-14px) scale(1.03)}
+.nr-drag .nr-ex{box-shadow:0 22px 40px -18px rgba(20,40,33,.55)}
+.nr-menu{width:230px;margin:8px 0 14px auto;background:var(--card);border-radius:16px;overflow:hidden;box-shadow:0 20px 40px -18px rgba(20,40,33,.55)}
+.nr-menu button{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:0 16px;border:0;background:none;color:var(--label);font:inherit;text-align:left}
+.nr-menu button + button{border-top:1px solid var(--sep)}
+.nr-menu .red{color:var(--danger)}
 /* Rest pill: soft hourglass, quiet text buttons, filled Skip */
 .rest.hg{padding:1px 8px 1px 10px;gap:2px 8px;align-items:center;justify-content:space-between}
 .hg .grp2{display:flex;align-items:center;gap:10px;min-width:0}
@@ -693,6 +759,10 @@ const I = {
   car:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3l2-5h12l2 5v3zM4 15v2.500M20 15v2.500M7.500 12h.01M16.500 12h.01"/></svg>',
   info:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
   bell:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 2H4.500zM10 21h4"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  close:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-5.2L16.4 3.6l4 4L9.2 18.8z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6l9 6-9 6z"/></svg>',
   back:'<svg class="bk" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   signal:'<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.500" width="3" height="6.500" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>',
   wifi:'<svg width="17" height="12" viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M1.500 4.300a10 10 0 0 1 14 0M4 7a6.500 6.500 0 0 1 9 0"/><circle cx="8.500" cy="10" r="1.100" fill="currentColor" stroke="none"/></svg>',
@@ -905,7 +975,7 @@ function logger(theme) {
       <button class="collapsed" type="button" aria-expanded="false">
         <span><span class="t-head display" style="display:block">${DATA.logger.ex3}</span><span class="t-foot sec" style="display:block">Dumbbells</span><span class="t-foot sec" style="display:block;margin-top:2px">Last time: 24 kg for 10, 10, 10</span></span>
         <span class="r">${right}${I.chev}</span></button></section>
-    <button class="addex" type="button">Add exercise</button>
+    <button class="nr-add" type="button"><span class="pl">${I.plus}</span>Add exercise</button>
   </div>`;
   const rest = restHtml();
   const lhead = `<div class="lhead">
@@ -1191,20 +1261,26 @@ const weekStrip = () => {
   return `<div class="wk" role="group" aria-label="This week, Monday to Sunday">${dots.map(([l, a, c]) =>
     `<div class="wd ${c}" role="img" aria-label="${a}"><span class="t-cap wl" aria-hidden="true">${l}</span><i></i></div>`).join('')}</div>`;
 };
-const startBtn = n => `<button class="cta" type="button">Start ${n}</button>`;
-const rwRow = (day, name, sum, extra) => R({icon: extra ? 'feet' : 'dumbbell', k: extra ? 'h' : 'a', title: name, sub: extra ? day : `${day}, ${DATA.routine.name}`, chip: extra ? appleChip : '', val: sum.split(', ')[0], vsub: sum.split(', ')[1] || ''});
+const startBtn = n => `<button class="clay block" type="button" style="margin-top:14px">${I.play}Start ${n}</button>`;
+const lnkVal = (title, sub, val, vsub, chip = '') => `<div class="lnk" role="button" tabindex="0"><span class="tx"><b>${title}</b><span class="s">${sub}</span>${chip}</span><span class="val"><b>${val}</b>${vsub ? `<small>${vsub}</small>` : ''}</span>${chevR}</div>`;
+const lnkAction = label => `<div class="lnk act" role="button" tabindex="0"><span class="tx"><b>${label}</b></span>${chevR}</div>`;
+const rwRow = (day, name, sum, extra) => {
+  const [val, vsub = ''] = sum.split(', ');
+  return lnkVal(name, extra ? day : `${day}, ${DATA.routine.name}`, val, vsub, extra ? appleChip : '');
+};
 const recentRows = () => DATA.week.all.slice(0, 4).map(r => rwRow(...r)).join('');
 const weekCard = () => `<section class="card" aria-label="This week">
   <div class="chead"><h2 class="t-head display">This week</h2><span class="t-sub sec num">${plural(DATA.week.all.length, 'workout')}</span></div>
-  ${weekStrip()}<div class="lst">${DATA.week.all.length ? recentRows() + seeAll('See all workouts') : empty('No workouts this week.')}</div></section>`;
+  ${weekStrip()}<div class="lst">${DATA.week.all.length ? recentRows() + lnkAction('See all workouts') : empty('No workouts this week.')}</div></section>`;
 const tHdr = sub => `<header class="hd"><div><h1 class="t-large display">Train</h1>${sub ? `<p class="t-sub sec" style="margin:0">${sub}</p>` : ''}</div>
   <button class="pbtn glass" type="button" aria-label="Search exercises">${I.search}</button></header>`;
 const triSvg = () => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="ring" cx="18" cy="18" r="17.25"/><path class="tri" d="M15 12.5L24.5 18 15 23.5Z"/></svg>`;
 const startRound = (n, next) => `<button class="rs${next ? ' next' : ''}" type="button" aria-label="Start ${n}">${triSvg()}</button>`;
-const dayRow = (d, i) => R({div: true, icon: 'dumbbell', title: d.n, sub: lastTxt(d), chip: i === NEXT_DAY ? nextChip : '', ac: startRound(d.n, i === NEXT_DAY)});
+const dayRow = (d, i) => `<div class="lnk" role="button" tabindex="0"><span class="tx"><b>${d.n}</b><span class="s">${lastTxt(d)}</span>${i === NEXT_DAY ? nextChip : ''}</span>${startRound(d.n, i === NEXT_DAY)}</div>`;
 const prRow = (n, sub, d) => { const [w, r] = sub.split(' for '); return R({icon: 'trophy', title: n, sub: d, val: w, vsub: `for ${r}`}); };
+const trainPrRow = (n, sub, d) => { const [w, r] = sub.split(' for '); return lnkVal(n, d, w, `for ${r}`); };
 const prGroup = () => `<section aria-label="Personal records">${grpHead('Personal records')}
-  <div class="grp">${DATA.prTop.length ? DATA.prTop.map(r => prRow(...r)).join('') + seeAll('See all records') : empty('No records yet. Finish a workout to set one.')}</div></section>`;
+  <div class="lcard">${DATA.prTop.length ? DATA.prTop.map(r => trainPrRow(...r)).join('') + lnkAction('See all records') : empty('No records yet. Finish a workout to set one.')}</div></section>`;
 const trainShell = (th, id, inner) => frame(th, `<div class="pad">${inner}</div>`, tabbar('Train') + chatBtn(), id);
 
 /* ---------- Train home (no workout running) ---------- */
@@ -1214,12 +1290,14 @@ const trainHome = th => trainShell(th, 'train', `${tHdr()}
     <p class="t-sub sec" style="margin:2px 0 0">${DATA.routine.name}, day ${NEXT_DAY + 1} of ${DAYS.length}</p>
     <p class="t-sub sec" style="margin:0">${lastTxt(DAYS[NEXT_DAY])}, ${plural(DAYS[NEXT_DAY].ex.length, 'exercise')}</p>
     <p class="t-call sec" style="margin:8px 0 0">${DAYS[NEXT_DAY].ex.slice(0, 3).map(e => e[0]).join(', ')}${DAYS[NEXT_DAY].ex.length > 3 ? `, and ${DAYS[NEXT_DAY].ex.length - 3} more` : ''}</p>
-    ${startBtn(DAYS[NEXT_DAY].n)}</section>` : `<section class="card" aria-label="No routines"><h2 class="t-title2 display" style="margin:0">No routines yet</h2><p class="t-sub sec" style="margin:2px 0 0">Create one to see what's next.</p><button class="cta" type="button">New routine</button></section>`}
+    ${startBtn(DAYS[NEXT_DAY].n)}</section>` : `<section class="card" aria-label="No routines" style="padding-top:20px"><h2 class="t-title2 display" style="margin:0">No routines yet</h2><p class="t-sub sec" style="margin:4px 0 16px;max-width:28ch">Make one and Train shows which day is next.</p><button class="clay" type="button">${I.plus}Make a routine</button></section>`}
   ${weekCard()}
   ${DAYS.length ? `<section aria-label="${DATA.routine.name}"><div class="gh gh2 t-sub"><h2>${DATA.routine.name}</h2><button class="gh-edit" type="button" aria-label="Reorder days">Edit</button></div>
-    <div class="grp">${DAYS.map(dayRow).join('')}</div></section>` : ''}
+    <div class="lcard">${DAYS.map(dayRow).join('')}</div></section>` : ''}
   <section aria-label="Other routines">${grpHead('Other routines')}
-    <div class="grp">${DATA.routine.other.map(([n, c]) => R({icon: 'list', k: 'h', title: n, sub: plural(c, 'day')})).join('')}${lrowLink('New routine')}${lrowLink('Start empty workout')}</div></section>
+    <div class="lcard">${DATA.routine.other.map(([n, c]) => lnk(n, plural(c, 'day'))).join('')}</div>
+    <button class="nr-add" type="button" style="margin-top:10px"><span class="pl">${I.plus}</span>New routine</button>
+    <div class="lcard" style="margin-top:10px">${lnkAction('Start empty workout')}</div></section>
   ${prGroup()}`);
 
 /* ---------- Trends ---------- */
@@ -1375,48 +1453,74 @@ function exerciseDetail(th) {
     <div class="gh t-foot" style="margin-top:16px">How to do it</div>
     <div class="card" style="padding:6px 16px"><ol class="steps">${steps.map(t => `<li class="t-call">${t}</li>`).join('')}</ol></div>`);
 }
-const tgt = ([n, sets, reps]) => R({div: true, title: n, val: `${sets} × ${reps}`, ac: ''});
+const lnk = (title, sub) => `<div class="lnk" role="button" tabindex="0"><span class="tx"><b>${title}</b><span class="s">${sub}</span></span>${chevR}</div>`;
+const exLine = ([n, sets, reps]) => `<div class="lnk" role="listitem" aria-label="${n}, ${plural(sets, 'set')} of ${plural(reps, 'rep')}"><span class="tx"><b>${n}</b></span><span class="tg">${sets} × ${reps}</span></div>`;
 function routineDetail(th) {
-  const day = (d, i) => {
-    const open = i === 0, head = R({icon: 'dumbbell', title: d.n, sub: `${plural(d.ex.length, 'exercise')}, ${d.last ? 'last done ' + d.last : 'not done yet'}`, chip: i === NEXT_DAY ? nextChip : '', ac: chevR}).replace('class="lrow"', `class="lrow" aria-expanded="${open}"`);
-    return head + (open ? `<div class="dayex">${d.ex.map(tgt).join('')}</div>` : '');
-  };
-  return pushed(th, 'routine', 'Train', `${backBtn('Train', txtBtn('Edit'))}${pageH(DATA.routine.name, 'Current routine')}
-    <div class="grp" style="margin-top:12px">${DAYS.map(day).join('')}${lrowLink('Add a day')}</div>`);
+  const editBtn = `<button class="pbtn glass" type="button" aria-label="Edit routine">${I.pencil}</button>`;
+  return pushed(th, 'routine', 'Train', `${backBtn('Train', editBtn)}${pageH(DATA.routine.name, plural(DAYS.length, 'day'))}
+    <div class="lcard" style="margin-top:12px">${DAYS.map(d => lnk(d.n, d.ex.length ? d.ex.map(e => e[0]).join(', ') : 'No exercises yet')).join('')}</div>
+    <button class="nr-add" type="button" style="margin-top:12px"><span class="pl">${I.plus}</span>Add a day</button>`);
 }
 function dayPage(th) {
   const d = DAYS[0];
-  if (!d) return pushed(th, 'day', 'Train', `${backBtn(DATA.routine.name)}${empty('No days yet.', lrowLink('Add a day'))}`);
-  return pushed(th, 'day', 'Train', `${backBtn(DATA.routine.name)}${pageH(d.n, `${DATA.routine.name}, day 1 of ${DAYS.length}, ${d.last ? 'last done ' + d.last : 'not done yet'}`)}
-    <div class="grp" style="margin-top:12px">${d.ex.map(([n, sets, reps]) => R({icon: 'dumbbell', title: n, val: `${sets} × ${reps}`})).join('')}</div>
-    ${startBtn(d.n)}`);
+  if (!d) return pushed(th, 'day', 'Train', `${backBtn(DATA.routine.name)}${empty('No days yet.', '<button class="nr-add" type="button"><span class="pl">' + I.plus + '</span>Add a day</button>')}`);
+  return pushed(th, 'day', 'Train', `${backBtn(DATA.routine.name)}${pageH(d.n, `${DATA.routine.name} · Day 1 of ${DAYS.length}`)}
+    <div class="lcard" role="list" style="margin-top:12px">${d.ex.map(exLine).join('')}</div>
+    <div class="pinfoot"><button class="clay block" type="button">${I.play}Start ${d.n}</button></div>`);
 }
 const txtBtn = label => `<button class="tbtn t-body" type="button">${label}</button>`;
-/* Scrubber (number-control-options.html, variant A): the centre value is a slider, its neighbours are buttons */
-const NC = {sets: {label: 'Sets', unit: 'set', min: 1, max: 10}, reps: {label: 'Reps', unit: 'rep', min: 1, max: 30}};
+/* ARIA for a number control whose centre value is a slider (the budget scrubber and the New routine strip) */
 const sliderAttrs = (label, min, max, now, text) => `role="slider" tabindex="0" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${now}" aria-valuetext="${text}"`;
-function ctlA(k, v) {
-  const {label, unit, min, max} = NC[k];
-  const items = [-2, -1, 0, 1, 2].map(d => {
-    const n = v + d, a = Math.abs(d);
-    if (n < min || n > max) return `<span class="sc-i d${a} empty" aria-hidden="true"></span>`;
-    if (d === 0) return `<div class="sc-i d0 display" ${sliderAttrs(label, min, max, v, plural(v, unit))}>${v}</div>`;
-    return `<button class="sc-i d${a}" type="button" aria-label="${plural(n, unit)}">${n}</button>`;
-  }).join('');
-  return `<div role="group" aria-label="${label}" class="sc"><div class="sc-in">${items}</div><i class="notch" aria-hidden="true"></i></div>`;
-}
+/* New routine number strip: the current value sits in the accent pill, its neighbours either side, and it swipes with momentum */
+const wheel = (label, unit, cur, max) => {
+  const nums = [-3, -2, -1, 0, 1, 2, 3].map(d => cur + d)
+    .map(n => n < 1 || n > max ? '<span aria-hidden="true"></span>' : n === cur ? `<span class="cur">${n}</span>` : `<span>${n}</span>`).join('');
+  return `<div class="nr-wl"><small>${label}</small><div class="nr-wheel" ${sliderAttrs(label, 1, max, cur, plural(cur, unit))} title="Opens a number pad to type the value"><i class="hl"></i>${nums}</div></div>`;
+};
+const nrCard = (n, sets, reps) => `<div class="nr-ex" aria-label="${n}, ${plural(sets, 'set')} of ${plural(reps, 'rep')}"><b>${n}</b>${wheel('Sets', 'set', sets, 10)}${wheel('Reps', 'rep', reps, 999)}</div>`;
+const nrDots = step => `<div class="nr-dots" aria-label="Step ${step} of 2"><i${step === 1 ? ' class="on"' : ''}></i><i${step === 2 ? ' class="on"' : ''}></i></div>`;
 function newRoutine(th) {
-  const plain = ([n, sets, reps]) => R({div: true, icon: 'dumbbell', title: n, val: `${sets} × ${reps}`});
-  const open = R({icon: 'dumbbell', title: 'Lat pulldown', val: '3 × 10', ac: chevR}).replace('class="lrow"', 'class="lrow" aria-expanded="true" aria-label="Lat pulldown, 3 sets of 10 reps, editing"')
-    + `<div class="ed"><div class="ed-g"><span class="ed-l t-sub">Sets</span>${ctlA('sets', 3)}</div><div class="ed-g"><span class="ed-l t-sub">Reps</span>${ctlA('reps', 10)}</div></div>`;
-  const dayBlock = (name, rows) => `<section aria-label="${name}"><div class="grp">${R({div: true, icon: 'list', k: 'h', title: name, sub: 'Day', cls: 'dayh', ac: ''})}${rows}${lrowLink('Add exercise')}</div></section>`;
-  const body = `<div class="pad subs"><div class="mhead"><button class="tbtn t-body l" type="button">Cancel</button><h1 class="t-head display">New routine</h1><button class="tbtn t-body strong r" type="button">Save</button></div>
-    <div class="field"><input type="text" value="Push pull legs" aria-label="Routine name" placeholder="Routine name"></div>
-    ${dayBlock('Push', plain(['Bench press', 3, 8]) + plain(['Overhead press', 3, 10]))}
-    ${dayBlock('Pull', open + plain(['Barbell row', 3, 8]))}
-    ${dayBlock('Legs', plain(['Back squat', 3, 5]) + plain(['Romanian deadlift', 3, 8]))}
-    <div class="grp">${lrowLink('Add a day')}</div></div>`;
+  const body = `<div class="nr" style="background:var(--card)"><div class="nr-top"><span style="width:40px"></span>${nrDots(1)}<button class="icb glass" type="button" aria-label="Close">${I.close}</button></div>
+    <div class="nr-body"><h1 class="display nr-ask">What do you want to call it?</h1>
+      <input class="nr-name" type="text" value="Push pull legs" aria-label="Routine name"></div>
+    <div class="nr-foot" style="justify-content:flex-end"><button class="clay round" type="button" aria-label="Next">${I.arrow}</button></div></div>`;
   return frame(th, body, '', 'newroutine');
+}
+/* The days step mid-drag: Bench press is held and slid below Overhead press, which has moved up into its place */
+function newRoutineDays(th) {
+  const body = `<div class="nr" style="background:var(--bg)"><div class="nr-top"><button class="icb glass" type="button" aria-label="Back to the name">${I.back}</button>${nrDots(2)}<button class="icb ok" type="button" aria-label="Save">${I.check}</button></div>
+    <div class="nr-body">
+      <div class="nr-seg" role="tablist"><button role="tab" aria-selected="true">Push</button><button role="tab" aria-selected="false">Pull</button><button role="tab" aria-selected="false">Legs</button><button class="pl" aria-label="Add a day">${I.plus}</button></div>
+      <div class="nr-day"><h2 class="display">Push</h2><div class="t-sub sec">Day 1 of 3</div></div>
+      ${nrCard('Overhead press', 3, 10)}
+      <div class="nr-slot" aria-hidden="true"></div>
+      <div class="nr-drag" aria-label="Bench press, being moved">${nrCard('Bench press', 3, 8)}</div>
+      <button class="nr-add" type="button"><span class="pl">${I.plus}</span>Add an exercise</button></div>
+    <div class="nr-foot"><button class="clay block" type="button">Next: Pull ${I.arrow}</button></div></div>`;
+  return frame(th, body, '', 'newroutineday');
+}
+/* A card held and let go without sliding: its menu, anchored under it. Moving is by dragging, so it has no Move items */
+/* Editing a saved routine (Edit routine on its page): an edit sheet with ✕ and Save, the routine's name as the rename button, no step dots */
+function newRoutineEdit(th) {
+  const rename = `<button class="nr-rename" type="button" aria-label="Rename routine"><b>${DATA.routine.name}</b>${I.pencil}</button>`;
+  const body = `<div class="nr" style="background:var(--bg)"><div class="nr-top"><button class="icb glass" type="button" aria-label="Close">${I.close}</button>${rename}<button class="icb ok" type="button" aria-label="Save">${I.check}</button></div>
+    <div class="nr-body">
+      <div class="nr-seg" role="tablist"><button role="tab" aria-selected="true">Upper A</button><button role="tab" aria-selected="false">Lower A</button><button class="pl" aria-label="Add a day">${I.plus}</button></div>
+      <div class="nr-day"><h2 class="display">Upper A</h2><div class="t-sub sec">Day 1 of 2</div></div>
+      ${nrCard('Bench press', 3, 8)}${nrCard('Seated cable row', 3, 10)}</div>
+    <div class="nr-foot"><button class="clay block" type="button">Next: Lower A ${I.arrow}</button></div></div>`;
+  return frame(th, body, '', 'newroutineedit');
+}
+function newRoutineMenu(th) {
+  const body = `<div class="nr" style="background:var(--bg)"><div class="nr-top"><button class="icb glass" type="button" aria-label="Back to the name">${I.back}</button>${nrDots(2)}<button class="icb ok" type="button" aria-label="Save">${I.check}</button></div>
+    <div class="nr-body">
+      <div class="nr-seg" role="tablist"><button role="tab" aria-selected="true">Push</button><button role="tab" aria-selected="false">Pull</button><button role="tab" aria-selected="false">Legs</button><button class="pl" aria-label="Add a day">${I.plus}</button></div>
+      <div class="nr-day"><h2 class="display">Push</h2><div class="t-sub sec">Day 1 of 3</div></div>
+      <div class="nr-lift">${nrCard('Bench press', 3, 8)}
+        <div class="nr-menu" role="menu" aria-label="Bench press"><button role="menuitem">Swap exercise</button><button role="menuitem" class="red">Remove</button></div></div>
+      ${nrCard('Overhead press', 3, 10)}</div>
+    <div class="nr-foot"><button class="clay block" type="button">Next: Pull ${I.arrow}</button></div></div>`;
+  return frame(th, body, '', 'newroutinemenu');
 }
 function reorderRoutines(th) {
   const row = (d, i) => R({div: true, icon: 'dumbbell', title: d.n, sub: lastTxt(d), chip: i === NEXT_DAY ? nextChip : '', ac: `<button class="handle" type="button" aria-label="Reorder ${d.n}">${gripSvg}</button>`});
@@ -1442,7 +1546,7 @@ function workoutDone(th) {
     <div class="gh t-foot" style="margin-top:16px">New bests</div>
     <div class="grp">${R({div: true, icon: 'trophy', title: 'Bench press', sub: '72.5 kg for 8 reps', chip: bestTag, ac: ''})}</div>
     <button class="cta2" type="button" style="flex-direction:column;gap:2px">Save as a day<span class="t-foot sec" style="font-weight:500">Add to a routine</span></button>
-    <button class="cta" type="button" style="margin-top:10px">Done</button></div>`;
+    <button class="clay block" type="button" style="margin-top:10px">Done</button></div>`;
   return frame(th, body, '', 'finished');
 }
 
@@ -1694,7 +1798,7 @@ const clayTile = (v, size) => `<span class="bic" style="width:${size}px;height:$
 const SIGNIN_FIELD = {light: '#DDF0E9', dark: '#191614'};
 function signIn(th) {
   const light = th === 'light', apple = `background:${light ? '#000' : '#fff'};color:${light ? '#fff' : '#000'}`;
-  const body = `<div class="cs"><div class="hero"><div class="tilew">${clayTile(th, 128)}<svg class="moc" viewBox="0 6 54 42" aria-hidden="true">${charFace()}</svg></div></div><h1 class="display">Compound</h1><p class="t-body">Training, sleep and spending, in one calm place.</p></div>
+  const body = `<div class="cs"><div class="hero"><div class="tilew">${clayTile(th, 128)}<svg class="moc" viewBox="0 6 54 42" aria-hidden="true">${charFace()}</svg></div></div><h1 class="display">Compound</h1></div>
     <div class="sib2"><button class="cta apple" type="button" style="${apple}">Sign in with Apple</button><button class="tbtn t-body" type="button">Use an email code instead</button></div>`;
   return frame(th, body, '', 'signin').replace(`class="phone dir-friendly ${th}"`, `class="phone dir-friendly ${th}" style="--bg:${SIGNIN_FIELD[th]}"`);
 }
@@ -1801,7 +1905,7 @@ const SECTIONS = [
   ['Today', [['today', today, 'Today, first tab']
     , ['todaynonote', todayNoNote, 'Today with no recovery note, first tab'], ['todaynohrv', todayNoHrv, 'Today with Health data missing, first tab'], ['notifprompt', notifPrompt, 'Notifications pre-prompt, before the iOS permission']]],
   ['Train', [['train', trainHome, 'Train, second tab'], ['workouts', workouts, 'Workouts, from Train'], ['logger', logger, 'Train, during a workout']
-    , ['prs', personalRecords, 'Personal records, from See all records on Train'], ['exrecords', exerciseRecords, 'Exercise records, from Personal records'], ['exlist', exerciseList, 'Exercise list, from the search button on Train'], ['exdetail', exerciseDetail, 'Exercise detail, from the exercise list'], ['routine', routineDetail, 'Routine, from a routine on Train'], ['day', dayPage, 'Day, from a day in a routine'], ['newroutine', newRoutine, 'New routine, from New routine on Train'], ['reorder', reorderRoutines, 'Reorder days, from Edit on Train'], ['pastlogged', pastWorkout, 'Past workout, from Workouts'], ['pasthealth', pastRun, 'Past workout from Apple Health, from Workouts'], ['finished', workoutDone, 'Workout finished, after Finish in the logger']]],
+    , ['prs', personalRecords, 'Personal records, from See all records on Train'], ['exrecords', exerciseRecords, 'Exercise records, from Personal records'], ['exlist', exerciseList, 'Exercise list, from the search button on Train'], ['exdetail', exerciseDetail, 'Exercise detail, from the exercise list'], ['routine', routineDetail, 'Routine, from a routine on Train'], ['day', dayPage, 'Day, from a day in a routine'], ['newroutine', newRoutine, 'New routine, step 1: the name, from Make a routine on Train'], ['newroutineday', newRoutineDays, 'New routine, step 2: the days, with Bench press held and slid below Overhead press'], ['newroutinemenu', newRoutineMenu, 'New routine, step 2: a card held without sliding opens its menu'], ['newroutineedit', newRoutineEdit, 'Edit routine, from the pencil on a routine: ✕, the name to rename it, and Save'], ['reorder', reorderRoutines, 'Reorder days, from Edit on Train'], ['pastlogged', pastWorkout, 'Past workout, from Workouts'], ['pasthealth', pastRun, 'Past workout from Apple Health, from Workouts'], ['finished', workoutDone, 'Workout finished, after Finish in the logger']]],
   ['Money', [['money', money, 'Money, third tab'], ['subscriptions', subscriptions, 'Subscriptions, from Money'], ['transactions', transactions, 'Transactions, from Money']
     , ['nobank', moneyNoBank, 'Money with no bank linked, third tab'], ['budgets', allBudgets, 'All budgets, from See all on Budgets'], ['budgetsetup', budgetSetup, 'Budget setup, from Add a budget'], ['trxdetail', trxDetail, 'Transaction detail, from a transaction'], ['changecat', changeCategory, 'Change category sheet, from Category on a transaction'], ['subdetail', subDetail, 'Subscription detail, from a subscription'], ['marksub', markSub, 'Mark as subscription sheet, from a transaction'], ['trxsearch', trxSearch, 'Search transactions, from the search button']]],
   ['Trends', [['trends', trends, 'Trends, fourth tab']

@@ -1,13 +1,25 @@
 import { EMAIL_CODE_LENGTH } from '@compound/contracts';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
 import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 
 import { authClient } from '../src/auth/authClient.ts';
 import { requestEmailCode, verifyEmailCode } from '../src/auth/emailCode.ts';
 import { answerFrom } from '../src/auth/serverAnswer.ts';
 import { Button } from '../src/components/Button.tsx';
-import { noticeMotion, stepEntering, stepExiting, titleEntering } from '../src/motion/layoutAnimations.ts';
+import {
+  noticeMotion,
+  stepEntering,
+  stepExiting,
+  titleEntering,
+} from '../src/motion/layoutAnimations.ts';
 import { brand, layout, radius, space, type } from '../src/theme/tokens.ts';
 import { useAppearance } from '../src/theme/useAppearance.ts';
 
@@ -39,7 +51,8 @@ export default function EmailCode() {
 
     const outcome = await requestEmailCode({
       email: text,
-      sendCode: async (email) => answerFrom(await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })),
+      sendCode: async (email) =>
+        answerFrom(await authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })),
     });
 
     setBusy(false);
@@ -50,7 +63,11 @@ export default function EmailCode() {
       setNotice(null);
     } else {
       setNotice(
-        outcome.kind === 'invalid-email' ? 'invalid-email' : outcome.kind === 'rate-limited' ? 'rate-limited' : 'send-failed',
+        outcome.kind === 'invalid-email'
+          ? 'invalid-email'
+          : outcome.kind === 'rate-limited'
+            ? 'rate-limited'
+            : 'send-failed',
       );
     }
   };
@@ -61,7 +78,8 @@ export default function EmailCode() {
     const outcome = await verifyEmailCode({
       email,
       code: text,
-      verifyCode: async (address, otp) => answerFrom(await authClient.signIn.emailOtp({ email: address, otp })),
+      verifyCode: async (address, otp) =>
+        answerFrom(await authClient.signIn.emailOtp({ email: address, otp })),
     });
 
     setBusy(false);
@@ -108,7 +126,9 @@ export default function EmailCode() {
             style={styles.stepBody}
           >
             <Text style={[type.body, { color: palette.secondary }]}>
-              {step.kind === 'email' ? "We'll email you a code. No password needed." : `We sent a code to ${step.email}.`}
+              {step.kind === 'email'
+                ? "We'll email you a code. No password needed."
+                : `We sent a code to ${step.email}.`}
             </Text>
             {step.kind === 'email' ? (
               <TextInput
@@ -123,7 +143,11 @@ export default function EmailCode() {
                 placeholder="name@example.com"
                 placeholderTextColor={palette.secondary}
                 returnKeyType="send"
-                style={[styles.input, type.body, { backgroundColor: palette.card, color: palette.label }]}
+                style={[
+                  styles.input,
+                  type.body,
+                  { backgroundColor: palette.card, color: palette.label },
+                ]}
                 textContentType="emailAddress"
                 value={text}
               />
@@ -135,7 +159,12 @@ export default function EmailCode() {
                 keyboardType="number-pad"
                 maxLength={EMAIL_CODE_LENGTH}
                 onChangeText={(value) => setText(value.replace(/[^0-9]/g, ''))}
-                style={[styles.input, type.body, styles.code, { backgroundColor: palette.card, color: palette.label }]}
+                style={[
+                  styles.input,
+                  type.body,
+                  styles.code,
+                  { backgroundColor: palette.card, color: palette.label },
+                ]}
                 textContentType="oneTimeCode"
                 value={text}
               />
@@ -157,13 +186,21 @@ export default function EmailCode() {
               palette={palette}
               label={step.kind === 'email' ? 'Send code' : 'Sign in'}
               busy={busy}
-              disabled={step.kind === 'email' ? text.trim() === '' : text.length !== EMAIL_CODE_LENGTH}
+              disabled={
+                step.kind === 'email' ? text.trim() === '' : text.length !== EMAIL_CODE_LENGTH
+              }
               onPress={step.kind === 'email' ? sendCode : () => checkCode(step.email)}
             />
           </Animated.View>
           {step.kind === 'code' ? (
             <Animated.View layout={slide}>
-              <Button palette={palette} variant="quiet" label="Use a different email" disabled={busy} onPress={restart} />
+              <Button
+                palette={palette}
+                variant="quiet"
+                label="Use a different email"
+                disabled={busy}
+                onPress={restart}
+              />
             </Animated.View>
           ) : null}
         </ScrollView>
@@ -176,7 +213,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   stepBody: { gap: space.lg },
   notice: { textAlign: 'center' },
-  content: { flexGrow: 1, gap: space.lg, paddingHorizontal: layout.screenMargin, paddingTop: space.xxl },
-  input: { minHeight: layout.buttonHeight, borderRadius: radius.field, paddingHorizontal: space.lg },
+  content: {
+    flexGrow: 1,
+    gap: space.lg,
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: space.xxl,
+  },
+  input: {
+    minHeight: layout.buttonHeight,
+    borderRadius: radius.field,
+    paddingHorizontal: space.lg,
+  },
   code: { fontVariant: ['tabular-nums'], letterSpacing: 4, textAlign: 'center' },
 });

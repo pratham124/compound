@@ -13,7 +13,8 @@ const dirs = [];
 
 after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const git = (cwd, ...args) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 function write(repo, files) {
   for (const [path, content] of Object.entries(files)) {
@@ -59,7 +60,10 @@ function run(name, repo) {
   return { ...result, findings: text ? JSON.parse(text).findings : [] };
 }
 
-const verifySkill = { '.claude/skills/verify-compound/SKILL.md': 'skill', '.claude/skills/verify-compound/features/log.md': 'old' };
+const verifySkill = {
+  '.claude/skills/verify-compound/SKILL.md': 'skill',
+  '.claude/skills/verify-compound/features/log.md': 'old',
+};
 
 describe('pipeline-skips', () => {
   test('docs-only change prints test', () => {
@@ -103,7 +107,13 @@ describe('check-sync', () => {
   });
 
   test('covered path changed without skill change is an error', () => {
-    const repo = makeRepo({ files: { '.claude/skills/formal-sync/SKILL.md': 's', '.claude/skills/formal-sync/covers.txt': '# sync\nsrc/sync\n' } });
+    const repo = makeRepo({
+      files: {
+        '.claude/skills/formal-sync/SKILL.md': 's',
+        '.claude/skills/formal-sync/covers.txt': '# sync\nsrc/sync\n',
+      },
+    });
+
     commit(repo, { 'src/sync/a.ts': 'x' });
     const result = run('check-sync.mjs', repo);
     assert.equal(result.findings.length, 1);
@@ -126,7 +136,12 @@ describe('check-sync', () => {
   });
 
   describe('depends.txt', () => {
-    const dependent = { ...verifySkill, '.claude/skills/verify-compound/depends.txt': '# what launch runs\ncompose.yaml\ninfra/local/\n' };
+    const dependent = {
+      ...verifySkill,
+      '.claude/skills/verify-compound/depends.txt':
+        '# what launch runs\ncompose.yaml\ninfra/local/\n',
+    };
+
     const ids = (result) => result.findings.map((f) => f.id);
 
     test('a dependency changed and the skill did not is an error', () => {
@@ -137,19 +152,29 @@ describe('check-sync', () => {
 
     test('a dependency changed and only the feature map did still is an error', () => {
       const repo = makeRepo({ files: dependent });
-      commit(repo, { 'compose.yaml': 'x', '.claude/skills/verify-compound/features/log.md': 'new' });
+      commit(repo, {
+        'compose.yaml': 'x',
+        '.claude/skills/verify-compound/features/log.md': 'new',
+      });
       assert.deepEqual(ids(run('check-sync.mjs', repo)), ['skill-stale-verify-compound']);
     });
 
     test('a dependency changed and a skill script changed passes', () => {
       const repo = makeRepo({ files: dependent });
-      commit(repo, { 'compose.yaml': 'x', '.claude/skills/verify-compound/scripts/launch.sh': 'new', '.claude/skills/verify-compound/features/log.md': 'new' });
+      commit(repo, {
+        'compose.yaml': 'x',
+        '.claude/skills/verify-compound/scripts/launch.sh': 'new',
+        '.claude/skills/verify-compound/features/log.md': 'new',
+      });
       assert.deepEqual(run('check-sync.mjs', repo).findings, []);
     });
 
     test('editing depends.txt alone does not satisfy the gate', () => {
       const repo = makeRepo({ files: dependent });
-      commit(repo, { 'compose.yaml': 'x', '.claude/skills/verify-compound/depends.txt': '# edited\ncompose.yaml\n' });
+      commit(repo, {
+        'compose.yaml': 'x',
+        '.claude/skills/verify-compound/depends.txt': '# edited\ncompose.yaml\n',
+      });
       assert.deepEqual(ids(run('check-sync.mjs', repo)), ['skill-stale-verify-compound']);
     });
   });

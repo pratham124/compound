@@ -20,7 +20,16 @@ type WorkoutBarProps = {
   onRetry: () => void;
 };
 
-export function WorkoutBar({ startedAt, done, total, segments, error, finishing, onFinish, onRetry }: WorkoutBarProps) {
+export function WorkoutBar({
+  startedAt,
+  done,
+  total,
+  segments,
+  error,
+  finishing,
+  onFinish,
+  onRetry,
+}: WorkoutBarProps) {
   const { palette } = useAppearance();
   const { fontScale } = useWindowDimensions();
   const large = fontScale >= layout.largerTextFrom;
@@ -29,8 +38,17 @@ export function WorkoutBar({ startedAt, done, total, segments, error, finishing,
     <Animated.View layout={closeGap} style={[styles.bar, { backgroundColor: palette.bg }]}>
       <View style={[styles.top, large ? styles.topLarge : null]}>
         <WorkoutClock startedAt={startedAt} />
-        <Text accessibilityRole="header" style={[type.headline, styles.title, { color: palette.label }]}>Workout</Text>
-        <FinishButton complete={total > 0 && done >= total} finishing={finishing} onFinish={onFinish} />
+        <Text
+          accessibilityRole="header"
+          style={[type.headline, styles.title, { color: palette.label }]}
+        >
+          Workout
+        </Text>
+        <FinishButton
+          complete={total > 0 && done >= total}
+          finishing={finishing}
+          onFinish={onFinish}
+        />
       </View>
       <View
         accessible
@@ -39,8 +57,15 @@ export function WorkoutBar({ startedAt, done, total, segments, error, finishing,
         accessibilityValue={{ min: 0, max: total, now: done }}
         style={[styles.progress, large ? styles.progressLarge : null]}
       >
-        <ProteinBar done={done} total={total} segments={segments} style={large ? styles.proteinLarge : styles.protein} />
-        <Text style={[type.footnote, styles.count, { color: palette.secondary }]}>{done} of {total} sets</Text>
+        <ProteinBar
+          done={done}
+          total={total}
+          segments={segments}
+          style={large ? styles.proteinLarge : styles.protein}
+        />
+        <Text style={[type.footnote, styles.count, { color: palette.secondary }]}>
+          {done} of {total} sets
+        </Text>
       </View>
       {error ? (
         <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(150)}>
@@ -52,7 +77,12 @@ export function WorkoutBar({ startedAt, done, total, segments, error, finishing,
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: layout.screenMargin, paddingTop: space.xs, paddingBottom: space.lg, gap: space.xs },
+  bar: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: space.xs,
+    paddingBottom: space.lg,
+    gap: space.xs,
+  },
   top: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   topLarge: { flexDirection: 'column', alignItems: 'stretch' },
   title: { flexGrow: 1, flexShrink: 1, textAlign: 'center' },

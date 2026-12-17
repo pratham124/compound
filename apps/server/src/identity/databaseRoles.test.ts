@@ -23,14 +23,28 @@ async function tablesReachableBy(pool: pg.Pool, role: string) {
 test('the api role can reach only per-person tables, and the sign-in role only users and accounts', async (t) => {
   const { connections } = await startIdentity(t);
 
-  assert.deepEqual(await tablesReachableBy(connections.pool, 'compound_api'), ['sync_versions', 'user_profiles', 'workout_exercises', 'workout_sets', 'workouts']);
-  assert.deepEqual(await tablesReachableBy(connections.pool, 'compound_auth'), ['accounts', 'users']);
+  assert.deepEqual(await tablesReachableBy(connections.pool, 'compound_api'), [
+    'routine_day_exercises',
+    'routine_days',
+    'routines',
+    'sync_versions',
+    'user_profiles',
+    'workout_exercises',
+    'workout_sets',
+    'workouts',
+  ]);
+  assert.deepEqual(await tablesReachableBy(connections.pool, 'compound_auth'), [
+    'accounts',
+    'users',
+  ]);
 });
 
 test('the sign-in role cannot delete people', async (t) => {
   const { connections } = await startIdentity(t);
 
-  const canDeleteUsers = await connections.pool.query("select has_table_privilege('compound_auth', 'users', 'delete') as allowed");
+  const canDeleteUsers = await connections.pool.query(
+    "select has_table_privilege('compound_auth', 'users', 'delete') as allowed",
+  );
 
   assert.deepEqual(canDeleteUsers.rows, [{ allowed: false }]);
 });

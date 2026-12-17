@@ -15,7 +15,12 @@ import { closeGap } from './loggerMotion.ts';
 import { SetRow } from './SetRow.tsx';
 import { useFlash } from './useFlash.ts';
 import { useSwipeRows } from './useSwipeRows.ts';
-import { WorkoutSetId, type WeightUnit, type WorkoutExercise, type WorkoutExerciseId } from './workout.ts';
+import {
+  WorkoutSetId,
+  type WeightUnit,
+  type WorkoutExercise,
+  type WorkoutExerciseId,
+} from './workout.ts';
 import type { WorkoutEdit } from './workoutEdit.ts';
 import { showWorkoutMenu } from './workoutMenu.ts';
 import type { WorkoutRemoval } from './workoutRemoval.ts';
@@ -35,7 +40,18 @@ type ExerciseCardProps = {
   onRemove: (removal: WorkoutRemoval) => void;
 };
 
-export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, unit, disabled, flashToken, upNext, finalSet, onLaidOut, onEdit, onRemove }: ExerciseCardProps) {
+export const ExerciseCard = memo(function ExerciseCard({
+  exercise,
+  lastTime,
+  unit,
+  disabled,
+  flashToken,
+  upNext,
+  finalSet,
+  onLaidOut,
+  onEdit,
+  onRemove,
+}: ExerciseCardProps) {
   const { palette } = useAppearance();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
@@ -48,9 +64,12 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
   const { closeOtherRows, registerRow } = useSwipeRows();
   const exerciseId = exercise.id;
 
-  const reportLayout = useCallback((event: LayoutChangeEvent) => {
-    onLaidOut(exerciseId, event.nativeEvent.layout.y);
-  }, [onLaidOut, exerciseId]);
+  const reportLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      onLaidOut(exerciseId, event.nativeEvent.layout.y);
+    },
+    [onLaidOut, exerciseId],
+  );
 
   const openInstructions = useCallback(() => {
     if (entry !== undefined) {
@@ -66,13 +85,19 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
     onEdit({ kind: 'add-set', exerciseId, setId: WorkoutSetId.parse(uuidv7()), unit });
   }, [onEdit, exerciseId, unit]);
 
-  const removeSet = useCallback((setId: WorkoutSetId) => {
-    onRemove({ kind: 'set', exerciseId, setId });
-  }, [onRemove, exerciseId]);
+  const removeSet = useCallback(
+    (setId: WorkoutSetId) => {
+      onRemove({ kind: 'set', exerciseId, setId });
+    },
+    [onRemove, exerciseId],
+  );
 
   const showLastTime = useCallback(() => {
     if (lastTime !== undefined) {
-      router.push({ pathname: '/train/last-time', params: lastTimeParams({ exerciseId: exercise.exerciseId, unit, lastTime }) });
+      router.push({
+        pathname: '/train/last-time',
+        params: lastTimeParams({ exerciseId: exercise.exerciseId, unit, lastTime }),
+      });
     }
   }, [router, exercise.exerciseId, unit, lastTime]);
 
@@ -86,11 +111,44 @@ export const ExerciseCard = memo(function ExerciseCard({ exercise, lastTime, uni
         onOpenInstructions={openInstructions}
         onOpenMenu={openMenu}
       />
-      {lastTime === undefined ? null : <LastTimeButton lastTime={lastTime} disabled={disabled} onPress={showLastTime} />}
-      <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.tableRow, styles.tableHeader]}>
-        <Text style={[type.caption, styles.setNumber, large ? styles.setNumberLarge : null, { color: palette.secondary }]}>Set</Text>
-        <Text style={[type.caption, styles.flexColumn, styles.columnTitle, { color: palette.secondary }]}>{unit}</Text>
-        <Text style={[type.caption, styles.flexColumn, styles.columnTitle, { color: palette.secondary }]}>Reps</Text>
+      {lastTime === undefined ? null : (
+        <LastTimeButton lastTime={lastTime} disabled={disabled} onPress={showLastTime} />
+      )}
+      <View
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.tableRow, styles.tableHeader]}
+      >
+        <Text
+          style={[
+            type.caption,
+            styles.setNumber,
+            large ? styles.setNumberLarge : null,
+            { color: palette.secondary },
+          ]}
+        >
+          Set
+        </Text>
+        <Text
+          style={[
+            type.caption,
+            styles.flexColumn,
+            styles.columnTitle,
+            { color: palette.secondary },
+          ]}
+        >
+          {unit}
+        </Text>
+        <Text
+          style={[
+            type.caption,
+            styles.flexColumn,
+            styles.columnTitle,
+            { color: palette.secondary },
+          ]}
+        >
+          Reps
+        </Text>
         <View style={styles.checkColumn} />
       </View>
       {exercise.sets.map((set, index) => (
@@ -134,6 +192,11 @@ const styles = StyleSheet.create({
   setNumberLarge: { width: 44 },
   flexColumn: { flex: 1, minWidth: 0 },
   checkColumn: { width: layout.minTouch },
-  addSet: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: space.xs },
+  addSet: {
+    minHeight: layout.minTouch,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: space.xs,
+  },
   strong: { fontWeight: '600' },
 });

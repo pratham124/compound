@@ -9,7 +9,9 @@ export function parseIntervalSeconds(raw: string | undefined): number {
   const seconds = Number(raw);
 
   if (!Number.isInteger(seconds) || seconds < 1) {
-    throw new Error(`TICK_INTERVAL_SECONDS must be a whole number of seconds, 1 or more. Got "${raw}".`);
+    throw new Error(
+      `TICK_INTERVAL_SECONDS must be a whole number of seconds, 1 or more. Got "${raw}".`,
+    );
   }
 
   return seconds;

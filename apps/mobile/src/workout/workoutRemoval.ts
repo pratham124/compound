@@ -1,6 +1,8 @@
 import type { Workout, WorkoutExerciseId, WorkoutSetId } from './workout.ts';
 
-export type WorkoutRemoval = { kind: 'exercise'; exerciseId: WorkoutExerciseId } | { kind: 'set'; exerciseId: WorkoutExerciseId; setId: WorkoutSetId };
+export type WorkoutRemoval =
+  | { kind: 'exercise'; exerciseId: WorkoutExerciseId }
+  | { kind: 'set'; exerciseId: WorkoutExerciseId; setId: WorkoutSetId };
 
 export function removeWorkoutItem(workout: Workout, removal: WorkoutRemoval): Workout | null {
   const exercise = workout.exercises.find((item) => item.id === removal.exerciseId);
@@ -10,7 +12,10 @@ export function removeWorkoutItem(workout: Workout, removal: WorkoutRemoval): Wo
   }
 
   if (removal.kind === 'exercise') {
-    return { ...workout, exercises: workout.exercises.filter((item) => item.id !== removal.exerciseId) };
+    return {
+      ...workout,
+      exercises: workout.exercises.filter((item) => item.id !== removal.exerciseId),
+    };
   }
 
   const sets = exercise.sets.filter((set) => set.id !== removal.setId);
@@ -19,5 +24,10 @@ export function removeWorkoutItem(workout: Workout, removal: WorkoutRemoval): Wo
     return null;
   }
 
-  return { ...workout, exercises: workout.exercises.map((item) => item.id === exercise.id ? { ...item, sets } : item) };
+  return {
+    ...workout,
+    exercises: workout.exercises.map((item) =>
+      item.id === exercise.id ? { ...item, sets } : item,
+    ),
+  };
 }

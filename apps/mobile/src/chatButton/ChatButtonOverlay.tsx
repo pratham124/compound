@@ -61,7 +61,9 @@ export function ChatButtonOverlay() {
         visibility={presence}
         appear={entranceSpent ? 'instant' : 'entrance'}
         onShown={spendEntrance}
-        onPress={() => router.push({ pathname: '/quick-chat', params: { from: chatSourceFromScreen(screen) } })}
+        onPress={() =>
+          router.push({ pathname: '/quick-chat', params: { from: chatSourceFromScreen(screen) } })
+        }
         onMoved={(moved) => {
           setPosition(moved);
           void devicePositionStore.save(moved);
@@ -70,4 +72,3 @@ export function ChatButtonOverlay() {
     </View>
   );
 }
-

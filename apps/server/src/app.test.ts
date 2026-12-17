@@ -27,7 +27,13 @@ function appWith(t: test.TestContext, checks: HealthChecks) {
 
   t.after(() => connections.close());
 
-  return buildApp({ logger: false, healthChecks: checks, auth, apiPool: connections.apiPool, syncKinds: SYNC_KINDS });
+  return buildApp({
+    logger: false,
+    healthChecks: checks,
+    auth,
+    apiPool: connections.apiPool,
+    syncKinds: SYNC_KINDS,
+  });
 }
 
 test('GET /health returns 200 when Postgres, Valkey and the queue are reachable', async (t) => {

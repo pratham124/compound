@@ -1,4 +1,11 @@
-import { bodyRejection, UuidV7, type SyncChange, type SyncOutcome, type SyncRejection, type UserId } from '@compound/contracts';
+import {
+  bodyRejection,
+  UuidV7,
+  type SyncChange,
+  type SyncOutcome,
+  type SyncRejection,
+  type UserId,
+} from '@compound/contracts';
 import type pg from 'pg';
 import { z } from 'zod';
 
@@ -15,12 +22,24 @@ export const MAX_CLOCK_AHEAD_MS = 5 * 60_000;
  * such as a NUL byte or a number out of range) and class 23 (constraints). Anything else (a timeout, a deadlock, a
  * lost connection, a bug) fails the whole request so the phone keeps the change and tries again.
  */
-const RejectedByData = z.object({
-  code: z.string().regex(/^2[23]/),
-  constraint: z.string().optional(),
-}).transform(({ code, constraint }) => ({ reason: code.startsWith('23') ? 'conflict' as const : 'invalid-body' as const, code, constraint }));
+const RejectedByData = z
+  .object({
+    code: z.string().regex(/^2[23]/),
+    constraint: z.string().optional(),
+  })
+  .transform(({ code, constraint }) => ({
+    reason: code.startsWith('23') ? ('conflict' as const) : ('invalid-body' as const),
+    code,
+    constraint,
+  }));
 
-export type SyncRejectionLog = { event: 'sync_change_rejected'; kind: string; reason: SyncRejection; pgCode?: string; constraint?: string };
+export type SyncRejectionLog = {
+  event: 'sync_change_rejected';
+  kind: string;
+  reason: SyncRejection;
+  pgCode?: string;
+  constraint?: string;
+};
 
 /**
  * Where a rejected change is reported, since the phone shows no sync errors. Only the kind, the reason and, for a
@@ -44,13 +63,25 @@ const CLAIM = `insert into sync_versions (user_id, kind, item_id, changed_at, ch
 // migration lock's single 64-bit key.
 const ONE_UPLOAD_PER_PERSON = 'select pg_advisory_xact_lock(4190002, hashtext($1))';
 
-type ApplyOne = { query: UserQuery; userId: UserId; kinds: ReadonlyMap<string, RegisteredKind>; log: SyncLogger; change: SyncChange };
+type ApplyOne = {
+  query: UserQuery;
+  userId: UserId;
+  kinds: ReadonlyMap<string, RegisteredKind>;
+  log: SyncLogger;
+  change: SyncChange;
+};
 
 async function applyOne({ query, userId, kinds, log, change }: ApplyOne): Promise<SyncOutcome> {
   const { key } = change;
 
-  function reject(reason: SyncRejection, database: { pgCode?: string; constraint?: string } = {}): SyncOutcome {
-    log.warn({ event: 'sync_change_rejected', kind: change.kind, reason, ...database }, 'sync change rejected');
+  function reject(
+    reason: SyncRejection,
+    database: { pgCode?: string; constraint?: string } = {},
+  ): SyncOutcome {
+    log.warn(
+      { event: 'sync_change_rejected', kind: change.kind, reason, ...database },
+      'sync change rejected',
+    );
 
     return { key, outcome: 'rejected', reason };
   }
@@ -81,7 +112,13 @@ async function applyOne({ query, userId, kinds, log, change }: ApplyOne): Promis
   await query('savepoint sync_change');
 
   try {
-    const claimed = await query(CLAIM, [userId, kind.kind, itemId.data, new Date(changedAt.data), key]);
+    const claimed = await query(CLAIM, [
+      userId,
+      kind.kind,
+      itemId.data,
+      new Date(changedAt.data),
+      key,
+    ]);
 
     if (claimed.rowCount === 1) {
       await write.data(query, { userId, itemId: itemId.data });
@@ -101,7 +138,10 @@ async function applyOne({ query, userId, kinds, log, change }: ApplyOne): Promis
 
     const { reason, code, constraint } = refusal.data;
 
-    return reject(reason, constraint === undefined ? { pgCode: code } : { pgCode: code, constraint });
+    return reject(
+      reason,
+      constraint === undefined ? { pgCode: code } : { pgCode: code, constraint },
+    );
   }
 }
 
@@ -116,7 +156,19 @@ function byItem(a: SyncChange, b: SyncChange) {
  * Applies one upload in one transaction, each change on its own savepoint so a rejected change doesn't undo the others.
  * Changes are taken in item order, so two overlapping uploads lock their items in the same order and can't deadlock.
  */
-export function applyChanges({ pool, userId, kinds, log, changes }: { pool: pg.Pool; userId: UserId; kinds: ReadonlyMap<string, RegisteredKind>; log: SyncLogger; changes: readonly SyncChange[] }) {
+export function applyChanges({
+  pool,
+  userId,
+  kinds,
+  log,
+  changes,
+}: {
+  pool: pg.Pool;
+  userId: UserId;
+  kinds: ReadonlyMap<string, RegisteredKind>;
+  log: SyncLogger;
+  changes: readonly SyncChange[];
+}) {
   return withUser(pool, userId, async (query) => {
     const outcomes: SyncOutcome[] = [];
 

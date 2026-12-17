@@ -12,6 +12,9 @@ export type AppAuthClientOptions = {
 export function createAppAuthClient({ baseUrl, storage }: AppAuthClientOptions) {
   return createAuthClient({
     baseURL: baseUrl,
-    plugins: [expoClient({ scheme: 'compound', storagePrefix: 'compound', storage }), emailOTPClient()],
+    plugins: [
+      expoClient({ scheme: 'compound', storagePrefix: 'compound', storage }),
+      emailOTPClient(),
+    ],
   });
 }

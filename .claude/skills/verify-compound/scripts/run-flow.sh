@@ -280,6 +280,17 @@ case "$FEATURE" in
     enable_network
     run_phase retry-online
     ;;
+  routines)
+    disable_network 1
+    run_phase offline
+    enable_network
+    ;;
+  routines-fixtures)
+    run_phase fixtures
+    set_large_font
+    run_phase fixtures-large-text
+    restore_font
+    ;;
   device-checks)
     run_phase online
     disable_network 0

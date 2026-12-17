@@ -206,6 +206,7 @@ const display = (size: number) => ({ ...fonts.displayVariation, opsz: size });
  */
 export const type: Record<
   | 'largeTitle'
+  | 'title1'
   | 'title2'
   | 'headline'
   | 'body'
@@ -216,11 +217,40 @@ export const type: Record<
   TextStyle
 > = {
   /** Screen titles: Today, Money, Trends, Settings. */
-  largeTitle: { fontFamily: fonts.display, fontSize: 34, lineHeight: 41, fontWeight: '600', letterSpacing: -0.68, fontVariationSettings: display(34) },
+  largeTitle: {
+    fontFamily: fonts.display,
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: '600',
+    letterSpacing: -0.68,
+    fontVariationSettings: display(34),
+  },
+  /** A title inside a screen that already has one, such as the day being edited in New routine. */
+  title1: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '600',
+    letterSpacing: -0.28,
+    fontVariationSettings: display(28),
+  },
   /** Big numbers on tiles: 5 h 48 min, 3,214, 58. */
-  title2: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.22, fontVariationSettings: display(22) },
+  title2: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '600',
+    letterSpacing: -0.22,
+    fontVariationSettings: display(22),
+  },
   /** Card titles and exercise names use the display font; row labels use the text font. */
-  headline: { fontFamily: fonts.display, fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariationSettings: display(17) },
+  headline: {
+    fontFamily: fonts.display,
+    fontSize: 17,
+    lineHeight: 22,
+    fontWeight: '600',
+    fontVariationSettings: display(17),
+  },
   body: { fontFamily: fonts.text, fontSize: 17, lineHeight: 22, fontWeight: '400' },
   callout: { fontFamily: fonts.text, fontSize: 16, lineHeight: 21, fontWeight: '400' },
   subheadline: { fontFamily: fonts.text, fontSize: 15, lineHeight: 20, fontWeight: '400' },
@@ -316,10 +346,25 @@ export const radius = {
  * iOS uses shadowColor/Offset/Opacity/Radius; Android ignores these and uses elevation.
  */
 export const shadow = {
-  floating: { shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.14, shadowRadius: 12 },
+  floating: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+  },
   /** The selected side of an inline two-option control. */
-  segment: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.14, shadowRadius: 3 },
-  chatButton: { shadowColor: '#14141E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.22, shadowRadius: 5 },
+  segment: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.14,
+    shadowRadius: 3,
+  },
+  chatButton: {
+    shadowColor: '#14141E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 5,
+  },
 } as const;
 
 /**
@@ -329,6 +374,14 @@ export const shadow = {
 /** The glass edge without the lift, for small glass controls that sit inside a sheet rather than over the page. */
 export function glassEdge(palette: Palette): string {
   return `inset 0 1px 0 ${palette.glassEdge}, 0 0 0 0.5px ${palette.glassLine}`;
+}
+
+/**
+ * The mockup's "clay" on accent buttons: a soft highlight along the top edge, a shade along the bottom,
+ * and a drop shadow in the accent. The 8-digit hex adds alpha to the palette's accent.
+ */
+export function clayShadow(palette: Palette): string {
+  return `inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -3px 0 rgba(0,0,0,0.16), 0 8px 16px -8px ${palette.accent}8C`;
 }
 
 export function glassShadow(palette: Palette): string {
@@ -357,6 +410,8 @@ export const press = {
   glyph: {
     search: { rotateDeg: -12, scale: 1.12 },
     close: { rotateDeg: 90, scale: 1 },
+    back: { rotateDeg: 0, scale: 0.88 },
+    edit: { rotateDeg: -10, scale: 1 },
     profile: { rotateDeg: -8, scale: 1 },
   },
 } as const;
@@ -426,6 +481,10 @@ export const motion = {
   /** Hold-to-delete: how long to hold, and how fast the fill snaps back on an early release (with the press easing). */
   holdToDeleteMs: 1500,
   holdReleaseMs: 200,
+  /** New routine's name and days steps sliding past each other, on the press easing. Reduce Motion crossfades. */
+  editorStepMs: 250,
+  /** New routine's day content swapping when another day is picked. */
+  daySwitchMs: 150,
   /** The next step of a flow fading in, rising from `stepNudge` points below. */
   stepMs: 200,
   stepNudge: 4,

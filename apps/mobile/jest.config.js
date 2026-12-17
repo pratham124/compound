@@ -15,8 +15,11 @@ module.exports = {
   ],
   setupFiles: ['react-native-gesture-handler/jestSetup'],
   resolver: '<rootDir>/jest.resolver.js',
-  // AsyncStorage's own in-memory stand-in, because the native module doesn't exist under Node.
+  // AsyncStorage's own in-memory stand-in, because the native module doesn't exist under Node, and a plain
+  // react-native-sortables, because its drag needs the real Gesture Handler and Reanimated (see the stand-in).
   moduleNameMapper: {
-    '^@react-native-async-storage/async-storage$': '@react-native-async-storage/async-storage/jest/async-storage-mock',
+    '^@react-native-async-storage/async-storage$':
+      '@react-native-async-storage/async-storage/jest/async-storage-mock',
+    '^react-native-sortables$': '<rootDir>/src/components/sortablesMock.tsx',
   },
 };

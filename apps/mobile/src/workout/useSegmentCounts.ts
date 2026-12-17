@@ -6,5 +6,5 @@ import type { Workout } from './workout.ts';
 export function useSegmentCounts(workout: Workout): readonly number[] {
   const key = workout.exercises.map((exercise) => exercise.sets.length).join(',');
 
-  return useMemo(() => key === '' ? [] : key.split(',').map(Number), [key]);
+  return useMemo(() => (key === '' ? [] : key.split(',').map(Number)), [key]);
 }

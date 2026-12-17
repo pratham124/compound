@@ -14,16 +14,53 @@ import { openTestDatabase } from './workoutTestDatabase.ts';
 
 const person = UserId.parse('00000000-0000-4000-8000-000000000001');
 
-const draft = Workout.parse({ id: '00000000-0000-4000-8000-000000000002', startedAt: 1000, finishedAt: null, exercises: [
-  { id: '00000000-0000-4000-8000-000000000003', exerciseId: 'Pushups', sets: [
-    { id: '00000000-0000-4000-8000-000000000004', reps: '8', weight: '', unit: 'kg', done: true },
-    { id: '00000000-0000-4000-8000-000000000005', reps: '5', weight: '20', unit: 'kg', done: false },
-    { id: '00000000-0000-4000-8000-000000000006', reps: '6', weight: '12.', unit: 'kg', done: false },
-  ] },
-  { id: '00000000-0000-4000-8000-000000000007', exerciseId: 'Pushups', sets: [
-    { id: '00000000-0000-4000-8000-000000000008', reps: '10', weight: '', unit: 'kg', done: false },
-  ] },
-] });
+const draft = Workout.parse({
+  id: '00000000-0000-4000-8000-000000000002',
+  startedAt: 1000,
+  finishedAt: null,
+  exercises: [
+    {
+      id: '00000000-0000-4000-8000-000000000003',
+      exerciseId: 'Pushups',
+      sets: [
+        {
+          id: '00000000-0000-4000-8000-000000000004',
+          reps: '8',
+          weight: '',
+          unit: 'kg',
+          done: true,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000005',
+          reps: '5',
+          weight: '20',
+          unit: 'kg',
+          done: false,
+        },
+        {
+          id: '00000000-0000-4000-8000-000000000006',
+          reps: '6',
+          weight: '12.',
+          unit: 'kg',
+          done: false,
+        },
+      ],
+    },
+    {
+      id: '00000000-0000-4000-8000-000000000007',
+      exerciseId: 'Pushups',
+      sets: [
+        {
+          id: '00000000-0000-4000-8000-000000000008',
+          reps: '10',
+          weight: '',
+          unit: 'kg',
+          done: false,
+        },
+      ],
+    },
+  ],
+});
 
 function Driver() {
   const workouts = useWorkouts();
@@ -32,17 +69,45 @@ function Driver() {
     return <Text>No active workout</Text>;
   }
 
-  return <GestureHandlerRootView>
-    <WorkoutLogger workout={workouts.state.active} unit={workouts.state.unit} error={workouts.error} finishing={false} onEdit={workouts.edit} onRemove={workouts.remove} onRetry={workouts.retry} onFinish={() => void workouts.finish()} onAddExercise={() => {}} focus={null} onFocusHandled={() => {}} lastTimes={workouts.lastTimes} />
-    <Pressable accessibilityRole="button" accessibilityLabel="Reload persisted workout" onPress={workouts.reload}><Text>Reload persisted workout</Text></Pressable>
-  </GestureHandlerRootView>;
+  return (
+    <GestureHandlerRootView>
+      <WorkoutLogger
+        workout={workouts.state.active}
+        unit={workouts.state.unit}
+        error={workouts.error}
+        finishing={false}
+        onEdit={workouts.edit}
+        onRemove={workouts.remove}
+        onRetry={workouts.retry}
+        onFinish={() => void workouts.finish()}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={workouts.lastTimes}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Reload persisted workout"
+        onPress={workouts.reload}
+      >
+        <Text>Reload persisted workout</Text>
+      </Pressable>
+    </GestureHandlerRootView>
+  );
 }
 
 function nativeMenus() {
-  const sheets: { options: Parameters<typeof ActionSheetIOS.showActionSheetWithOptions>[0]; select: (index: number) => void }[] = [];
+  const sheets: {
+    options: Parameters<typeof ActionSheetIOS.showActionSheetWithOptions>[0];
+    select: (index: number) => void;
+  }[] = [];
 
-  jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, select) => { sheets.push({ options, select }); });
-  jest.spyOn(Alert, 'alert').mockImplementation(() => { throw new Error('iOS removal is confirmed by the action sheet, not an alert'); });
+  jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation((options, select) => {
+    sheets.push({ options, select });
+  });
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {
+    throw new Error('iOS removal is confirmed by the action sheet, not an alert');
+  });
 
   function latestSheet() {
     const sheet = sheets.at(-1);
@@ -88,13 +153,22 @@ it('removes sets by stable ID, keeps an edit that lands in the same render as a 
 
     await store.save(draft);
 
-    const open = async () => ({ ...store, active: async () => {
-      reads++;
+    const open = async () => ({
+      ...store,
+      active: async () => {
+        reads++;
 
-      return store.active();
-    } });
+        return store.active();
+      },
+    });
 
-    const app = await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><Driver /></AccountWorkouts></WorkoutStoreContext>);
+    const app = await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <Driver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
 
     async function reload() {
       const before = reads;
@@ -105,8 +179,15 @@ it('removes sets by stable ID, keeps an edit that lands in the same render as a 
 
     await screen.findAllByRole('button', { name: 'More for Pushups' });
     await fireEvent.press(firstPushupsButton('More for Pushups'));
-    expect(menus.latestSheet().options).toMatchObject({ title: 'Pushups', options: ['Remove exercise', 'Cancel'], destructiveButtonIndex: 0, cancelButtonIndex: 1 });
-    await act(async () => { menus.latestSheet().select(1); });
+    expect(menus.latestSheet().options).toMatchObject({
+      title: 'Pushups',
+      options: ['Remove exercise', 'Cancel'],
+      destructiveButtonIndex: 0,
+      cancelButtonIndex: 1,
+    });
+    await act(async () => {
+      menus.latestSheet().select(1);
+    });
     expect(await store.active()).toEqual(draft);
 
     const setTwoWeight = screen.getByLabelText('Set 2 weight in kg');
@@ -120,16 +201,24 @@ it('removes sets by stable ID, keeps an edit that lands in the same render as a 
     expect(screen.queryByLabelText('Set 3 reps')).toBeNull();
     expect(screen.getByLabelText('Set 2 weight in kg').props.value).toBe('17.5');
 
-    await act(async () => { deleteSet('Set 1'); });
-    await act(async () => { deleteSet('Set 1'); });
+    await act(async () => {
+      deleteSet('Set 1');
+    });
+    await act(async () => {
+      deleteSet('Set 1');
+    });
     await screen.findByLabelText('0 of 1 sets done');
     expect((await store.active())?.exercises[0]?.sets).toEqual([]);
 
     await fireEvent.press(firstPushupsButton('Add set to Pushups'));
     await screen.findByLabelText('0 of 2 sets done');
     await fireEvent.press(firstPushupsButton('More for Pushups'));
-    await act(async () => { menus.latestSheet().select(0); });
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'More for Pushups' })).toHaveLength(1));
+    await act(async () => {
+      menus.latestSheet().select(0);
+    });
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'More for Pushups' })).toHaveLength(1),
+    );
     await reload();
     expect(screen.getAllByRole('button', { name: 'More for Pushups' })).toHaveLength(1);
     expect(screen.getByLabelText('Set 1 reps').props.value).toBe('10');
@@ -144,9 +233,16 @@ it('removes sets by stable ID, keeps an edit that lands in the same render as a 
 it('confirms exercise removal with a single alert on Android', async () => {
   const { db, native } = openTestDatabase();
   const originalOs = Platform.OS;
-  const alerts: { title: string | null | undefined; message: string | null | undefined; buttons: NonNullable<Parameters<typeof Alert.alert>[2]> }[] = [];
 
-  jest.spyOn(Alert, 'alert').mockImplementation((title, message, buttons) => { alerts.push({ title, message, buttons: buttons ?? [] }); });
+  const alerts: {
+    title: string | null | undefined;
+    message: string | null | undefined;
+    buttons: NonNullable<Parameters<typeof Alert.alert>[2]>;
+  }[] = [];
+
+  jest.spyOn(Alert, 'alert').mockImplementation((title, message, buttons) => {
+    alerts.push({ title, message, buttons: buttons ?? [] });
+  });
 
   try {
     Platform.OS = 'android';
@@ -155,15 +251,32 @@ it('confirms exercise removal with a single alert on Android', async () => {
 
     await store.save(draft);
     const open = async () => store;
-    const app = await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><Driver /></AccountWorkouts></WorkoutStoreContext>);
+
+    const app = await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <Driver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
 
     await screen.findAllByRole('button', { name: 'More for Pushups' });
     await fireEvent.press(firstPushupsButton('More for Pushups'));
     expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({ title: 'Remove Pushups?', message: 'Its sets will be removed from this workout.' });
-    expect(alerts[0]?.buttons.map((button) => [button.text, button.style])).toEqual([['Cancel', 'cancel'], ['Remove exercise', 'destructive']]);
-    await act(async () => { alerts[0]?.buttons[1]?.onPress?.(); });
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'More for Pushups' })).toHaveLength(1));
+    expect(alerts[0]).toMatchObject({
+      title: 'Remove Pushups?',
+      message: 'Its sets will be removed from this workout.',
+    });
+    expect(alerts[0]?.buttons.map((button) => [button.text, button.style])).toEqual([
+      ['Cancel', 'cancel'],
+      ['Remove exercise', 'destructive'],
+    ]);
+    await act(async () => {
+      alerts[0]?.buttons[1]?.onPress?.();
+    });
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: 'More for Pushups' })).toHaveLength(1),
+    );
     expect((await store.active())?.exercises).toEqual(draft.exercises.slice(1));
     await app.unmount();
   } finally {
@@ -183,7 +296,14 @@ it('ignores a native removal callback after the workout has finished', async () 
 
     await store.save(draft);
     const open = async () => store;
-    const app = await render(<WorkoutStoreContext value={open}><AccountWorkouts userId={person}><Driver /></AccountWorkouts></WorkoutStoreContext>);
+
+    const app = await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <Driver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
 
     await screen.findAllByRole('button', { name: 'More for Pushups' });
     await fireEvent.press(firstPushupsButton('More for Pushups'));
@@ -191,7 +311,9 @@ it('ignores a native removal callback after the workout has finished', async () 
 
     await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
     await screen.findByText('No active workout');
-    await act(async () => { exerciseMenu.select(0); });
+    await act(async () => {
+      exerciseMenu.select(0);
+    });
     expect(await store.active()).toBeNull();
     expect((await store.byId(draft.id))?.exercises).toEqual(draft.exercises);
     await app.unmount();
@@ -215,14 +337,25 @@ describe('removeWorkoutItem', () => {
   }
 
   it('returns the workout without the exercise or the set', () => {
-    expect(removeWorkoutItem(draft, { kind: 'exercise', exerciseId: first.id })?.exercises).toEqual([second]);
-    expect(removeWorkoutItem(draft, { kind: 'set', exerciseId: first.id, setId: firstSet.id })?.exercises[0]?.sets).toHaveLength(2);
+    expect(removeWorkoutItem(draft, { kind: 'exercise', exerciseId: first.id })?.exercises).toEqual(
+      [second],
+    );
+    expect(
+      removeWorkoutItem(draft, { kind: 'set', exerciseId: first.id, setId: firstSet.id })
+        ?.exercises[0]?.sets,
+    ).toHaveLength(2);
   });
 
   it('returns null when the exercise or the set is unknown', () => {
     const unknown = WorkoutExerciseId.parse('00000000-0000-4000-8000-0000000000ff');
 
     expect(removeWorkoutItem(draft, { kind: 'exercise', exerciseId: unknown })).toBeNull();
-    expect(removeWorkoutItem(draft, { kind: 'set', exerciseId: first.id, setId: WorkoutSetId.parse('00000000-0000-4000-8000-0000000000ff') })).toBeNull();
+    expect(
+      removeWorkoutItem(draft, {
+        kind: 'set',
+        exerciseId: first.id,
+        setId: WorkoutSetId.parse('00000000-0000-4000-8000-0000000000ff'),
+      }),
+    ).toBeNull();
   });
 });

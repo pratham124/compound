@@ -12,7 +12,11 @@ it('adopts the existing server preference, but a late refresh cannot overwrite a
     await migrateLocalDatabase(db);
     const store = createWorkoutStore(db, UserId.parse('00000000-0000-4000-8000-000000000001'));
 
-    expect(await refreshWorkoutUnits(store, async () => Profile.parse({ units: 'imperial', timeZone: 'America/Vancouver' }))).toBe('lb');
+    expect(
+      await refreshWorkoutUnits(store, async () =>
+        Profile.parse({ units: 'imperial', timeZone: 'America/Vancouver' }),
+      ),
+    ).toBe('lb');
     expect(await store.unit()).toBe('lb');
 
     await refreshWorkoutUnits(store, async () => {
@@ -36,11 +40,15 @@ it('does not write a profile response after its account refresh has been cancell
     await store.saveUnit('lb');
     let current = true;
 
-    await refreshWorkoutUnits(store, async () => {
-      current = false;
+    await refreshWorkoutUnits(
+      store,
+      async () => {
+        current = false;
 
-      return Profile.parse({ units: 'metric', timeZone: 'America/Vancouver' });
-    }, () => current);
+        return Profile.parse({ units: 'metric', timeZone: 'America/Vancouver' });
+      },
+      () => current,
+    );
     expect(await store.unit()).toBe('lb');
   } finally {
     native.close();

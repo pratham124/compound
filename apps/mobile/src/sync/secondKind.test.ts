@@ -36,9 +36,21 @@ const tabletNoteId = '01930000-0000-7000-8000-0000000000bb';
 /** Has one note from the tablet to send down, and nothing else. */
 const tabletNote: Pull = async ({ kind }) => ({
   status: 'pulled',
-  page: kind === 'note'
-    ? { items: [{ itemId: tabletNoteId, changedAt: 1, key: SyncKey.parse(uuidv7(1)), body: { text: 'Bench next week' } }], cursor: SyncCursor.parse(`1.${tabletNoteId}`), more: false }
-    : { items: [], cursor: null, more: false },
+  page:
+    kind === 'note'
+      ? {
+          items: [
+            {
+              itemId: tabletNoteId,
+              changedAt: 1,
+              key: SyncKey.parse(uuidv7(1)),
+              body: { text: 'Bench next week' },
+            },
+          ],
+          cursor: SyncCursor.parse(`1.${tabletNoteId}`),
+          more: false,
+        }
+      : { items: [], cursor: null, more: false },
 });
 
 it('a second kind queues, uploads and downloads beside workouts, by describing only its name and how to read and store an item', async () => {
@@ -49,27 +61,62 @@ it('a second kind queues, uploads and downloads beside workouts, by describing o
   const upload: Upload = async (changes) => {
     received.push(...changes);
 
-    return { status: 'uploaded', outcomes: changes.map(({ key }) => ({ key, outcome: 'applied' as const })) };
+    return {
+      status: 'uploaded',
+      outcomes: changes.map(({ key }) => ({ key, outcome: 'applied' as const })),
+    };
   };
 
-  const runner = createSyncRunner({ db, userId: person, kinds: [workoutSyncKind, noteKind(notes)], upload, pull: tabletNote, appVersion: '1.0.0', wakeUps: [] });
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind, noteKind(notes)],
+    upload,
+    pull: tabletNote,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
 
   try {
     await migrateLocalDatabase(db);
-    await createWorkoutStore(db, person).save(Workout.parse({ id: '01930000-0000-7000-8000-000000000001', startedAt: 0, finishedAt: 60_000, exercises: [] }));
+    await createWorkoutStore(db, person).save(
+      Workout.parse({
+        id: '01930000-0000-7000-8000-000000000001',
+        startedAt: 0,
+        finishedAt: 60_000,
+        exercises: [],
+      }),
+    );
     const changedAt = Date.now();
 
-    await db.runAsync('INSERT INTO sync_outbox (key, user_id, kind, item_id, changed_at) VALUES (?, ?, ?, ?, ?)', uuidv7(changedAt), person, 'note', noteId, changedAt);
+    await db.runAsync(
+      'INSERT INTO sync_outbox (key, user_id, kind, item_id, changed_at) VALUES (?, ?, ?, ?, ?)',
+      uuidv7(changedAt),
+      person,
+      'note',
+      noteId,
+      changedAt,
+    );
     runner.kick();
     await runner.settled();
 
-    expect(received.map(({ kind, itemId, body }) => ({ kind, itemId, body })).toSorted((a, b) => a.kind.localeCompare(b.kind))).toEqual([
+    expect(
+      received
+        .map(({ kind, itemId, body }) => ({ kind, itemId, body }))
+        .toSorted((a, b) => a.kind.localeCompare(b.kind)),
+    ).toEqual([
       { kind: 'note', itemId: noteId, body: { text: 'Squat felt heavy' } },
-      { kind: 'workout', itemId: '01930000-0000-7000-8000-000000000001', body: { startedAt: 0, finishedAt: 60_000, exercises: [] } },
+      {
+        kind: 'workout',
+        itemId: '01930000-0000-7000-8000-000000000001',
+        body: { startedAt: 0, finishedAt: 60_000, exercises: [] },
+      },
     ]);
     expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);
     expect(notes.get(tabletNoteId)).toBe('Bench next week');
-    expect(native.prepare('SELECT kind, cursor FROM sync_cursors').all()).toEqual([{ kind: 'note', cursor: `1.${tabletNoteId}` }]);
+    expect(native.prepare('SELECT kind, cursor FROM sync_cursors').all()).toEqual([
+      { kind: 'note', cursor: `1.${tabletNoteId}` },
+    ]);
   } finally {
     runner.stop();
     native.close();

@@ -12,14 +12,24 @@ const ids = {
 
 it('uploads every exercise but only the sets that are ticked and still valid', () => {
   const workout = Workout.parse({
-    id: ids.workout, startedAt: 0, finishedAt: 60_000,
+    id: ids.workout,
+    startedAt: 0,
+    finishedAt: 60_000,
     exercises: [
-      { id: ids.squat, exerciseId: 'Barbell_Squat', sets: [
-        { id: ids.ticked, reps: '5', weight: '60', unit: 'lb', done: true },
-        // Ticked, then its reps were cleared: there's nothing to store.
-        { id: ids.cleared, reps: '', weight: '60', unit: 'lb', done: true },
-      ] },
-      { id: ids.pushups, exerciseId: 'Pushups', sets: [{ id: ids.unticked, reps: '10', weight: '', unit: 'kg', done: false }] },
+      {
+        id: ids.squat,
+        exerciseId: 'Barbell_Squat',
+        sets: [
+          { id: ids.ticked, reps: '5', weight: '60', unit: 'lb', done: true },
+          // Ticked, then its reps were cleared: there's nothing to store.
+          { id: ids.cleared, reps: '', weight: '60', unit: 'lb', done: true },
+        ],
+      },
+      {
+        id: ids.pushups,
+        exerciseId: 'Pushups',
+        sets: [{ id: ids.unticked, reps: '10', weight: '', unit: 'kg', done: false }],
+      },
     ],
   });
 
@@ -27,7 +37,11 @@ it('uploads every exercise but only the sets that are ticked and still valid', (
     startedAt: 0,
     finishedAt: 60_000,
     exercises: [
-      { id: ids.squat, exerciseId: 'Barbell_Squat', sets: [{ id: ids.ticked, reps: 5, weight: 60, unit: 'lb' }] },
+      {
+        id: ids.squat,
+        exerciseId: 'Barbell_Squat',
+        sets: [{ id: ids.ticked, reps: 5, weight: 60, unit: 'lb' }],
+      },
       { id: ids.pushups, exerciseId: 'Pushups', sets: [] },
     ],
   });

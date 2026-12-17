@@ -8,15 +8,21 @@ export type BackupExclusionModule = {
 };
 
 /** Only iOS has the module. Everywhere else the database opens in `expo-sqlite`'s default folder. */
-export type BackupExclusion = { platform: 'ios'; native: BackupExclusionModule } | { platform: 'other' };
+export type BackupExclusion =
+  { platform: 'ios'; native: BackupExclusionModule } | { platform: 'other' };
 
 export type OpenInExcludedDirectoryOptions<Db = SQLiteDatabase> = {
   name: string;
   backupExclusion: BackupExclusion;
-  openDatabaseAsync: (name: string, options: SQLiteOpenOptions | undefined, directory: string | undefined) => Promise<Db>;
+  openDatabaseAsync: (
+    name: string,
+    options: SQLiteOpenOptions | undefined,
+    directory: string | undefined,
+  ) => Promise<Db>;
 };
 
-export type BackupCheck = { kind: 'excluded' | 'included'; directory: string } | { kind: 'unsupported' };
+export type BackupCheck =
+  { kind: 'excluded' | 'included'; directory: string } | { kind: 'unsupported' };
 
 /**
  * A missing module on iOS throws instead of falling back to `Documents/SQLite`, which iCloud backs up,
@@ -36,7 +42,9 @@ export function resolveBackupExclusion({
   const native = load();
 
   if (native === null) {
-    throw new Error('The BackupExclusion native module is missing from this iOS build. Rebuild the app.');
+    throw new Error(
+      'The BackupExclusion native module is missing from this iOS build. Rebuild the app.',
+    );
   }
 
   return { platform: 'ios', native };
@@ -50,7 +58,9 @@ export function localDatabaseDirectory({
   backupExclusion: BackupExclusion;
   defaultDirectory: string;
 }) {
-  return backupExclusion.platform === 'ios' ? backupExclusion.native.prepareDatabaseDirectory() : defaultDirectory;
+  return backupExclusion.platform === 'ios'
+    ? backupExclusion.native.prepareDatabaseDirectory()
+    : defaultDirectory;
 }
 
 export async function openInExcludedDirectory<Db>({
@@ -58,7 +68,10 @@ export async function openInExcludedDirectory<Db>({
   backupExclusion,
   openDatabaseAsync,
 }: OpenInExcludedDirectoryOptions<Db>) {
-  const directory = backupExclusion.platform === 'ios' ? backupExclusion.native.prepareDatabaseDirectory() : undefined;
+  const directory =
+    backupExclusion.platform === 'ios'
+      ? backupExclusion.native.prepareDatabaseDirectory()
+      : undefined;
 
   return openDatabaseAsync(name, undefined, directory);
 }
@@ -77,5 +90,8 @@ export function checkBackupExclusion({
 
   const directory = databasePath.slice(0, databasePath.lastIndexOf('/'));
 
-  return { kind: backupExclusion.native.isExcludedFromBackup(directory) ? 'excluded' : 'included', directory };
+  return {
+    kind: backupExclusion.native.isExcludedFromBackup(directory) ? 'excluded' : 'included',
+    directory,
+  };
 }

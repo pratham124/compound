@@ -11,13 +11,20 @@ const LastTimeRow = z.object({ exerciseId: Exercise.shape.id, body: z.string().n
 
 export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function active() {
-    const rows = await db.getAllAsync('SELECT body FROM workouts WHERE user_id = ? AND finished_at IS NULL', userId);
+    const rows = await db.getAllAsync(
+      'SELECT body FROM workouts WHERE user_id = ? AND finished_at IS NULL',
+      userId,
+    );
 
     return rows.length === 0 ? null : Workout.parse(JSON.parse(StoredWorkout.parse(rows[0]).body));
   }
 
   async function byId(id: WorkoutId) {
-    const rows = await db.getAllAsync('SELECT body FROM workouts WHERE user_id = ? AND id = ?', userId, id);
+    const rows = await db.getAllAsync(
+      'SELECT body FROM workouts WHERE user_id = ? AND id = ?',
+      userId,
+      id,
+    );
 
     return rows.length === 0 ? null : Workout.parse(JSON.parse(StoredWorkout.parse(rows[0]).body));
   }
@@ -25,7 +32,10 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function save(workout: Workout) {
     await db.runAsync(
       'INSERT INTO workouts (id, user_id, finished_at, body) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET finished_at = excluded.finished_at, body = excluded.body, from_server = 0 WHERE workouts.user_id = excluded.user_id',
-      workout.id, userId, workout.finishedAt, JSON.stringify(workout),
+      workout.id,
+      userId,
+      workout.finishedAt,
+      JSON.stringify(workout),
     );
   }
 
@@ -38,7 +48,8 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
           WHERE json_extract(e.value, '$.exerciseId') = wanted.value AND json_extract(s.value, '$.done') = 1
         ) ORDER BY w.finished_at DESC, w.id DESC LIMIT 1
       ) AS body FROM json_each(?) AS wanted`,
-      userId, JSON.stringify(exerciseIds),
+      userId,
+      JSON.stringify(exerciseIds),
     );
 
     const found = new Map<Exercise['id'], LastTime>();
@@ -49,7 +60,10 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
       }
 
       const workout = Workout.parse(JSON.parse(row.body));
-      const [first, ...rest] = workout.exercises.filter((exercise) => exercise.exerciseId === row.exerciseId).flatMap((exercise) => exercise.sets.filter((set) => set.done));
+
+      const [first, ...rest] = workout.exercises
+        .filter((exercise) => exercise.exerciseId === row.exerciseId)
+        .flatMap((exercise) => exercise.sets.filter((set) => set.done));
 
       if (first !== undefined && workout.finishedAt !== null) {
         found.set(row.exerciseId, { finishedAt: workout.finishedAt, sets: [first, ...rest] });
@@ -64,19 +78,33 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   }
 
   async function preference() {
-    const rows = await db.getAllAsync('SELECT unit, revision FROM workout_preferences WHERE user_id = ?', userId);
+    const rows = await db.getAllAsync(
+      'SELECT unit, revision FROM workout_preferences WHERE user_id = ?',
+      userId,
+    );
 
-    return rows.length === 0 ? { unit: WeightUnit.parse('kg'), revision: 0 } : z.object({ unit: WeightUnit, revision: z.number().int().nonnegative() }).parse(rows[0]);
+    return rows.length === 0
+      ? { unit: WeightUnit.parse('kg'), revision: 0 }
+      : z.object({ unit: WeightUnit, revision: z.number().int().nonnegative() }).parse(rows[0]);
   }
 
   async function refreshUnit(unit: WeightUnit, revision: number) {
-    await db.runAsync('INSERT INTO workout_preferences (user_id, unit, revision) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET unit = excluded.unit, revision = workout_preferences.revision + 1 WHERE workout_preferences.revision = ?', userId, unit, revision);
+    await db.runAsync(
+      'INSERT INTO workout_preferences (user_id, unit, revision) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET unit = excluded.unit, revision = workout_preferences.revision + 1 WHERE workout_preferences.revision = ?',
+      userId,
+      unit,
+      revision,
+    );
 
     return await preference();
   }
 
   async function saveUnit(unit: WeightUnit) {
-    await db.runAsync('INSERT INTO workout_preferences (user_id, unit, revision) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET unit = excluded.unit, revision = workout_preferences.revision + 1', userId, unit);
+    await db.runAsync(
+      'INSERT INTO workout_preferences (user_id, unit, revision) VALUES (?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET unit = excluded.unit, revision = workout_preferences.revision + 1',
+      userId,
+      unit,
+    );
   }
 
   return { active, byId, save, lastTimes, unit, saveUnit, preference, refreshUnit };

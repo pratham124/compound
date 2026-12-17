@@ -11,7 +11,12 @@ import { uuidv7 } from './uuidv7.ts';
 
 async function startStore(t: TestContext, options: { max: number }) {
   const identity = await startIdentity(t);
-  const pool = createApiPool({ databaseUrl: identity.config.databaseUrl, timeoutMs: 2000, max: options.max });
+
+  const pool = createApiPool({
+    databaseUrl: identity.config.databaseUrl,
+    timeoutMs: 2000,
+    max: options.max,
+  });
 
   t.after(() => pool.end());
 
@@ -51,9 +56,14 @@ test('a failed request leaves its pooled connection clean for the next person', 
 
   await store.getOrCreate(ada, undefined);
   await store.getOrCreate(grace, undefined);
-  await assert.rejects(withUser(pool, ada, (query) => query('select * from no_such_table')), /no_such_table/);
+  await assert.rejects(
+    withUser(pool, ada, (query) => query('select * from no_such_table')),
+    /no_such_table/,
+  );
 
-  const visible = await withUser(pool, grace, (query) => query('select user_id from user_profiles'));
+  const visible = await withUser(pool, grace, (query) =>
+    query('select user_id from user_profiles'),
+  );
 
   assert.deepEqual(visible.rows, [{ user_id: grace }]);
 });
@@ -115,7 +125,10 @@ test("a query function kept after its request ended cannot run on the next perso
     const [leaked] = kept;
 
     assert.ok(leaked);
-    await assert.rejects(async () => leaked("select current_setting('app.user_id', true)"), /only works inside/);
+    await assert.rejects(
+      async () => leaked("select current_setting('app.user_id', true)"),
+      /only works inside/,
+    );
 
     return query('select 1');
   });
@@ -129,7 +142,10 @@ test('a query that Postgres cancels for taking too long fails its request and le
 
   const ada = await newPerson(identity.connections.pool);
 
-  await assert.rejects(withUser(pool, ada, (query) => query('select pg_sleep(2)')), /statement timeout/);
+  await assert.rejects(
+    withUser(pool, ada, (query) => query('select pg_sleep(2)')),
+    /statement timeout/,
+  );
 
   const next = await withUser(pool, ada, (query) => query('select 1 as one'));
 
@@ -152,7 +168,10 @@ test('a query that outlasts the client timeout drops its connection without cras
 
   const ada = await newPerson(identity.connections.pool);
 
-  await assert.rejects(withUser(pool, ada, (query) => query('select pg_sleep(2)')), /timeout|terminated/i);
+  await assert.rejects(
+    withUser(pool, ada, (query) => query('select pg_sleep(2)')),
+    /timeout|terminated/i,
+  );
 
   const next = await withUser(pool, ada, (query) => query('select 1 as one'));
 

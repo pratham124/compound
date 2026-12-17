@@ -19,7 +19,11 @@ export type UserQuery = (text: string, values?: readonly unknown[]) => Promise<p
  * The `query` passed to `run` stops working when the transaction ends, so a copy kept past that point can't
  * run on a connection that now belongs to someone else.
  */
-export async function withUser<T>(pool: pg.Pool, userId: UserId, run: (query: UserQuery) => Promise<T>): Promise<T> {
+export async function withUser<T>(
+  pool: pg.Pool,
+  userId: UserId,
+  run: (query: UserQuery) => Promise<T>,
+): Promise<T> {
   const client = await pool.connect();
   let connectionError: Error | undefined;
   let open = true;
@@ -80,7 +84,6 @@ export async function withUser<T>(pool: pg.Pool, userId: UserId, run: (query: Us
   }
 }
 
-
 export type ProfileStore = {
   /** The person's profile, created with the given time zone the first time they ask. */
   getOrCreate: (userId: UserId, timeZone: TimeZone | undefined) => Promise<Profile>;
@@ -99,7 +102,8 @@ export function createProfileStore(pool: pg.Pool): ProfileStore {
     getOrCreate: (userId, timeZone) =>
       withUser(pool, userId, async (query) => {
         // UTC stands in until the phone reports a zone; a zone the phone did report is never replaced.
-        const reported = (eb: ExpressionBuilder<IdentityDatabase, 'user_profiles'>) => eb.cast<string | null>(eb.val(timeZone ?? null), 'text');
+        const reported = (eb: ExpressionBuilder<IdentityDatabase, 'user_profiles'>) =>
+          eb.cast<string | null>(eb.val(timeZone ?? null), 'text');
 
         const create = queries
           .insertInto('user_profiles')
@@ -117,11 +121,20 @@ export function createProfileStore(pool: pg.Pool): ProfileStore {
                 time_zone_is_fallback: false,
                 updated_at: sql`now()`,
               }))
-              .where((eb) => eb.and([eb.ref('user_profiles.time_zone_is_fallback'), eb.not(eb.ref('excluded.time_zone_is_fallback'))])),
+              .where((eb) =>
+                eb.and([
+                  eb.ref('user_profiles.time_zone_is_fallback'),
+                  eb.not(eb.ref('excluded.time_zone_is_fallback')),
+                ]),
+              ),
           )
           .compile();
 
-        const read = queries.selectFrom('user_profiles').select(['time_zone', 'units']).where('user_id', '=', userId).compile();
+        const read = queries
+          .selectFrom('user_profiles')
+          .select(['time_zone', 'units'])
+          .where('user_id', '=', userId)
+          .compile();
 
         const [, selected] = await Promise.all([send(query, create), send(query, read)]);
 
@@ -133,7 +146,9 @@ export function createProfileStore(pool: pg.Pool): ProfileStore {
           .insertInto('user_profiles')
           .values({ user_id: userId, time_zone: 'UTC', units, time_zone_is_fallback: true })
           .onConflict((conflict) =>
-            conflict.column('user_id').doUpdateSet((eb) => ({ units: eb.ref('excluded.units'), updated_at: sql`now()` })),
+            conflict
+              .column('user_id')
+              .doUpdateSet((eb) => ({ units: eb.ref('excluded.units'), updated_at: sql`now()` })),
           )
           .returning(['time_zone', 'units'])
           .compile();

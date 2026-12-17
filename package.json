@@ -7,7 +7,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "lint": "oxlint --deny-warnings . && node scripts/check-test-placement.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint --deny-warnings . && prettier --check . && node scripts/check-test-placement.mjs",
     "typecheck": "pnpm -r typecheck",
     "stack:up": "docker compose up -d --wait",
     "stack:down": "docker compose down",
@@ -17,6 +19,7 @@
   "devDependencies": {
     "@oxlint/plugins": "1.93.0",
     "oxlint": "1.93.0",
-    "oxlint-tsgolint": "7.0.2007"
+    "oxlint-tsgolint": "7.0.2007",
+    "prettier": "^3.10.3"
   }
 }

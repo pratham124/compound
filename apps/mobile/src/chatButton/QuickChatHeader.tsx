@@ -16,7 +16,11 @@ export function QuickChatHeader({ onClose }: QuickChatHeaderProps) {
   return (
     <View style={styles.row}>
       <View style={styles.side} />
-      <Text accessibilityRole="header" numberOfLines={1} style={[type.headline, styles.title, { color: palette.label }]}>
+      <Text
+        accessibilityRole="header"
+        numberOfLines={1}
+        style={[type.headline, styles.title, { color: palette.label }]}
+      >
         Ask Compound
       </Text>
       <View style={styles.sideRight}>

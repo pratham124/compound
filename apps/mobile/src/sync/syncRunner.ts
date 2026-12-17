@@ -1,4 +1,12 @@
-import { SYNC_BATCH_MAX_BYTES, SYNC_BATCH_MAX_CHANGES, type SyncChange, type SyncCursor, type SyncOutcome, type SyncPullPage, type UserId } from '@compound/contracts';
+import {
+  SYNC_BATCH_MAX_BYTES,
+  SYNC_BATCH_MAX_CHANGES,
+  type SyncChange,
+  type SyncCursor,
+  type SyncOutcome,
+  type SyncPullPage,
+  type UserId,
+} from '@compound/contracts';
 
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import { createCursors } from './cursors.ts';
@@ -6,7 +14,8 @@ import { both, createHeldChanges, createUnreadable } from './downloadState.ts';
 import type { SyncKind } from './kinds.ts';
 import { createOutbox, type OutboxRow } from './outbox.ts';
 
-export type UploadResult = { status: 'uploaded'; outcomes: SyncOutcome[] } | { status: 'unauthenticated' };
+export type UploadResult =
+  { status: 'uploaded'; outcomes: SyncOutcome[] } | { status: 'unauthenticated' };
 
 /** Sends one batch. Throws when the change may not have reached the server (offline, a timeout, a 5xx), so the rows stay. */
 export type Upload = (changes: SyncChange[], signal: AbortSignal) => Promise<UploadResult>;
@@ -14,7 +23,10 @@ export type Upload = (changes: SyncChange[], signal: AbortSignal) => Promise<Upl
 export type PullResult = { status: 'pulled'; page: SyncPullPage } | { status: 'unauthenticated' };
 
 /** Asks for one page of a kind after the cursor. Throws when no page came back (offline, a timeout, a 5xx). */
-export type Pull = (request: { kind: string; after: SyncCursor | null }, signal: AbortSignal) => Promise<PullResult>;
+export type Pull = (
+  request: { kind: string; after: SyncCursor | null },
+  signal: AbortSignal,
+) => Promise<PullResult>;
 
 /** Something that can tell the runner to try now, such as the phone coming back online. Returns its unsubscribe. */
 export type WakeUp = (kick: () => void) => () => void;
@@ -51,7 +63,16 @@ function utf8Length(text: string) {
  * runs another pass after it, so a change queued mid-upload isn't left for the next wake-up. A failed pass retries
  * with backoff. `stop` (sign-out or an account switch) aborts the upload or download in flight and leaves its rows queued.
  */
-export function createSyncRunner({ db, userId, kinds, upload, pull, appVersion, wakeUps, retryDelaysMs = RETRY_DELAYS_MS }: SyncRunnerOptions) {
+export function createSyncRunner({
+  db,
+  userId,
+  kinds,
+  upload,
+  pull,
+  appVersion,
+  wakeUps,
+  retryDelaysMs = RETRY_DELAYS_MS,
+}: SyncRunnerOptions) {
   const outbox = createOutbox(db, userId);
   const cursors = createCursors(db, userId);
   const held = createHeldChanges(db, userId);
@@ -88,7 +109,14 @@ export function createSyncRunner({ db, userId, kinds, upload, pull, appVersion, 
           await outbox.reject(row.key, loaded.reason, appVersion);
           break;
         case 'ready': {
-          const change: SyncChange = { key: row.key, kind: row.kind, itemId: row.itemId, changedAt: row.changedAt, body: loaded.body };
+          const change: SyncChange = {
+            key: row.key,
+            kind: row.kind,
+            itemId: row.itemId,
+            changedAt: row.changedAt,
+            body: loaded.body,
+          };
+
           const size = utf8Length(JSON.stringify(change));
 
           if (batch.length > 0 && bytes + size > SYNC_BATCH_MAX_BYTES) {
@@ -127,7 +155,12 @@ export function createSyncRunner({ db, userId, kinds, upload, pull, appVersion, 
           await outbox.remove(outcome.key);
 
           if (change !== undefined) {
-            await held.record({ kind: change.kind, itemId: change.itemId, changedAt: change.changedAt, key: change.key });
+            await held.record({
+              kind: change.kind,
+              itemId: change.itemId,
+              changedAt: change.changedAt,
+              key: change.key,
+            });
           }
 
           if (outcome.outcome === 'stale' && change !== undefined) {
@@ -152,7 +185,9 @@ export function createSyncRunner({ db, userId, kinds, upload, pull, appVersion, 
 
     inFlight = controller;
 
-    return request(controller.signal).finally(() => { inFlight = null; });
+    return request(controller.signal).finally(() => {
+      inFlight = null;
+    });
   }
 
   /** Each page's items are stored before its cursor, so a page cut short by a crash is asked for again, not skipped. */
@@ -178,7 +213,12 @@ export function createSyncRunner({ db, userId, kinds, upload, pull, appVersion, 
 
       for (const item of items) {
         const change = { kind: kind.kind, ...item };
-        const received = await kind.receive(db, { userId, ...item }, both(outbox.noNewerChangeHere(change), held.notHeld(change)));
+
+        const received = await kind.receive(
+          db,
+          { userId, ...item },
+          both(outbox.noNewerChangeHere(change), held.notHeld(change)),
+        );
 
         switch (received) {
           case 'stored':

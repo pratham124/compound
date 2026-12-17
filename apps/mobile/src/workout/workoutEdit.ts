@@ -1,4 +1,11 @@
-import { validSet, type WeightUnit, type Workout, type WorkoutExerciseId, type WorkoutSet, type WorkoutSetId } from './workout.ts';
+import {
+  validSet,
+  type WeightUnit,
+  type Workout,
+  type WorkoutExerciseId,
+  type WorkoutSet,
+  type WorkoutSetId,
+} from './workout.ts';
 import { addEmptySet } from './workoutProgress.ts';
 
 export type SetTarget = { exerciseId: WorkoutExerciseId; setId: WorkoutSetId };
@@ -15,9 +22,15 @@ export function applyWorkoutEdit(workout: Workout, edit: WorkoutEdit): Workout |
     case 'reps':
       return updateSet(workout, edit.target, (set) => ({ ...set, reps: edit.reps }));
     case 'weight':
-      return updateSet(workout, edit.target, (set) => ({ ...set, weight: edit.weight, unit: edit.unit }));
+      return updateSet(workout, edit.target, (set) => ({
+        ...set,
+        weight: edit.weight,
+        unit: edit.unit,
+      }));
     case 'done':
-      return updateSet(workout, edit.target, (set) => edit.done && !validSet(set) ? set : { ...set, done: edit.done });
+      return updateSet(workout, edit.target, (set) =>
+        edit.done && !validSet(set) ? set : { ...set, done: edit.done },
+      );
     case 'add-set': {
       const exercise = workout.exercises.find((item) => item.id === edit.exerciseId);
 
@@ -27,7 +40,10 @@ export function applyWorkoutEdit(workout: Workout, edit: WorkoutEdit): Workout |
 
       const added = addEmptySet(exercise, edit.unit, edit.setId);
 
-      return { ...workout, exercises: workout.exercises.map((item) => item === exercise ? added : item) };
+      return {
+        ...workout,
+        exercises: workout.exercises.map((item) => (item === exercise ? added : item)),
+      };
     }
 
     default: {
@@ -38,7 +54,11 @@ export function applyWorkoutEdit(workout: Workout, edit: WorkoutEdit): Workout |
   }
 }
 
-function updateSet(workout: Workout, target: SetTarget, update: (set: WorkoutSet) => WorkoutSet): Workout | null {
+function updateSet(
+  workout: Workout,
+  target: SetTarget,
+  update: (set: WorkoutSet) => WorkoutSet,
+): Workout | null {
   const exercise = workout.exercises.find((item) => item.id === target.exerciseId);
   const set = exercise?.sets.find((item) => item.id === target.setId);
 
@@ -54,6 +74,10 @@ function updateSet(workout: Workout, target: SetTarget, update: (set: WorkoutSet
 
   return {
     ...workout,
-    exercises: workout.exercises.map((item) => item === exercise ? { ...item, sets: item.sets.map((candidate) => candidate === set ? updated : candidate) } : item),
+    exercises: workout.exercises.map((item) =>
+      item === exercise
+        ? { ...item, sets: item.sets.map((candidate) => (candidate === set ? updated : candidate)) }
+        : item,
+    ),
   };
 }

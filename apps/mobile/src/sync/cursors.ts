@@ -9,7 +9,11 @@ const CursorRow = z.object({ cursor: SyncCursor });
 export function createCursors(db: LocalDatabase, userId: UserId) {
   return {
     async get(kind: string): Promise<SyncCursor | null> {
-      const rows = await db.getAllAsync('SELECT cursor FROM sync_cursors WHERE user_id = ? AND kind = ?', userId, kind);
+      const rows = await db.getAllAsync(
+        'SELECT cursor FROM sync_cursors WHERE user_id = ? AND kind = ?',
+        userId,
+        kind,
+      );
 
       return rows.length === 0 ? null : CursorRow.parse(rows[0]).cursor;
     },
@@ -19,7 +23,12 @@ export function createCursors(db: LocalDatabase, userId: UserId) {
     },
 
     async set(kind: string, cursor: SyncCursor) {
-      await db.runAsync('INSERT INTO sync_cursors (user_id, kind, cursor) VALUES (?, ?, ?) ON CONFLICT(user_id, kind) DO UPDATE SET cursor = excluded.cursor', userId, kind, cursor);
+      await db.runAsync(
+        'INSERT INTO sync_cursors (user_id, kind, cursor) VALUES (?, ?, ?) ON CONFLICT(user_id, kind) DO UPDATE SET cursor = excluded.cursor',
+        userId,
+        kind,
+        cursor,
+      );
     },
   };
 }

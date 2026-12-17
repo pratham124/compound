@@ -22,50 +22,55 @@ export function useSaveQueue(store: RefObject<WorkoutStore | null>) {
   useEffect(() => {
     mounted.current = true;
 
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
 
-  const persist = useCallback((workout: Workout) => {
-    const opened = store.current;
+  const persist = useCallback(
+    (workout: Workout) => {
+      const opened = store.current;
 
-    if (opened === null) {
-      return Promise.reject(new Error('Database is not ready'));
-    }
+      if (opened === null) {
+        return Promise.reject(new Error('Database is not ready'));
+      }
 
-    setSaving(true);
-    const writingVersion = ++version.current;
-    const previous = queue.current;
+      setSaving(true);
+      const writingVersion = ++version.current;
+      const previous = queue.current;
 
-    async function writeAfterPrevious(database: WorkoutStore) {
-      await previous;
-      await database.save(workout);
-    }
+      async function writeAfterPrevious(database: WorkoutStore) {
+        await previous;
+        await database.save(workout);
+      }
 
-    async function trackOutcome(write: Promise<void>) {
-      try {
-        await write;
-        savedVersion.current = writingVersion;
+      async function trackOutcome(write: Promise<void>) {
+        try {
+          await write;
+          savedVersion.current = writingVersion;
 
-        if (mounted.current) {
-          setError(false);
+          if (mounted.current) {
+            setError(false);
+          }
+        } catch {
+          if (mounted.current) {
+            setError(true);
+          }
         }
-      } catch {
-        if (mounted.current) {
-          setError(true);
+
+        if (mounted.current && version.current === writingVersion) {
+          setSaving(false);
         }
       }
 
-      if (mounted.current && version.current === writingVersion) {
-        setSaving(false);
-      }
-    }
+      const write = writeAfterPrevious(opened);
 
-    const write = writeAfterPrevious(opened);
+      queue.current = trackOutcome(write);
 
-    queue.current = trackOutcome(write);
-
-    return write;
-  }, [store]);
+      return write;
+    },
+    [store],
+  );
 
   const whenSaved = useCallback(() => queue.current, []);
   const isMounted = useCallback(() => mounted.current, []);
@@ -82,19 +87,38 @@ export function useSaveQueue(store: RefObject<WorkoutStore | null>) {
     }
   }, []);
 
-  const snapshot = useCallback((): SaveSnapshot => ({
-    version: version.current,
-    allSaved: savedVersion.current === version.current && !locked.current,
-  }), []);
+  const snapshot = useCallback(
+    (): SaveSnapshot => ({
+      version: version.current,
+      allSaved: savedVersion.current === version.current && !locked.current,
+    }),
+    [],
+  );
 
   // The database copy is only newer than memory if nothing was edited or saved while it was being read.
-  const unchangedSince = useCallback((before: SaveSnapshot) => (
-    before.allSaved && version.current === before.version && savedVersion.current === before.version && !locked.current
-  ), []);
+  const unchangedSince = useCallback(
+    (before: SaveSnapshot) =>
+      before.allSaved &&
+      version.current === before.version &&
+      savedVersion.current === before.version &&
+      !locked.current,
+    [],
+  );
 
   const markFailed = useCallback(() => setError(true), []);
 
-  return { saving, error, markFailed, persist, whenSaved, isMounted, isLocked, holdLock, snapshot, unchangedSince };
+  return {
+    saving,
+    error,
+    markFailed,
+    persist,
+    whenSaved,
+    isMounted,
+    isLocked,
+    holdLock,
+    snapshot,
+    unchangedSince,
+  };
 }
 
 export type SaveQueue = ReturnType<typeof useSaveQueue>;

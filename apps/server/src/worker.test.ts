@@ -27,7 +27,9 @@ async function scratchQueue(t: test.TestContext, visibilityTimeoutSeconds: numbe
       }),
     )
     .catch((error) => {
-      throw new Error('The Compose stack is not reachable. Run pnpm stack:up first.', { cause: error });
+      throw new Error('The Compose stack is not reachable. Run pnpm stack:up first.', {
+        cause: error,
+      });
     });
 
   t.after(() => connections.sqs.send(new DeleteQueueCommand({ QueueUrl: queueUrl })));
@@ -48,7 +50,8 @@ async function scratchQueue(t: test.TestContext, visibilityTimeoutSeconds: numbe
     t.after(() => worker.stop());
   };
 
-  const send = (body: string) => connections.sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: body }));
+  const send = (body: string) =>
+    connections.sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: body }));
 
   return { send, start, received, errors };
 }

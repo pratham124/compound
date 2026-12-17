@@ -1,4 +1,12 @@
-import { Exercise, SYNC_KIND_WORKOUT, SyncPullPage, UserId, type WorkoutBody } from '@compound/contracts';
+import {
+  Exercise,
+  SYNC_KIND_ROUTINE,
+  SYNC_KIND_WORKOUT,
+  SyncPullPage,
+  UserId,
+  type RoutineBody,
+  type WorkoutBody,
+} from '@compound/contracts';
 
 import { uuidv7 } from '../identity/uuidv7.ts';
 import { cookieHeader, signInByEmail, type startIdentity } from '../identity/testkit.ts';
@@ -14,38 +22,104 @@ export async function signedInPerson(identity: Identity) {
 }
 
 /** A finished workout of one exercise with the given sets. */
-export function finishedWorkout(sets: { reps: number; weight: number | null }[] = [{ reps: 5, weight: 100 }]): WorkoutBody {
+export function finishedWorkout(
+  sets: { reps: number; weight: number | null }[] = [{ reps: 5, weight: 100 }],
+): WorkoutBody {
   return {
     startedAt: Date.UTC(2026, 10, 20, 17, 0),
     finishedAt: Date.UTC(2026, 10, 20, 18, 0),
-    exercises: [{ id: uuidv7(), exerciseId: Exercise.shape.id.parse('Barbell_Squat'), sets: sets.map((set) => ({ id: uuidv7(), unit: 'kg', ...set })) }],
+    exercises: [
+      {
+        id: uuidv7(),
+        exerciseId: Exercise.shape.id.parse('Barbell_Squat'),
+        sets: sets.map((set) => ({ id: uuidv7(), unit: 'kg', ...set })),
+      },
+    ],
   };
 }
 
-export type Change = { key: string; kind: string; itemId: string; changedAt: number; body: unknown };
+export type Change = {
+  key: string;
+  kind: string;
+  itemId: string;
+  changedAt: number;
+  body: unknown;
+};
 
 export type WorkoutChange = Change & { body: WorkoutBody };
 
-export function workoutChange(itemId: string, body: WorkoutBody, changedAt = body.finishedAt): WorkoutChange {
+export function workoutChange(
+  itemId: string,
+  body: WorkoutBody,
+  changedAt = body.finishedAt,
+): WorkoutChange {
   return { key: uuidv7(changedAt), kind: SYNC_KIND_WORKOUT, itemId, changedAt, body };
 }
 
-export function upload(identity: Identity, headers: { cookie: string }, changes: Change[]) {
-  return identity.client.inject({ method: 'POST', url: '/sync/changes', headers, payload: { changes } });
+/** A routine of the given days, each a list of `[exerciseId, sets, reps]` targets, with fresh ids. */
+export function routine(
+  name: string,
+  days: { name: string; exercises: [string, number, number][] }[],
+): RoutineBody {
+  return {
+    name,
+    days: days.map((day) => ({
+      id: uuidv7(),
+      name: day.name,
+      exercises: day.exercises.map(([exerciseId, sets, reps]) => ({
+        id: uuidv7(),
+        exerciseId: Exercise.shape.id.parse(exerciseId),
+        sets,
+        reps,
+      })),
+    })),
+  };
 }
 
-export function pull(identity: Identity, headers: { cookie?: string }, query: { kind: string; after?: string }) {
+export type RoutineChange = Change & { body: RoutineBody };
+
+export function routineChange(
+  itemId: string,
+  body: RoutineBody,
+  changedAt = Date.UTC(2026, 11, 1, 9, 0),
+): RoutineChange {
+  return { key: uuidv7(changedAt), kind: SYNC_KIND_ROUTINE, itemId, changedAt, body };
+}
+
+export function upload(identity: Identity, headers: { cookie: string }, changes: Change[]) {
+  return identity.client.inject({
+    method: 'POST',
+    url: '/sync/changes',
+    headers,
+    payload: { changes },
+  });
+}
+
+export function pull(
+  identity: Identity,
+  headers: { cookie?: string },
+  query: { kind: string; after?: string },
+) {
   return identity.client.inject({ method: 'GET', url: '/sync/changes', headers, query });
 }
 
 /** Every page of one kind from `after` on, as a fresh install would download them. */
-export async function pullAll(identity: Identity, headers: { cookie: string }, { kind, after }: { kind: string; after?: string | undefined }) {
+export async function pullAll(
+  identity: Identity,
+  headers: { cookie: string },
+  { kind, after }: { kind: string; after?: string | undefined },
+) {
   const items: SyncPullPage['items'] = [];
   let cursor = after;
   let pages = 0;
 
   for (;;) {
-    const response = await pull(identity, headers, cursor === undefined ? { kind } : { kind, after: cursor });
+    const response = await pull(
+      identity,
+      headers,
+      cursor === undefined ? { kind } : { kind, after: cursor },
+    );
+
     const page = SyncPullPage.parse(response.json());
 
     items.push(...page.items);

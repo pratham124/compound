@@ -17,7 +17,14 @@ type ExerciseHeaderProps = {
   onOpenMenu: () => void;
 };
 
-export function ExerciseHeader({ name, equipment, hasInstructions, disabled, onOpenInstructions, onOpenMenu }: ExerciseHeaderProps) {
+export function ExerciseHeader({
+  name,
+  equipment,
+  hasInstructions,
+  disabled,
+  onOpenInstructions,
+  onOpenMenu,
+}: ExerciseHeaderProps) {
   const { palette } = useAppearance();
 
   return (
@@ -33,10 +40,14 @@ export function ExerciseHeader({ name, equipment, hasInstructions, disabled, onO
             onPress={onOpenInstructions}
             style={styles.name}
           >
-            <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>{name}</Text>
+            <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>
+              {name}
+            </Text>
           </PressableScale>
         ) : (
-          <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>{name}</Text>
+          <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>
+            {name}
+          </Text>
         )}
         <Text style={[type.footnote, { color: palette.secondary }]}>{equipment}</Text>
       </View>
@@ -49,7 +60,9 @@ export function ExerciseHeader({ name, equipment, hasInstructions, disabled, onO
         style={styles.more}
       >
         <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
-          {DOT_X.map((cx) => <Circle key={cx} cx={cx} cy={12} r={1.7} fill={palette.secondary} />)}
+          {DOT_X.map((cx) => (
+            <Circle key={cx} cx={cx} cy={12} r={1.7} fill={palette.secondary} />
+          ))}
         </Svg>
       </PressableScale>
     </View>
@@ -60,5 +73,11 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   heading: { flex: 1 },
   name: { minHeight: layout.minTouch, justifyContent: 'center' },
-  more: { marginRight: -10, width: layout.minTouch, minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
+  more: {
+    marginRight: -10,
+    width: layout.minTouch,
+    minHeight: layout.minTouch,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

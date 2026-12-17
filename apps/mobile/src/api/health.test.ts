@@ -36,6 +36,8 @@ describe('fetchHealth', () => {
   it('rejects a body that breaks the contract with a ZodError', async () => {
     const server = fakeServer({ ...healthy, status: 'down' });
 
-    await expect(fetchHealth({ baseUrl: 'http://localhost:3000', fetch: server.fetch })).rejects.toThrow(ZodError);
+    await expect(
+      fetchHealth({ baseUrl: 'http://localhost:3000', fetch: server.fetch }),
+    ).rejects.toThrow(ZodError);
   });
 });

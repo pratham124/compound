@@ -10,12 +10,21 @@ const cwd = process.cwd();
 const changed = changedFiles(cwd);
 
 if (changed === null) {
-  report([{ id: 'no-base', severity: 'warning', description: 'No main branch found to compare against, so verification sync was not checked.' }]);
+  report([
+    {
+      id: 'no-base',
+      severity: 'warning',
+      description: 'No main branch found to compare against, so verification sync was not checked.',
+    },
+  ]);
   process.exit(0);
 }
 
 // The PR body isn't visible to a gate, so the escape lives in a commit message.
-const messages = execFileSync('git', ['log', `${mergeBase(cwd)}..HEAD`, '--format=%B'], { cwd, encoding: 'utf8' });
+const messages = execFileSync('git', ['log', `${mergeBase(cwd)}..HEAD`, '--format=%B'], {
+  cwd,
+  encoding: 'utf8',
+});
 
 if (/^No verification update:\s*\S/m.test(messages)) process.exit(0);
 
@@ -39,14 +48,25 @@ if (appFiles.length && verifySkills.length && !verifySkills.some(touched)) {
   });
 }
 
-const readList = (path) => readFileSync(path, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
-const matches = (list) => changed.filter((f) => list.some((c) => f === c || f.startsWith(c.endsWith('/') ? c : `${c}/`)));
+const readList = (path) =>
+  readFileSync(path, 'utf8')
+    .split('\n')
+    .map((l) => l.replace(/#.*/, '').trim())
+    .filter(Boolean);
+
+const matches = (list) =>
+  changed.filter((f) => list.some((c) => f === c || f.startsWith(c.endsWith('/') ? c : `${c}/`)));
 
 // A verify skill's SKILL.md and scripts name ports, services, env, start commands and labels. depends.txt lists the
 // files those come from. features/ is left out because the app-map-stale check above already guards the feature map,
 // and depends.txt itself is left out so editing the list alone can't satisfy the gate.
 const touchedBeyondMap = (skill) =>
-  changed.some((f) => f.startsWith(`.claude/skills/${skill}/`) && !f.startsWith(`.claude/skills/${skill}/features/`) && f !== `.claude/skills/${skill}/depends.txt`);
+  changed.some(
+    (f) =>
+      f.startsWith(`.claude/skills/${skill}/`) &&
+      !f.startsWith(`.claude/skills/${skill}/features/`) &&
+      f !== `.claude/skills/${skill}/depends.txt`,
+  );
 
 for (const skill of skills) {
   const dependsPath = join(skillsDir, skill, 'depends.txt');

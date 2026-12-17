@@ -10,14 +10,17 @@ import { WorkoutTestProvider } from '../workout/WorkoutTestProvider.tsx';
 
 describe('tab shell', () => {
   it('uses the native iOS tab bar with Today, Train, Money, Trends, Chat in that order', async () => {
-    await renderRouter({
-      '(tabs)/_layout': TabsLayout,
-      '(tabs)/index': Today,
-      '(tabs)/train': Train,
-      '(tabs)/money': Money,
-      '(tabs)/trends': Trends,
-      '(tabs)/chat': Chat,
-    }, { wrapper: WorkoutTestProvider });
+    await renderRouter(
+      {
+        '(tabs)/_layout': TabsLayout,
+        '(tabs)/index': Today,
+        '(tabs)/train': Train,
+        '(tabs)/money': Money,
+        '(tabs)/trends': Trends,
+        '(tabs)/chat': Chat,
+      },
+      { wrapper: WorkoutTestProvider },
+    );
 
     const hosts = screen.container.queryAll((node) => node.type === 'RNSTabsHostIOS');
 

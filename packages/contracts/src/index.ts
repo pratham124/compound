@@ -33,7 +33,20 @@ export {
 } from './sync.ts';
 
 export {
+  MAX_DAYS_PER_ROUTINE,
+  MAX_EXERCISES_PER_DAY,
+  ROUTINE_NAME_MAX,
+  RoutineBody,
+  RoutineDay,
+  RoutineDayExercise,
+  SYNC_KIND_ROUTINE,
+  TARGET_REPS,
+  TARGET_SETS,
+} from './routines.ts';
+
+export {
   MAX_EXERCISES_PER_WORKOUT,
+  MAX_REPS_PER_SET,
   MAX_SETS_PER_EXERCISE,
   SYNC_KIND_WORKOUT,
   ServerWorkout,

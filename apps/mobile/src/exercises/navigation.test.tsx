@@ -6,7 +6,10 @@ import Exercise from '../../app/exercises/[id].tsx';
 import { WorkoutTestProvider } from '../workout/WorkoutTestProvider.tsx';
 
 it('opens the exercise catalogue from Train and pushes the selected detail page', async () => {
-  await renderRouter({ train: Train, 'exercises/index': Exercises, 'exercises/[id]': Exercise }, { initialUrl: '/train', wrapper: WorkoutTestProvider });
+  await renderRouter(
+    { train: Train, 'exercises/index': Exercises, 'exercises/[id]': Exercise },
+    { initialUrl: '/train', wrapper: WorkoutTestProvider },
+  );
   await fireEvent.press(screen.getByRole('button', { name: 'Search exercises' }));
   await waitFor(() => expect(screen).toHavePathname('/exercises'));
   await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'incline dumbbell press');

@@ -1,7 +1,9 @@
 import type pg from 'pg';
 
 /** Tables with a user_id column that do not have row-level security both enabled and forced. */
-export async function tablesMissingForcedRowLevelSecurity(db: pg.Pool | pg.PoolClient): Promise<string[]> {
+export async function tablesMissingForcedRowLevelSecurity(
+  db: pg.Pool | pg.PoolClient,
+): Promise<string[]> {
   const result = await db.query<{ name: string }>(
     `select c.relname as name
        from pg_class c

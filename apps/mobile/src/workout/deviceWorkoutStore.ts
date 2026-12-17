@@ -7,14 +7,16 @@ import { createWorkoutStore } from './workoutStore.ts';
 let opening: ReturnType<typeof openLocalDatabase> | undefined;
 
 export function workoutDatabase() {
-  opening ??= openLocalDatabase('compound.db').then(async (db) => {
-    await migrateLocalDatabase(db);
+  opening ??= openLocalDatabase('compound.db')
+    .then(async (db) => {
+      await migrateLocalDatabase(db);
 
-    return db;
-  }).catch((error: Error) => {
-    opening = undefined;
-    throw error;
-  });
+      return db;
+    })
+    .catch((error: Error) => {
+      opening = undefined;
+      throw error;
+    });
 
   return opening;
 }

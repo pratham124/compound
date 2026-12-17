@@ -43,7 +43,10 @@ describe('the phone auth client', () => {
 
       const cookie = 'better-auth.session_token=opaque-token.sig; Path=/; HttpOnly; Max-Age=604800';
 
-      return Response.json({ token: 'opaque-token', user: { id: 'u1' } }, { headers: { 'set-cookie': cookie } });
+      return Response.json(
+        { token: 'opaque-token', user: { id: 'u1' } },
+        { headers: { 'set-cookie': cookie } },
+      );
     });
 
     const client = createAppAuthClient({ baseUrl: 'http://server.test', storage });

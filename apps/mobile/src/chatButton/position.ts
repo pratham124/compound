@@ -61,7 +61,9 @@ export function restingPoint(position: ButtonPosition, screen: ScreenBox): Point
   'worklet';
 
   const x =
-    position.edge === 'left' ? chatButton.edgeGap : screen.width - chatButton.edgeGap - chatButton.touch;
+    position.edge === 'left'
+      ? chatButton.edgeGap
+      : screen.width - chatButton.edgeGap - chatButton.touch;
 
   const centerY = clampCenterY(position.fraction * screen.height, screen);
 
