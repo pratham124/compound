@@ -134,9 +134,9 @@ it('cold-starts with the actual cached SDK session offline and restores a popula
 
     await screen.findByLabelText('Set 1 reps');
     expect(screen.getByLabelText('Set 1 reps').props.value).toBe('8');
-    expect(screen.getByLabelText('Set 1 weight in lb').props.value).toBe('22.5');
+    expect(screen.getByLabelText('Set 1 added weight in lb').props.value).toBe('22.5');
     expect(screen.getByLabelText('Set 2 reps').props.value).toBe('');
-    expect(screen.getByLabelText('Set 2 weight in lb').props.value).toBe('12.');
+    expect(screen.getByLabelText('Set 2 added weight in lb').props.value).toBe('12.');
     expect(screen.getByRole('checkbox', { name: 'Set 1 done' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Set 2 done' })).not.toBeChecked();
     expect(screen.getByText('Pushups')).toBeOnTheScreen();

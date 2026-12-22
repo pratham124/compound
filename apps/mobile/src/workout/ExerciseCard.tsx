@@ -4,15 +4,17 @@ import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } f
 import Animated from 'react-native-reanimated';
 
 import { PressableScale } from '../components/PressableScale.tsx';
-import { displayEquipment, findExercise } from '../exercises/catalogue.ts';
+import { displayEquipment, findExercise, isBodyOnly } from '../exercises/catalogue.ts';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { ExerciseHeader } from './ExerciseHeader.tsx';
 import { lastTimeParams, type LastTime } from './lastTime.ts';
 import { LastTimeButton } from './LastTimeButton.tsx';
+import type { BestSets } from './personalRecords.ts';
 import { closeGap } from './loggerMotion.ts';
-import { SetRow } from './SetRow.tsx';
+import { SetRow, setColumn } from './SetRow.tsx';
+import { weightColumn } from './weightField.ts';
 import { useFlash } from './useFlash.ts';
 import { useSwipeRows } from './useSwipeRows.ts';
 import {
@@ -35,6 +37,7 @@ type ExerciseCardProps = {
   upNext: WorkoutSetId | null;
   /** The only set left in the workout, or null when it is in another card or more than one is left. */
   finalSet: WorkoutSetId | null;
+  bestSets: BestSets;
   onLaidOut: (id: WorkoutExerciseId, top: number) => void;
   onEdit: (edit: WorkoutEdit) => void;
   onRemove: (removal: WorkoutRemoval) => void;
@@ -48,6 +51,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   flashToken,
   upNext,
   finalSet,
+  bestSets,
   onLaidOut,
   onEdit,
   onRemove,
@@ -57,6 +61,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   const { fontScale } = useWindowDimensions();
   const large = fontScale >= layout.largerTextFrom;
   const entry = findExercise(exercise.exerciseId);
+  const bodyOnly = isBodyOnly(exercise.exerciseId);
   const name = entry?.name ?? 'Exercise unavailable';
   const equipment = entry === undefined ? exercise.exerciseId : displayEquipment(entry.equipment);
   const addSetLabel = `Add set to ${entry?.name ?? 'exercise'}`;
@@ -122,8 +127,8 @@ export const ExerciseCard = memo(function ExerciseCard({
         <Text
           style={[
             type.caption,
-            styles.setNumber,
-            large ? styles.setNumberLarge : null,
+            setColumn.normal,
+            large ? setColumn.large : null,
             { color: palette.secondary },
           ]}
         >
@@ -137,7 +142,7 @@ export const ExerciseCard = memo(function ExerciseCard({
             { color: palette.secondary },
           ]}
         >
-          {unit}
+          {weightColumn({ bodyOnly, unit })}
         </Text>
         <Text
           style={[
@@ -158,6 +163,9 @@ export const ExerciseCard = memo(function ExerciseCard({
           set={set}
           index={index}
           upNext={set.id === upNext}
+          bodyOnly={bodyOnly}
+          best={bestSets.ticked.has(set.id)}
+          bestIfTicked={bestSets.unticked.has(set.id)}
           finishesWorkout={set.id === finalSet}
           unit={unit}
           disabled={disabled}
@@ -188,8 +196,6 @@ const styles = StyleSheet.create({
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tableHeader: { marginTop: space.md },
   columnTitle: { textAlign: 'center' },
-  setNumber: { width: 30 },
-  setNumberLarge: { width: 44 },
   flexColumn: { flex: 1, minWidth: 0 },
   checkColumn: { width: layout.minTouch },
   addSet: {

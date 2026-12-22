@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { noPersonalRecords } from './personalRecords.ts';
 import { TrainHome } from './TrainHome.tsx';
 
 const noop = () => {};
@@ -14,6 +15,10 @@ it('shows Start workout on its own straight below the Next day card, then the ot
       onNewRoutine={noop}
       onOpenRoutine={noop}
       onRetryRoutines={noop}
+      records={noPersonalRecords}
+      unit="kg"
+      onOpenRecord={() => {}}
+      onSeeAllRecords={() => {}}
     />,
   );
 
@@ -43,6 +48,10 @@ it('disables Start workout while loading or starting and reports busy while star
       onNewRoutine={noop}
       onOpenRoutine={noop}
       onRetryRoutines={noop}
+      records={noPersonalRecords}
+      unit="kg"
+      onOpenRecord={noop}
+      onSeeAllRecords={noop}
     />,
   );
   const disabledRow = screen.getByRole('button', { name: 'Start workout' });
@@ -61,6 +70,10 @@ it('disables Start workout while loading or starting and reports busy while star
       onNewRoutine={noop}
       onOpenRoutine={noop}
       onRetryRoutines={noop}
+      records={noPersonalRecords}
+      unit="kg"
+      onOpenRecord={noop}
+      onSeeAllRecords={noop}
     />,
   );
   const busyRow = screen.getByRole('button', { name: 'Start workout' });

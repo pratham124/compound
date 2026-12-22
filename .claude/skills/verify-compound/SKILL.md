@@ -135,6 +135,7 @@ Core handles in this repo:
 | `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done` | workout logger & summary | `apps/mobile/src/workout/` |
 | `Set N reps`, `Set N weight in lb\|kg`, `Set N done`, `Add set to <name>`, `More for <name>` | workout set rows & card | `apps/mobile/src/workout/` |
 | `Make a routine`, `Routine name`, `Next`, `Day N name`, `Day N` (tab), `Add a day`, `Add an exercise`, `Save`, `<name>, N sets of N reps`, `N sets`, `Remove day`, `Close menu`, `Edit routine`, `Rename routine`, `Back to the days`, `Start <day>` | routines | `apps/mobile/src/routines/` |
+| `Set N, best yet`, `See all records`, `Personal records`, `Records by reps`, `Most reps, N reps, <date>`, `Set N added weight in lb|kg` (body-only exercises), `N reps, <weight>, <date>` | Best yet star and records screens | `apps/mobile/src/workout/` |
 | `Ask Compound`, `Close` | chat button & quick-chat sheet | `apps/mobile/src/chatButton/` |
 
 `scripts/drive.sh` has two subcommands, `env` and `code`. `env` loads `EVIDENCE_DIR`, `EMAIL`, and `ADB` into shell commands for post-flow database checks; `code` prints the sign-in code the server logged for `EMAIL`:

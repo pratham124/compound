@@ -57,7 +57,7 @@ Two things are still built as if other people were coming, because they're the s
 - **Day**: one workout within a routine: a list of exercises with target sets and reps, which you start from Train.
 - **Exercise list**: the named exercises people pick from, so the same lift always counts as the same lift.
 - **Training volume**: for one day, the sum of reps × weight over all logged sets. Sets with no weight count their reps × 0 and so add nothing; they still count as a workout day.
-- **PR (personal record)**: for one exercise, the heaviest weight lifted at each rep count from 1 to 12, plus the best estimated one-rep max (Epley: weight × (1 + reps / 30)).
+- **PR (personal record)**: for one exercise, the heaviest weight lifted at each rep count from 1 to 12; and, for a bodyweight exercise (equipment "body only"), the most reps in one set with no added weight.
 - **Passive health data**: sleep, steps, resting heart rate and HRV, read from Apple Health without typing.
 - **Health sync**: the phone sending new Apple Health data to the server whenever Apple Health saves it while the phone is unlocked.
 - **Daily summary**: one person's numbers for one day, built on the server from stored samples.
@@ -118,6 +118,7 @@ Five tabs: **Today**, **Train**, **Money**, **Trends**, **Chat**.
 - **Calories on logged workouts.** When an Apple Health workout covers at least half of a workout logged in Compound, it isn't listed separately: its energy is shown on the logged workout, which keeps its own sets and volume. A logged workout with no overlapping Apple Health workout shows no calories. Compound never estimates calories.
 - **Routines** are built by hand: name the routine, add days, and add exercises to each day. A finished workout can be saved as a new day in any routine, or as a new one-day routine. Chat or an assistant can save a routine after confirmation (section 10); it's saved, not made current.
 - **Current routine and next day.** One routine is current, and any saved routine can be made current. Its days have an order Pratham sets by dragging. Train shows the next day of the current routine first, with a Start button: the day after the one he finished most recently in that routine, wrapping back to the first. Days started from another routine, empty workouts and Apple Health workouts don't move it. A new day goes at the end of the order. With no day finished yet, next is the first day.
+- **Best yet.** A ticked set that beats a record of its own kind is Best yet, shown as a gold star beside its set number; with no record of that kind yet, no set is. A set with a weight at 1 to 12 reps beats the weight records when it's heavier than the record at its rep count, heavier than every earlier weight for the exercise, or the heaviest earlier weight for more reps than ever at it; on a bodyweight exercise, a set with no added weight beats the most-reps record with more reps. Earlier ticked sets in the same workout count as earlier.
 - **Next-set help** is only last time's numbers. Overload advice comes from asking chat.
 
 ## 6. Passive health data

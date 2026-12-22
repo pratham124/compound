@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
 import { noLastTimes } from './lastTime.ts';
+import { noPersonalRecords } from './personalRecords.ts';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { AccountWorkouts, useWorkouts } from './WorkoutProvider.tsx';
 import { WorkoutStoreContext } from './WorkoutStoreContext.ts';
@@ -72,6 +73,7 @@ function EditableLogger() {
       focus={null}
       onFocusHandled={noop}
       lastTimes={noLastTimes}
+      records={noPersonalRecords}
     />
   );
 }

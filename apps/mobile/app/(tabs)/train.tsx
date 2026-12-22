@@ -1,3 +1,4 @@
+import type { Exercise } from '@compound/contracts';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -122,6 +123,7 @@ function ActiveWorkout({ workout, unit, held }: ShownWorkout) {
       focus={isFocused ? workouts.focus : null}
       onFocusHandled={workouts.clearFocus}
       lastTimes={workouts.lastTimes}
+      records={workouts.records}
     />
   );
 }
@@ -129,8 +131,15 @@ function ActiveWorkout({ workout, unit, held }: ShownWorkout) {
 function NoActiveWorkout() {
   const { palette } = useAppearance();
   const router = useRouter();
-  const { state, error, saving, reload, start } = useWorkouts();
+  const { state, error, saving, reload, start, records } = useWorkouts();
   const routines = useRoutines();
+
+  const openRecord = useCallback(
+    (id: Exercise['id']) => router.push({ pathname: '/train/records/[id]', params: { id } }),
+    [router],
+  );
+
+  const seeAllRecords = useCallback(() => router.push('/train/records'), [router]);
 
   function startWorkout() {
     void start();
@@ -165,6 +174,10 @@ function NoActiveWorkout() {
             router.push({ pathname: '/train/routine', params: { id: routine.id } })
           }
           onRetryRoutines={routines.reload}
+          records={records}
+          unit={state.kind === 'ready' ? state.unit : 'kg'}
+          onOpenRecord={openRecord}
+          onSeeAllRecords={seeAllRecords}
         />
       </TabScreen>
     </SafeAreaView>

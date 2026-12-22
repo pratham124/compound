@@ -7,6 +7,9 @@ import { Button } from '../components/Button.tsx';
 import { exercises } from '../exercises/catalogue.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
+import { ExerciseRecords } from './ExerciseRecords.tsx';
+import { PersonalRecordList } from './PersonalRecordList.tsx';
+import { noPersonalRecords, personalRecords, type RecordSet } from './personalRecords.ts';
 import type { LastTimes } from './lastTime.ts';
 import { Workout, WorkoutSet } from './workout.ts';
 import { TrainHome } from './TrainHome.tsx';
@@ -53,7 +56,15 @@ const worst: Workout = {
   exercises: demo.exercises.map((exercise) => ({
     ...exercise,
     exerciseId: longest.id,
-    sets: exercise.sets.map((set) => ({ ...set, reps: '999', weight: '99999', done: false })),
+    // Eleven sets, so the last one's Best yet star sits beside a two-digit number.
+    sets: Array.from({ length: 11 }, (_, index) =>
+      WorkoutSet.parse({
+        id: `00000000-0000-4000-8000-0000000003${String(index).padStart(2, '0')}`,
+        ...(index === 10
+          ? { reps: '12', weight: '99999', unit: 'kg', done: true }
+          : { reps: '999', weight: '99999', unit: 'kg', done: false }),
+      }),
+    ),
   })),
 };
 
@@ -87,10 +98,59 @@ const worstLastTimes: LastTimes = new Map([
   ],
 ]);
 
+const day = 1000 * 60 * 60 * 24;
+
+const record = (
+  exerciseId: string,
+  weight: string,
+  reps: string,
+  daysAgo: number,
+  unit: 'kg' | 'lb' = 'kg',
+): RecordSet => ({
+  exerciseId: Exercise.shape.id.parse(exerciseId),
+  weight,
+  reps,
+  unit,
+  finishedAt: Date.now() - day * daysAgo,
+});
+
+const benchId = 'Barbell_Bench_Press_-_Medium_Grip';
+
+const demoRecords = personalRecords([
+  record(benchId, '85', '1', 60),
+  record(benchId, '82.5', '2', 60),
+  record(benchId, '80', '3', 40),
+  record(benchId, '77.5', '4', 40),
+  record(benchId, '75', '5', 33),
+  record(benchId, '72.5', '6', 26),
+  record(benchId, '70', '8', 6),
+  record(benchId, '65', '10', 13),
+  record(benchId, '60', '12', 40),
+  record('Barbell_Squat', '110', '5', 5),
+  record('Barbell_Deadlift', '140', '3', 8),
+  record('Pushups', '10', '12', 2),
+  record('Pushups', '', '25', 1),
+  record('Pullups', '', '12', 3),
+]);
+
+const worstRecords = personalRecords([
+  ...Array.from({ length: 12 }, (_, index) =>
+    record(longest.id, '99999', String(index + 1), 400, 'lb'),
+  ),
+  record('Barbell_Deadlift', '227.5', '1', 1),
+  record('Pushups', '0.5', '12', 3),
+  record('Pushups', '', '999', 2),
+  record('Chin-Up', '0', '998', 400),
+  ...exercises
+    .slice(0, 30)
+    .map((exercise, index) => record(exercise.id, String(20 + index), '8', 10 + index)),
+]);
+
 export function WorkoutFixtures() {
-  const { workoutData, workoutView } = useLocalSearchParams<{
+  const { workoutData, workoutView, exercise } = useLocalSearchParams<{
     workoutData?: string;
     workoutView?: string;
+    exercise?: string;
   }>();
 
   const router = useRouter();
@@ -102,6 +162,11 @@ export function WorkoutFixtures() {
 
   const [workout, setWorkout] = useState(initial);
 
+  const records =
+    selected === 'Worst' ? worstRecords : selected === 'Empty' ? noPersonalRecords : demoRecords;
+
+  const recordsUnit = selected === 'Worst' ? 'lb' : 'kg';
+
   if (workoutView === 'home') {
     return (
       <TabScreen title="Train">
@@ -109,12 +174,33 @@ export function WorkoutFixtures() {
           disabled={false}
           starting={false}
           onStart={() => {}}
+          records={records}
+          unit={recordsUnit}
+          onOpenRecord={() => {}}
+          onSeeAllRecords={() => {}}
           routines={{ kind: 'ready', routines: [] }}
           onNewRoutine={() => {}}
           onOpenRoutine={() => {}}
           onRetryRoutines={() => {}}
         />
       </TabScreen>
+    );
+  }
+
+  if (workoutView === 'records') {
+    return <PersonalRecordList records={records} unit={recordsUnit} onOpen={() => {}} />;
+  }
+
+  if (workoutView === 'exercise-records') {
+    const wanted = exercise ?? (selected === 'Worst' ? longest.id : benchId);
+    const shown = exercises.find((entry) => entry.id === wanted);
+
+    return (
+      <ExerciseRecords
+        name={shown?.name ?? 'Exercise unavailable'}
+        records={shown === undefined ? undefined : records.get(shown.id)}
+        unit={recordsUnit}
+      />
     );
   }
 
@@ -151,6 +237,7 @@ export function WorkoutFixtures() {
         focus={null}
         onFocusHandled={() => {}}
         lastTimes={selected === 'Worst' ? worstLastTimes : demoLastTimes}
+        records={records}
       />
     </View>
   );

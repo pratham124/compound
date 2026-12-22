@@ -84,6 +84,7 @@ function Driver() {
         focus={null}
         onFocusHandled={() => {}}
         lastTimes={workouts.lastTimes}
+        records={workouts.records}
       />
       <Pressable
         accessibilityRole="button"
@@ -190,7 +191,7 @@ it('removes sets by stable ID, keeps an edit that lands in the same render as a 
     });
     expect(await store.active()).toEqual(draft);
 
-    const setTwoWeight = screen.getByLabelText('Set 2 weight in kg');
+    const setTwoWeight = screen.getByLabelText('Set 2 added weight in kg');
 
     await act(async () => {
       deleteSet('Set 3');
@@ -199,7 +200,7 @@ it('removes sets by stable ID, keeps an edit that lands in the same render as a 
     await screen.findByLabelText('1 of 3 sets done');
     await reload();
     expect(screen.queryByLabelText('Set 3 reps')).toBeNull();
-    expect(screen.getByLabelText('Set 2 weight in kg').props.value).toBe('17.5');
+    expect(screen.getByLabelText('Set 2 added weight in kg').props.value).toBe('17.5');
 
     await act(async () => {
       deleteSet('Set 1');

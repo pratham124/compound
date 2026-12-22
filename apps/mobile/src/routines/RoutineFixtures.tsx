@@ -6,6 +6,7 @@ import { Button } from '../components/Button.tsx';
 import { TabScreen } from '../components/TabScreen.tsx';
 import { exercises } from '../exercises/catalogue.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { noPersonalRecords } from '../workout/personalRecords.ts';
 import { TrainHome } from '../workout/TrainHome.tsx';
 import {
   applyRoutineEdit,
@@ -126,6 +127,10 @@ export function RoutineFixtures() {
             onNewRoutine={() => {}}
             onOpenRoutine={() => {}}
             onRetryRoutines={() => {}}
+            records={noPersonalRecords}
+            unit="kg"
+            onOpenRecord={() => {}}
+            onSeeAllRecords={() => {}}
           />
         </TabScreen>
       ) : null}

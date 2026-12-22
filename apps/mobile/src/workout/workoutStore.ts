@@ -3,11 +3,20 @@ import { z } from 'zod';
 
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import type { LastTime, LastTimes } from './lastTime.ts';
+import { personalRecords, type PersonalRecords } from './personalRecords.ts';
 import { WeightUnit, Workout, type WorkoutId } from './workout.ts';
 
 const StoredWorkout = z.object({ body: z.string() });
 
 const LastTimeRow = z.object({ exerciseId: Exercise.shape.id, body: z.string().nullable() });
+
+const RecordRow = z.object({
+  exerciseId: Exercise.shape.id,
+  weight: z.string(),
+  reps: z.string(),
+  unit: WeightUnit,
+  finishedAt: z.number(),
+});
 
 export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function active() {
@@ -73,6 +82,19 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     return found;
   }
 
+  /** Every exercise's PRs, from the ticked sets of this person's finished workouts. */
+  async function records(): Promise<PersonalRecords> {
+    const rows = await db.getAllAsync(
+      `SELECT json_extract(e.value, '$.exerciseId') AS exerciseId, json_extract(s.value, '$.weight') AS weight,
+        json_extract(s.value, '$.reps') AS reps, json_extract(s.value, '$.unit') AS unit, w.finished_at AS finishedAt
+      FROM workouts AS w, json_each(w.body, '$.exercises') AS e, json_each(e.value, '$.sets') AS s
+      WHERE w.user_id = ? AND w.finished_at IS NOT NULL AND json_extract(s.value, '$.done') = 1`,
+      userId,
+    );
+
+    return personalRecords(z.array(RecordRow).parse(rows));
+  }
+
   async function unit() {
     return (await preference()).unit;
   }
@@ -107,7 +129,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     );
   }
 
-  return { active, byId, save, lastTimes, unit, saveUnit, preference, refreshUnit };
+  return { active, byId, save, lastTimes, records, unit, saveUnit, preference, refreshUnit };
 }
 
 export type WorkoutStore = ReturnType<typeof createWorkoutStore>;

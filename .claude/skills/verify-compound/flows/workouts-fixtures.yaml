@@ -1,6 +1,6 @@
 appId: com.pratham124.compound
 ---
-# Mirrors features/workouts.md steps 8-9: the logger and Train home under worst-case data, at default and 2.0 font scale.
+# Mirrors features/workouts.md steps 8-9: the logger, Train home and the records screens under worst-case data, at default and 2.0 font scale.
 # Run via scripts/run-flow.sh workouts-fixtures, which drives PHASE=fixtures, sets font_scale 2.0, then PHASE=fixtures-large-text.
 
 - runFlow:
@@ -15,12 +15,17 @@ appId: com.pratham124.compound
           visible: "Save failed. Retry"
           timeout: 15000
       - takeScreenshot: workout-fixture-worst
+      - scrollUntilVisible:
+          element: "Set 11, best yet"
+          direction: DOWN
+      - takeScreenshot: workout-fixture-worst-set-11
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Demo"
       - extendedWaitUntil:
           visible: "Barbell Bench Press - Medium Grip"
           timeout: 15000
       - assertVisible: "Last time, .*, 3 sets"
+      - assertVisible: "Set 1, best yet"
       - takeScreenshot: workout-fixture-demo
       - tapOn:
           text: "Last time, .*, 3 sets"
@@ -49,6 +54,40 @@ appId: com.pratham124.compound
           visible: "Start workout"
           timeout: 15000
       - takeScreenshot: workout-fixture-home
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=home&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 15000
+      - scrollUntilVisible:
+          element: "See all records"
+          direction: DOWN
+      - takeScreenshot: workout-fixture-home-records-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=records&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Personal records"
+          timeout: 15000
+      - takeScreenshot: workout-fixture-records-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=records&workoutData=Empty"
+      - extendedWaitUntil:
+          visible: "No records yet. Finish a workout to set one."
+          timeout: 15000
+      - takeScreenshot: workout-fixture-records-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=exercise-records&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Records by reps"
+          timeout: 15000
+      - takeScreenshot: workout-fixture-exercise-records-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=exercise-records&workoutData=Demo&exercise=Pushups"
+      - extendedWaitUntil:
+          visible: "Most reps, 25 reps, .*"
+          timeout: 15000
+      - assertVisible: "Records by reps"
+      - takeScreenshot: workout-fixture-exercise-records-bodyweight
 
 - runFlow:
     when:
@@ -61,12 +100,17 @@ appId: com.pratham124.compound
           visible: "Save failed. Retry"
           timeout: 15000
       - takeScreenshot: workout-fixture-worst-large
+      - scrollUntilVisible:
+          element: "Set 11, best yet"
+          direction: DOWN
+      - takeScreenshot: workout-fixture-worst-set-11-large
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Demo"
       - extendedWaitUntil:
           visible: "Barbell Bench Press - Medium Grip"
           timeout: 15000
       - assertVisible: "Last time, .*, 3 sets"
+      - assertVisible: "Set 1, best yet"
       - takeScreenshot: workout-fixture-demo-large
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Empty"
@@ -74,3 +118,31 @@ appId: com.pratham124.compound
           visible: "No exercises yet"
           timeout: 15000
       - takeScreenshot: workout-fixture-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=home&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 15000
+      - scrollUntilVisible:
+          element: "See all records"
+          direction: DOWN
+      - takeScreenshot: workout-fixture-home-records-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=records&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Personal records"
+          timeout: 15000
+      - takeScreenshot: workout-fixture-records-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=exercise-records&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Records by reps"
+          timeout: 15000
+      - takeScreenshot: workout-fixture-exercise-records-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=exercise-records&workoutData=Worst&exercise=Chin-Up"
+      - extendedWaitUntil:
+          visible: "Most reps, 998 reps, .*"
+          timeout: 15000
+      - assertNotVisible: "Records by reps"
+      - takeScreenshot: workout-fixture-exercise-records-bodyweight-worst-large
