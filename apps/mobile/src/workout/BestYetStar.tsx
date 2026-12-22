@@ -66,7 +66,7 @@ export function BestYetStar({ shown }: { shown: boolean }) {
       {shown ? (
         <Animated.View testID="best-yet-star" entering={arrive(reduceMotion)} exiting={leave}>
           <Svg width={STAR_SIZE} height={STAR_SIZE} viewBox="0 0 12 12">
-            <Path d={SPARKLE_PATH} fill={palette.warmDeep} />
+            <Path d={SPARKLE_PATH} fill={palette.bestYet} />
           </Svg>
         </Animated.View>
       ) : null}

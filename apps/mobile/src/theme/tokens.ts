@@ -67,6 +67,8 @@ export type Palette = {
   warm: string;
   /** The sparkle itself, where warm is too pale to see. Decorative. */
   warmDeep: string;
+  /** The logger's Best yet star. It carries meaning, so it keeps 3:1 against `card` (WCAG non-text contrast). Never text. */
+  bestYet: string;
   /** Destructive actions only (Delete account). Not used for money or health numbers. */
   danger: string;
   /** Floating rest timer pill. */
@@ -106,6 +108,7 @@ export const colors: ColorSchemes = {
     dangerTint: '#F4E5E3',
     warm: '#F5DD8C',
     warmDeep: '#C9A227',
+    bestYet: '#AB8A21',
     danger: '#B04534',
     restBg: '#FFFFFF',
     glass: 'rgba(255,255,255,0.62)',
@@ -146,6 +149,7 @@ export const colors: ColorSchemes = {
     dangerTint: '#41322D',
     warm: '#E6CB7A',
     warmDeep: '#E6CB7A',
+    bestYet: '#E6CB7A',
     danger: '#F2A08F',
     restBg: '#2C2724',
     glass: 'rgba(36,32,29,0.62)',

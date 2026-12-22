@@ -15,9 +15,17 @@ appId: com.pratham124.compound
           visible: "Save failed. Retry"
           timeout: 15000
       - takeScreenshot: workout-fixture-worst
-      - scrollUntilVisible:
-          element: "Set 11, best yet"
-          direction: DOWN
+      # A drag that starts on a weight or reps field doesn't scroll the logger on Android, so swipe up the left margin.
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: 2%, 75%
+                end: 2%, 25%
+                duration: 400
+      - extendedWaitUntil:
+          visible: "Set 11, best yet"
+          timeout: 10000
       - takeScreenshot: workout-fixture-worst-set-11
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Demo"
@@ -100,9 +108,17 @@ appId: com.pratham124.compound
           visible: "Save failed. Retry"
           timeout: 15000
       - takeScreenshot: workout-fixture-worst-large
-      - scrollUntilVisible:
-          element: "Set 11, best yet"
-          direction: DOWN
+      # A drag that starts on a weight or reps field doesn't scroll the logger on Android, so swipe up the left margin.
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: 2%, 75%
+                end: 2%, 25%
+                duration: 400
+      - extendedWaitUntil:
+          visible: "Set 11, best yet"
+          timeout: 10000
       - takeScreenshot: workout-fixture-worst-set-11-large
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Demo"
