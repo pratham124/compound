@@ -8,8 +8,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Exercise } from '@compound/contracts';
 
+import { STAR_SIZE } from './BestYetStar.tsx';
 import { noLastTimes, type LastTime } from './lastTime.ts';
 import { noPersonalRecords, personalRecords } from './personalRecords.ts';
+import { setColumn } from './SetRow.tsx';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { Workout, WorkoutSet } from './workout.ts';
 
@@ -805,15 +807,48 @@ describe('the Best yet star', () => {
     expect(screen.queryByText(/best yet/i)).toBeNull();
   });
 
-  it('keeps the set number column the same size whether or not it has a star', async () => {
-    const view = await render(logger(false), { wrapper: Root });
-    const before = StyleSheet.flatten(screen.getByLabelText('Set 1').props.style);
+  describe('the set number column', () => {
+    const window = Dimensions.get('window');
 
-    await view.rerender(logger(true));
+    afterEach(async () => {
+      await act(async () => {
+        Dimensions.set({ window });
+      });
+    });
 
-    expect(StyleSheet.flatten(screen.getByLabelText('Set 1, best yet').props.style)).toEqual(
-      before,
+    it.each([
+      { fontScale: 1, column: 'normal' },
+      { fontScale: 2, column: 'large' },
+    ] as const)(
+      'keeps its fixed width and the star slot whether or not the set has a star (text size $fontScale)',
+      async ({ fontScale, column }) => {
+        Dimensions.set({ window: { ...window, fontScale } });
+
+        const measure = (label: string) => {
+          const cell = screen.getByLabelText(label);
+          const slot = within(cell).getByTestId('best-yet-slot', { includeHiddenElements: true });
+
+          return {
+            cellWidth: StyleSheet.flatten(cell.props.style).width,
+            slotWidth: StyleSheet.flatten(slot.props.style).width,
+          };
+        };
+
+        const view = await render(logger(false), { wrapper: Root });
+
+        const without = measure('Set 1');
+
+        await view.rerender(logger(true));
+
+        const withStar = measure('Set 1, best yet');
+
+        expect(without.slotWidth).toBe(STAR_SIZE);
+        expect(withStar.slotWidth).toBe(STAR_SIZE);
+        expect(without.cellWidth).toEqual(expect.any(Number));
+        expect(without.cellWidth).toBe(setColumn[column].width);
+        expect(withStar.cellWidth).toBe(setColumn[column].width);
+        expect(measure('Set 2')).toEqual(without);
+      },
     );
-    expect(StyleSheet.flatten(screen.getByLabelText('Set 2').props.style)).toEqual(before);
   });
 });

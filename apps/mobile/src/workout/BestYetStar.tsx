@@ -62,7 +62,12 @@ export function BestYetStar({ shown }: { shown: boolean }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.slot}>
+    <View
+      testID="best-yet-slot"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={styles.slot}
+    >
       {shown ? (
         <Animated.View testID="best-yet-star" entering={arrive(reduceMotion)} exiting={leave}>
           <Svg width={STAR_SIZE} height={STAR_SIZE} viewBox="0 0 12 12">

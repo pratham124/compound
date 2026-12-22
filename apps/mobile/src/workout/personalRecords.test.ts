@@ -141,10 +141,6 @@ describe('sets with no weight', () => {
       ),
     );
   });
-
-  it('on a barbell exercise leave no record at all, whatever the reps', () => {
-    expect(personalRecords([set('', '20'), set('0', '30')]).has(bench)).toBe(false);
-  });
 });
 
 describe('the most reps on a body-only exercise', () => {

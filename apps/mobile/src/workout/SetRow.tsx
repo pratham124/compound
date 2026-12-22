@@ -168,7 +168,7 @@ export const SetRow = memo(function SetRow({
         : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
     }
 
-    // Announced on the tick rather than when the tag mounts, which also happens on reopening the logger.
+    // Announced on the tick rather than when the star mounts, which also happens on reopening the logger.
     if (!set.done && bestIfTicked) {
       AccessibilityInfo.announceForAccessibility(`${label}, best yet`);
     }
