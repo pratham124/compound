@@ -371,6 +371,7 @@ appId: com.pratham124.compound
       - scrollUntilVisible:
           element: "See all records"
           direction: DOWN
+          centerElement: true
       - assertVisible: "Incline Dumbbell Press, 25 lb for 7 reps, .*"
       - takeScreenshot: workout-train-records
       - tapOn: "See all records"
