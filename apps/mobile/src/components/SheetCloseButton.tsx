@@ -52,10 +52,16 @@ function SheetGlassButton({
 }
 
 /** The round glass close button at the top right of a sheet, the way current iOS sheets close. */
-export function SheetCloseButton({ onPress }: { onPress: () => void }) {
+export function SheetCloseButton({
+  label = 'Close',
+  onPress,
+}: {
+  label?: string;
+  onPress: () => void;
+}) {
   return (
     <SheetGlassButton
-      label="Close"
+      label={label}
       path="M1.5 1.5l9 9M10.5 1.5l-9 9"
       glyphPress={press.glyph.close}
       onPress={onPress}

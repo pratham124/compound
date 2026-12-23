@@ -45,9 +45,6 @@ export function TargetRowText({
   );
 }
 
-export const plural = (count: number, word: string) =>
-  `${count} ${count === 1 ? word : `${word}s`}`;
-
 const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, gap: space.xxs },
   title: { fontWeight: '600' },

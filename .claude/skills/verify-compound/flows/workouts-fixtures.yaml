@@ -50,6 +50,14 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           notVisible: "Set 3, 70 kg for 7 reps"
           timeout: 10000
+      # Rest timer with the longest and the last few seconds' worth of numbers.
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=rest"
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 100 minutes 45 seconds"
+          timeout: 15000
+      - assertVisible: "Rest timer, .* left of 1 minute 45 seconds"
+      - takeScreenshot: workout-fixture-rest
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Empty"
       - extendedWaitUntil:
@@ -128,6 +136,40 @@ appId: com.pratham124.compound
       - assertVisible: "Last time, .*, 3 sets"
       - assertVisible: "Set 1, best yet"
       - takeScreenshot: workout-fixture-demo-large
+      # Changing the font scale recreates the activity, which makes Expo Router log a dev-only warning. Its toast covers
+      # the bottom of the screen, where the rest timer goes.
+      - runFlow:
+          when:
+            visible: "Looks like you have configured linking.*"
+          commands:
+            - tapOn: "Looks like you have configured linking.*"
+            - tapOn: "Dismiss"
+      # The rest timer over the logger. Set 1 is unticked and ticked again, because Set 2 is the workout's last and starts no rest.
+      - scrollUntilVisible:
+          element: "Set 1 done"
+          direction: DOWN
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "0 of 2 sets done"
+          timeout: 10000
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 2 minutes"
+          timeout: 10000
+      - assertVisible: "Skip rest"
+      - takeScreenshot: workout-fixture-demo-rest-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=rest"
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 100 minutes 45 seconds"
+          timeout: 15000
+      - takeScreenshot: workout-fixture-rest-large
       - back
       - openLink: "compound://dev-fixtures?fixture=workout&workoutData=Empty"
       - extendedWaitUntil:

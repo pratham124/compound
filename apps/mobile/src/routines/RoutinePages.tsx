@@ -9,10 +9,11 @@ import { LinkRow, ROW_INSET, RowCard } from '../components/LinkRow.tsx';
 import { PressableScale } from '../components/PressableScale.tsx';
 import { findExercise } from '../exercises/catalogue.ts';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
+import { plural } from '../text/plural.ts';
 import { layout, space, titleFit, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import type { Routine, RoutineDay } from './routine.ts';
-import { plural, TargetRowText } from './routineRows.tsx';
+import { TargetRowText } from './routineRows.tsx';
 
 function PageTitle({ title, subtitle }: { title: string; subtitle: string }) {
   const { palette } = useAppearance();

@@ -73,6 +73,12 @@ export type Palette = {
   danger: string;
   /** Floating rest timer pill. */
   restBg: string;
+  /** The rest hourglass's sand: a mid-tone, so `label` text passes 4.5:1 over it and over the `accentSoft` glass. */
+  sand: string;
+  /** The sand in a rest's last seconds: `warmDeep` in light, darker in dark, so `label` text still passes 4.5:1 over it. */
+  sandLow: string;
+  /** The rest's clock and falling trickle in its last seconds: `warm` in dark, darker in light, to pass 4.5:1 on `restBg`. */
+  restLow: string;
   /** Floating tab bar material: translucent card colour over a blur. */
   glass: string;
   /** Bright top edge of the glass. */
@@ -111,6 +117,9 @@ export const colors: ColorSchemes = {
     bestYet: '#AB8A21',
     danger: '#B04534',
     restBg: '#FFFFFF',
+    sand: '#94BDB1',
+    sandLow: '#C9A227',
+    restLow: '#85640E',
     glass: 'rgba(255,255,255,0.62)',
     glassEdge: 'rgba(255,255,255,0.9)',
     glassLine: 'rgba(0,0,0,0.06)',
@@ -152,6 +161,9 @@ export const colors: ColorSchemes = {
     bestYet: '#E6CB7A',
     danger: '#F2A08F',
     restBg: '#2C2724',
+    sand: '#4B7568',
+    sandLow: '#80651F',
+    restLow: '#E6CB7A',
     glass: 'rgba(36,32,29,0.62)',
     glassEdge: 'rgba(255,255,255,0.22)',
     glassLine: 'rgba(255,255,255,0.08)',
@@ -339,7 +351,9 @@ export const radius = {
   alert: 20,
   /** Logger number fields. */
   field: 14,
-  /** Buttons, tags, segmented controls, the rest timer and tab bar: fully rounded. */
+  /** The ends of the floating rest timer, which gets tall enough at larger text sizes that a capsule would cut into its content. */
+  floating: 32,
+  /** Buttons, tags, segmented controls and tab bar: fully rounded. */
   capsule: 999,
   /** Progress bars. */
   bar: 4,

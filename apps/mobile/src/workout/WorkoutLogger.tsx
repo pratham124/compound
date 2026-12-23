@@ -1,8 +1,18 @@
-import { useMemo } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { ClayButton } from '../components/ClayButton.tsx';
 import { DashedAddTile } from '../components/DashedAddTile.tsx';
 import { layout, radius, space, type } from '../theme/tokens.ts';
@@ -11,8 +21,11 @@ import { ExerciseCard } from './ExerciseCard.tsx';
 import type { LastTimes } from './lastTime.ts';
 import { closeGap } from './loggerMotion.ts';
 import { findBestSets, type PersonalRecords } from './personalRecords.ts';
+import { RestPill } from './RestPill.tsx';
 import { WorkoutBar } from './WorkoutBar.tsx';
 import { useJumpToCard } from './useJumpToCard.ts';
+import { useLatest } from './useLatest.ts';
+import { useRest } from './useRest.ts';
 import { useSegmentCounts } from './useSegmentCounts.ts';
 import { completedSets, type WeightUnit, type Workout, type WorkoutExerciseId } from './workout.ts';
 import type { WorkoutEdit } from './workoutEdit.ts';
@@ -67,6 +80,46 @@ export function WorkoutLogger({
   // Every edit builds a new object, so keep the old one until a best set changes, or every memoised card redraws.
   const memoizedBestSets = useMemo(() => bestSets, [bestSetIds]);
 
+  const { rest, start: startRest, end: endRest, adjust: adjustRest } = useRest();
+  const [restHeight, setRestHeight] = useState(0);
+  const reduceMotion = useReduceMotion();
+
+  // A ref, so the memoised cards don't all redraw when it changes.
+  const latestLast = useLatest(last);
+
+  const edit = useCallback(
+    (change: WorkoutEdit) => {
+      onEdit(change);
+
+      if (change.kind !== 'done' || !change.done) {
+        return;
+      }
+
+      if (change.target.setId === latestLast.current) {
+        endRest();
+
+        return;
+      }
+
+      // The rest timer sits behind the keyboard, and the ticked set's fields no longer take typing.
+      Keyboard.dismiss();
+      startRest();
+    },
+    [onEdit, startRest, endRest, latestLast],
+  );
+
+  // The room stays after a rest ends, or a logger scrolled to the bottom would jump down as the timer leaves.
+  function keepRestRoom(event: LayoutChangeEvent) {
+    const { height } = event.nativeEvent.layout;
+
+    setRestHeight((room) => Math.max(room, height));
+  }
+
+  function finish() {
+    endRest();
+    onFinish();
+  }
+
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
       <KeyboardAvoidingView
@@ -80,7 +133,7 @@ export function WorkoutLogger({
           segments={segments}
           error={error}
           finishing={finishing}
-          onFinish={onFinish}
+          onFinish={finish}
           onRetry={onRetry}
         />
         <ScrollView
@@ -88,7 +141,10 @@ export function WorkoutLogger({
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            restHeight === 0 ? null : { paddingBottom: ABOVE_TAB_BAR + restHeight + space.lg },
+          ]}
         >
           {empty ? (
             <View style={[styles.emptyCard, { backgroundColor: palette.card }]}>
@@ -123,7 +179,7 @@ export function WorkoutLogger({
               bestSets={memoizedBestSets}
               unit={unit}
               disabled={finishing}
-              onEdit={onEdit}
+              onEdit={edit}
               onRemove={onRemove}
             />
           ))}
@@ -134,12 +190,26 @@ export function WorkoutLogger({
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <View pointerEvents="box-none" onLayout={keepRestRoom} style={styles.rest}>
+        {rest === null ? null : (
+          <RestPill rest={rest} reduceMotion={reduceMotion} onAdjust={adjustRest} onEnd={endRest} />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
+const ABOVE_TAB_BAR = layout.floatingAboveBottom - layout.tabBarHeight - layout.tabBarBottom;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  rest: {
+    position: 'absolute',
+    left: layout.screenMargin,
+    right: layout.screenMargin,
+    // On iOS the screen runs under the tab bar; on Android it stops above it.
+    bottom: Platform.OS === 'ios' ? layout.floatingAboveBottom : ABOVE_TAB_BAR,
+  },
   content: {
     paddingHorizontal: layout.screenMargin,
     paddingTop: space.xs,

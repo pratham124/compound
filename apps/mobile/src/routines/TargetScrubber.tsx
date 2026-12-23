@@ -25,9 +25,9 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
+import { plural } from '../text/plural.ts';
 import { clayShadow, layout, numberVariant, press, radius, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { plural } from './routineRows.tsx';
 
 type TargetScrubberProps = {
   label: string;

@@ -4,7 +4,7 @@ import type { Routine } from '../../routines/routine.ts';
 import { Button } from '../../components/Button.tsx';
 import { DashedAddTile } from '../../components/DashedAddTile.tsx';
 import { LinkRow, RowCard } from '../../components/LinkRow.tsx';
-import { plural } from '../../routines/routineRows.tsx';
+import { plural } from '../../text/plural.ts';
 import type { RoutinesState } from '../../routines/RoutinesProvider.tsx';
 import { type } from '../../theme/tokens.ts';
 import { useAppearance } from '../../theme/useAppearance.ts';
