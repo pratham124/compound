@@ -38,8 +38,8 @@ Each role runs as a T3 thread bound to the issue's worktree, with Full access:
 | reviewer | reviews the ticket once in `/implement`; the security auditor and test engineer use its model too | Neon | Claude Opus |
 | rechecker | checks the builder's fixes once | Neon | Claude Opus |
 | ship_reviewer | reviews everything changed after `/implement`'s review | Neon | Claude Opus |
-| fixer | `/ship`'s feature files, emulator run, and check and CI fixes | Claude Sonnet | Neon |
-| helper | lookups in `/review-ticket` | Claude Haiku | Gemini Flash |
+| fixer | `/ship`'s feature files, and check and CI fixes | Claude Opus | Neon |
+| helper | lookups in `/review-ticket` | Gemini Flash | Claude Haiku |
 
 The defaults live in Pratham's `~/.claude/agent-roles.yaml`. A run can override them in plain words, such as `/implement 63 use neon for the builder`, and its first reply names each role's model. When a provider hits its usage limit, the role restarts on its backup and the handback says so. Each run records its threads in `.ticket/threads.json` and its current step in `.ticket/progress.md`, so `/review-ticket` sends changes to the thread that built the ticket and a run cut off by a limit can resume.
 
@@ -76,11 +76,11 @@ A review always finds something new, so a loop that runs until every comment is 
 
 Tests check the cases someone thought to write. The verification skills check the app the way a person uses it, and prove the few rules that must always hold. `docs/agents/verification.md` has the full rules.
 
-### `verify-compound` drives the app on screen
+### `verify-compound` drives the app on screen at milestone end
 
-`.claude/skills/verify-compound/` starts the local stack and the Android emulator, signs in a test person, and runs each feature's Maestro flow, which taps through the screens and takes screenshots in one command. It has one feature file per feature in `features/` and one flow per feature in `flows/`. Each feature file says how a user reaches the feature, the steps that drive it, and what only a real iPhone can check. Slow restart and offline steps sit in separate deep flows, and worst-case data in fixtures flows, which run only when their files change. A flow that fails is rerun once, and one that passes on the retry is reported as flaky, not failed.
+Per ticket, verification uses Jest (`pnpm test`), server tests against the local Docker stack, and Pratham checking UI and device behaviour on his iPhone via `/run-on-iphone`. The `/implement` builder keeps `.claude/skills/verify-compound/features/` in step with each feature so behaviour, handles, and iPhone checks stay current, `/ship` fills any feature-file gap a branch built outside `/implement` left, and the `check-sync.mjs` gate fails a ship when app code changed without a feature-file change.
 
-The `/implement` builder writes or updates the feature file and its flow along with the feature, and runs it once, so the flow gets reviewed with the code. `/ship` then only runs the touched features' flows and fills any gap a branch built outside `/implement` left. The `check-sync.mjs` gate fails a ship when app code changed but no feature file did. At the end of each milestone, `maintain-verification-skill` drives every feature and fixes what drifted.
+`.claude/skills/verify-compound/` starts the local stack and the Android emulator, signs in a test person, and runs each feature's Maestro flow, which taps through the screens and takes screenshots in one command. It has one feature file per feature in `features/` and one flow per feature in `flows/` (slow restart and offline steps sit in separate deep flows, and worst-case data in fixtures flows). At the end of each milestone, `maintain-verification-skill` syncs the Maestro flows to the feature map, drives every feature with `run-flow.sh --deep`, and fixes what drifted. A flow that fails is rerun once, and one that passes on the retry is reported as flaky, not failed.
 
 ### Formal checks prove a rule always holds
 
@@ -94,7 +94,6 @@ After that, a ticket that changes covered code updates the check, and `/ship` ru
 - Merging.
 - Each high-stakes plan.
 - Design decisions from `break-ui`, motion ideas, and any finding marked as his call. After he corrects the UI in `/review-ticket`, `/learn-taste` turns the corrections into rules for the next builder.
-- Shipping a feature that failed on the emulator.
 
 ## Between milestones
 

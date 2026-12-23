@@ -1,4 +1,4 @@
-# Read by /ship: document.instructions and test.instructions for the live-driving step, gates for the verification gates.
+# Read by /ship: document.instructions for the feature-file step, test.instructions for the local stack during checks, gates for the verification gates.
 
 document:
   instructions: |
@@ -23,14 +23,12 @@ document:
 
 test:
   instructions: |
-    1. If every changed file is docs or tooling (under docs/, .claude/, .github/, spike/, or a
-       .md file), there is nothing to drive: report that and pass.
-    2. If .claude/skills/verify-compound/SKILL.md exists, follow its Launch, Doctor, Drive,
-       Evidence and Cleanup sections for each feature the change touches (use the run's
-       verification plan if one was given). Capture screenshots or recordings as evidence.
-    3. If step 2 did not apply, run the repo's tests for the changed area and say live driving
-       isn't set up yet (the verify skill arrives at the end of M1). The server tests need the
-       local stack, which every worktree shares. Run `[ -f .env ] || cp .env.example .env`. If
+    1. Per-PR verification is Jest (`pnpm test`), server tests, and Pratham testing UI and device
+       behaviour on his iPhone via `/run-on-iphone`. Do not launch the Android emulator or run
+       `verify-compound` Maestro flows during `/ship`; emulator runs happen at milestone end via
+       `maintain-verification-skill`.
+    2. Local stack for server tests (`pnpm test:non-superuser` and `pnpm test`), which every
+       worktree shares: run `[ -f .env ] || cp .env.example .env`. If
        `docker compose ps --status running -q` prints nothing, run `pnpm stack:up` before the
        tests and `pnpm stack:down` after. If it prints something, the stack was already running:
        use it and leave it running, except that if the change touches compose.yaml or
