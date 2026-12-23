@@ -108,6 +108,32 @@ export default function RootLayout() {
                     }}
                   />
                   <Stack.Screen
+                    name="train/records/index"
+                    options={{
+                      headerShown: true,
+                      headerTitle: '',
+                      headerBackTitle: 'Train',
+                      headerTransparent: Platform.OS === 'ios',
+                      headerStyle: {
+                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                      },
+                      headerTintColor: palette.accent,
+                    }}
+                  />
+                  <Stack.Screen
+                    name="train/records/[id]"
+                    options={{
+                      headerShown: true,
+                      headerTitle: '',
+                      headerBackTitle: 'Records',
+                      headerTransparent: Platform.OS === 'ios',
+                      headerStyle: {
+                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                      },
+                      headerTintColor: palette.accent,
+                    }}
+                  />
+                  <Stack.Screen
                     name="exercises/index"
                     options={{
                       headerShown: true,

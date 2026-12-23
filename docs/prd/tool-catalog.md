@@ -80,7 +80,7 @@ PRs per exercise.
 |---|---|---|
 | `exercise_id` | string | optional; all exercises with a PR if left out |
 
-Returns `records[]`: `exercise_id`, `best_by_reps[]` (`reps` 1 to 12, `weight`, `date`), `estimated_1rm` (`weight`, `date`), `external.custom_exercise_name` (custom exercises only).
+Returns `records[]`: `exercise_id`, `best_by_reps[]` (`reps` 1 to 12, `weight`, `date`), `most_reps` (`reps`, `date`; bodyweight exercises only, else null), `external.custom_exercise_name` (custom exercises only).
 
 ### get_routines
 

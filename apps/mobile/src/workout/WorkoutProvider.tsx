@@ -17,10 +17,12 @@ import { useSyncKick } from '../sync/OutboxSync.tsx';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
 import type { RoutineDay } from '../routines/routine.ts';
 import type { LastTimes } from './lastTime.ts';
+import type { PersonalRecords } from './personalRecords.ts';
 import { workoutFromDay } from './workoutFromDay.ts';
 import { pickExercise } from './pickExercise.ts';
 import { useLastTimes } from './useLastTimes.ts';
 import { useLatest } from './useLatest.ts';
+import { useRecords } from './useRecords.ts';
 import { useSaveQueue } from './useSaveQueue.ts';
 import { useWorkoutStore, type RefreshUnits, type WorkoutState } from './useWorkoutStore.ts';
 import { WorkoutExerciseId, WorkoutId, WorkoutSetId, type Workout } from './workout.ts';
@@ -32,6 +34,7 @@ import type { WorkoutStore } from './workoutStore.ts';
 type WorkoutActions = {
   state: WorkoutState;
   lastTimes: LastTimes;
+  records: PersonalRecords;
   saving: boolean;
   error: boolean;
   focus: WorkoutExerciseId | null;
@@ -131,6 +134,13 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
   const lastTimes = useLastTimes({
     store,
     active: state.kind === 'ready' ? state.active : null,
+    attempt,
+  });
+
+  const records = useRecords({
+    store,
+    ready: state.kind === 'ready',
+    idle: state.kind === 'ready' && state.active === null,
     attempt,
   });
 
@@ -302,6 +312,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     () => ({
       state,
       lastTimes,
+      records,
       saving,
       error,
       focus,
@@ -318,6 +329,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     [
       state,
       lastTimes,
+      records,
       saving,
       error,
       focus,

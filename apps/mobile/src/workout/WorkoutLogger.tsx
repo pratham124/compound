@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +10,7 @@ import { useAppearance } from '../theme/useAppearance.ts';
 import { ExerciseCard } from './ExerciseCard.tsx';
 import type { LastTimes } from './lastTime.ts';
 import { closeGap } from './loggerMotion.ts';
+import { findBestSets, type PersonalRecords } from './personalRecords.ts';
 import { WorkoutBar } from './WorkoutBar.tsx';
 import { useJumpToCard } from './useJumpToCard.ts';
 import { useSegmentCounts } from './useSegmentCounts.ts';
@@ -30,6 +32,7 @@ type LoggerProps = {
   focus: WorkoutExerciseId | null;
   onFocusHandled: () => void;
   lastTimes: LastTimes;
+  records: PersonalRecords;
 };
 
 export function WorkoutLogger({
@@ -45,6 +48,7 @@ export function WorkoutLogger({
   focus,
   onFocusHandled,
   lastTimes,
+  records,
 }: LoggerProps) {
   const { palette } = useAppearance();
 
@@ -58,6 +62,10 @@ export function WorkoutLogger({
   const last = finalSet(workout);
   const segments = useSegmentCounts(workout);
   const empty = workout.exercises.length === 0;
+  const bestSets = findBestSets(workout, records);
+  const bestSetIds = `${[...bestSets.ticked].join(' ')}|${[...bestSets.unticked].join(' ')}`;
+  // Every edit builds a new object, so keep the old one until a best set changes, or every memoised card redraws.
+  const memoizedBestSets = useMemo(() => bestSets, [bestSetIds]);
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
@@ -112,6 +120,7 @@ export function WorkoutLogger({
                 upNext !== null && exercise.sets.some((set) => set.id === upNext) ? upNext : null
               }
               finalSet={last !== null && exercise.sets.some((set) => set.id === last) ? last : null}
+              bestSets={memoizedBestSets}
               unit={unit}
               disabled={finishing}
               onEdit={onEdit}

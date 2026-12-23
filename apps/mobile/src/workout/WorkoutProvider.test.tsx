@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
 import { AuthClientContext, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
+import { weightsOf } from './personalRecords.ts';
 import { AccountWorkouts, WorkoutProvider, useWorkouts } from './WorkoutProvider.tsx';
 import { WorkoutStoreContext } from './WorkoutStoreContext.ts';
 import { Workout, WorkoutExerciseId, WorkoutSetId } from './workout.ts';
@@ -573,6 +574,122 @@ it('shows nothing from last time, not older numbers, when reading it again fails
     unreadable = true;
     await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
     expect(await screen.findByText('Nothing from last time')).toBeOnTheScreen();
+  } finally {
+    native.close();
+  }
+});
+
+function RecordsDriver() {
+  const { records, reload, finish } = useWorkouts();
+  const pushups = weightsOf(records.get(Exercise.shape.id.parse('Pushups')));
+
+  return (
+    <View>
+      <Text>
+        {pushups === null
+          ? 'No records'
+          : `Heaviest ${pushups.heaviest.weight} ${pushups.heaviest.unit}`}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={reload}>
+        <Text>Reload</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Finish"
+        onPress={() => void finish()}
+      >
+        <Text>Finish</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+it('reads PRs with no connection, and again on reload, so a workout stored since (such as one downloaded) counts', async () => {
+  const { db, native } = openTestDatabase();
+
+  const offline = async () => {
+    throw new TypeError('Network request failed');
+  };
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    await store.save(finishedPushups({ id: '70', weight: '20' }));
+    await render(
+      <WorkoutStoreContext value={async () => store}>
+        <AccountWorkouts userId={person} refreshUnits={offline}>
+          <RecordsDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
+    expect(await screen.findByText('Heaviest 20 kg')).toBeOnTheScreen();
+
+    await store.save(finishedPushups({ id: '71', weight: '25' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('Heaviest 25 kg')).toBeOnTheScreen();
+  } finally {
+    native.close();
+  }
+});
+
+it('counts a workout in PRs once it is finished', async () => {
+  const { db, native } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    await store.save(populatedWorkout);
+    await render(
+      <WorkoutStoreContext value={async () => store}>
+        <AccountWorkouts userId={person}>
+          <RecordsDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
+    expect(await screen.findByText('No records')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
+    expect(await screen.findByText('Heaviest 22.5 lb')).toBeOnTheScreen();
+  } finally {
+    native.close();
+  }
+});
+
+it('shows no PRs, not older ones, when reading them again fails', async () => {
+  const { db, native } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+    let unreadable = false;
+
+    await store.save(finishedPushups({ id: '80', weight: '20' }));
+
+    const open = async () => ({
+      ...store,
+      records: async () => {
+        if (unreadable) {
+          throw new Error('database is locked');
+        }
+
+        return store.records();
+      },
+    });
+
+    await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <RecordsDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
+    expect(await screen.findByText('Heaviest 20 kg')).toBeOnTheScreen();
+
+    unreadable = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('No records')).toBeOnTheScreen();
   } finally {
     native.close();
   }

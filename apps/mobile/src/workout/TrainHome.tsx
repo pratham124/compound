@@ -1,3 +1,4 @@
+import type { Exercise } from '@compound/contracts';
 import { StyleSheet, View } from 'react-native';
 
 import type { Routine } from '../routines/routine.ts';
@@ -8,11 +9,17 @@ import { PastWorkoutsSection } from './trainSections/PastWorkoutsSection.tsx';
 import { PersonalRecordsSection } from './trainSections/PersonalRecordsSection.tsx';
 import { RoutinesSection } from './trainSections/RoutinesSection.tsx';
 import { StartWorkoutRow } from './trainSections/StartWorkoutRow.tsx';
+import type { PersonalRecords } from './personalRecords.ts';
+import type { WeightUnit } from './workout.ts';
 
 type TrainHomeProps = {
   starting: boolean;
   disabled: boolean;
   onStart: () => void;
+  records: PersonalRecords;
+  unit: WeightUnit;
+  onOpenRecord: (id: Exercise['id']) => void;
+  onSeeAllRecords: () => void;
   routines: RoutinesState;
   onNewRoutine: () => void;
   onOpenRoutine: (routine: Routine) => void;
@@ -23,6 +30,10 @@ export function TrainHome({
   starting,
   disabled,
   onStart,
+  records,
+  unit,
+  onOpenRecord,
+  onSeeAllRecords,
   routines,
   onNewRoutine,
   onOpenRoutine,
@@ -42,7 +53,12 @@ export function TrainHome({
         onOpenRoutine={onOpenRoutine}
         onRetry={onRetryRoutines}
       />
-      <PersonalRecordsSection />
+      <PersonalRecordsSection
+        records={records}
+        unit={unit}
+        onOpenRecord={onOpenRecord}
+        onSeeAll={onSeeAllRecords}
+      />
     </View>
   );
 }

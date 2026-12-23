@@ -1,14 +1,17 @@
 import * as Haptics from 'expo-haptics';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Dimensions } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { createGestureController } from 'react-native-gesture-handler/jest-utils';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Exercise } from '@compound/contracts';
 
+import { STAR_SIZE } from './BestYetStar.tsx';
 import { noLastTimes, type LastTime } from './lastTime.ts';
+import { noPersonalRecords, personalRecords } from './personalRecords.ts';
+import { setColumn } from './SetRow.tsx';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { Workout, WorkoutSet } from './workout.ts';
 
@@ -64,6 +67,7 @@ it('ticks the visible clock once a second', async () => {
         focus={null}
         onFocusHandled={() => {}}
         lastTimes={noLastTimes}
+        records={noPersonalRecords}
       />,
       { wrapper: Root },
     );
@@ -96,10 +100,11 @@ it('logs a weightless set and exposes editable numeric fields and finish', async
       focus={null}
       onFocusHandled={() => {}}
       lastTimes={noLastTimes}
+      records={noPersonalRecords}
     />,
     { wrapper: Root },
   );
-  await fireEvent.changeText(screen.getByLabelText('Set 1 weight in lb'), '22.5');
+  await fireEvent.changeText(screen.getByLabelText('Set 1 added weight in lb'), '22.5');
   expect(edit).toHaveBeenNthCalledWith(1, { kind: 'weight', target, weight: '22.5', unit: 'lb' });
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 1 done' }));
   expect(edit).toHaveBeenNthCalledWith(2, { kind: 'done', target, done: true });
@@ -124,11 +129,12 @@ it('removes a set through its delete accessibility action, and not while finishi
       focus={null}
       onFocusHandled={() => {}}
       lastTimes={noLastTimes}
+      records={noPersonalRecords}
     />
   );
 
   const view = await render(logger(false), { wrapper: Root });
-  const setNumber = screen.getByLabelText('Set 1');
+  const setNumber = screen.getByLabelText('Set 1, Up next');
 
   expect(setNumber.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete set' }]);
   await fireEvent(setNumber, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
@@ -140,7 +146,7 @@ it('removes a set through its delete accessibility action, and not while finishi
 
   remove.mockClear();
   await view.rerender(logger(true));
-  await fireEvent(screen.getByLabelText('Set 1'), 'accessibilityAction', {
+  await fireEvent(screen.getByLabelText('Set 1, Up next'), 'accessibilityAction', {
     nativeEvent: { actionName: 'delete' },
   });
   expect(remove).not.toHaveBeenCalled();
@@ -184,10 +190,11 @@ describe('swiping a set left', () => {
         focus={null}
         onFocusHandled={() => {}}
         lastTimes={noLastTimes}
+        records={noPersonalRecords}
       />,
       { wrapper: Root },
     );
-    await fireEvent(measuredRow(screen.getByLabelText('Set 1')), 'layout', {
+    await fireEvent(measuredRow(screen.getByLabelText('Set 1, Up next')), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 52 } },
     });
     const pan = createGestureController(`swipe-${workout.exercises[0]?.sets[0]?.id}`);
@@ -262,10 +269,11 @@ it('keeps a half-typed weight in the unit it was typed in after the display unit
       focus={null}
       onFocusHandled={() => {}}
       lastTimes={noLastTimes}
+      records={noPersonalRecords}
     />,
     { wrapper: Root },
   );
-  const weight = screen.getByLabelText('Set 1 weight in lb');
+  const weight = screen.getByLabelText('Set 1 added weight in lb');
 
   expect(weight.props.value).toBe('22.');
   expect(screen.getByRole('checkbox', { name: 'Set 1 done' })).toBeDisabled();
@@ -330,21 +338,22 @@ it('marks the first unticked set in the workout as up next, across exercises, an
       focus={null}
       onFocusHandled={() => {}}
       lastTimes={noLastTimes}
+      records={noPersonalRecords}
     />
   );
 
-  const upNext = () =>
-    screen.getAllByLabelText(/^Set \d$/).map((cell) => cell.props.accessibilityValue?.text ?? null);
+  const setLabels = () =>
+    screen.getAllByLabelText(/^Set \d(, .*)?$/).map((cell) => cell.props.accessibilityLabel);
 
   const view = await render(logger(sets([false, false, false])), { wrapper: Root });
 
-  expect(upNext()).toEqual(['Up next', null, null]);
+  expect(setLabels()).toEqual(['Set 1, Up next', 'Set 2', 'Set 1']);
   await view.rerender(logger(sets([true, false, false])));
-  expect(upNext()).toEqual([null, 'Up next', null]);
+  expect(setLabels()).toEqual(['Set 1', 'Set 2, Up next', 'Set 1']);
   await view.rerender(logger(sets([true, true, false])));
-  expect(upNext()).toEqual([null, null, 'Up next']);
+  expect(setLabels()).toEqual(['Set 1', 'Set 2', 'Set 1, Up next']);
   await view.rerender(logger(sets([true, true, true])));
-  expect(upNext()).toEqual([null, null, null]);
+  expect(setLabels()).toEqual(['Set 1', 'Set 2', 'Set 1']);
 });
 
 it('shows one Add exercise button inside the empty-state card, and the dashed tile once an exercise exists', async () => {
@@ -364,6 +373,7 @@ it('shows one Add exercise button inside the empty-state card, and the dashed ti
       focus={null}
       onFocusHandled={() => {}}
       lastTimes={noLastTimes}
+      records={noPersonalRecords}
     />
   );
 
@@ -461,6 +471,7 @@ describe('last time', () => {
           focus={null}
           onFocusHandled={() => {}}
           lastTimes={lastTimes}
+          records={noPersonalRecords}
         />,
         { wrapper: Root },
       );
@@ -514,6 +525,7 @@ describe('last time', () => {
           focus={null}
           onFocusHandled={() => {}}
           lastTimes={lastTimes}
+          records={noPersonalRecords}
         />,
         { wrapper: Root },
       );
@@ -562,6 +574,7 @@ describe('the tick haptic', () => {
         focus={null}
         onFocusHandled={() => {}}
         lastTimes={noLastTimes}
+        records={noPersonalRecords}
       />,
       { wrapper: Root },
     );
@@ -584,5 +597,260 @@ describe('the tick haptic', () => {
     const impact = await tickFirstSet(sets(true));
 
     expect(impact).not.toHaveBeenCalled();
+  });
+
+  it('notifies success instead of the light tap on a tick that earns Best yet', async () => {
+    const impact = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
+    const notify = jest.spyOn(Haptics, 'notificationAsync').mockResolvedValue();
+
+    const records = personalRecords([
+      {
+        exerciseId: Exercise.shape.id.parse('Pushups'),
+        weight: '70',
+        reps: '8',
+        unit: 'kg',
+        finishedAt: 500,
+      },
+    ]);
+
+    const heavier = Workout.parse({
+      ...workout,
+      exercises: [
+        {
+          ...workout.exercises[0],
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-000000000005',
+              reps: '8',
+              weight: '72.5',
+              unit: 'kg',
+              done: false,
+            },
+            {
+              id: '00000000-0000-4000-8000-000000000006',
+              reps: '8',
+              weight: '',
+              unit: 'kg',
+              done: false,
+            },
+          ],
+        },
+      ],
+    });
+
+    await render(
+      <WorkoutLogger
+        workout={heavier}
+        unit="kg"
+        error={false}
+        finishing={false}
+        onEdit={() => {}}
+        onRemove={() => {}}
+        onRetry={() => {}}
+        onFinish={() => {}}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={noLastTimes}
+        records={records}
+      />,
+      { wrapper: Root },
+    );
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 1 done' }));
+
+    expect(notify).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+    expect(impact).not.toHaveBeenCalled();
+  });
+
+  it('tells a screen reader "Set N, best yet" on the tick that earns it, and says nothing on a tick that earns none', async () => {
+    jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
+    jest.spyOn(Haptics, 'notificationAsync').mockResolvedValue();
+
+    const announce = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => {});
+
+    // React Native's Jest setup already makes this a mock, so spyOn returns it with earlier tests' calls.
+    announce.mockClear();
+
+    const records = personalRecords([
+      {
+        exerciseId: Exercise.shape.id.parse('Pushups'),
+        weight: '70',
+        reps: '8',
+        unit: 'kg',
+        finishedAt: 500,
+      },
+    ]);
+
+    const twoSets = Workout.parse({
+      ...workout,
+      exercises: [
+        {
+          ...workout.exercises[0],
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-000000000005',
+              reps: '8',
+              weight: '60',
+              unit: 'kg',
+              done: false,
+            },
+            {
+              id: '00000000-0000-4000-8000-000000000006',
+              reps: '8',
+              weight: '72.5',
+              unit: 'kg',
+              done: false,
+            },
+          ],
+        },
+      ],
+    });
+
+    await render(
+      <WorkoutLogger
+        workout={twoSets}
+        unit="kg"
+        error={false}
+        finishing={false}
+        onEdit={() => {}}
+        onRemove={() => {}}
+        onRetry={() => {}}
+        onFinish={() => {}}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={noLastTimes}
+        records={records}
+      />,
+      { wrapper: Root },
+    );
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 1 done' }));
+    expect(announce).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Set 2 done' }));
+    expect(announce).toHaveBeenCalledWith('Set 2, best yet');
+  });
+});
+
+describe('the Best yet star', () => {
+  const benchRecords = personalRecords([
+    {
+      exerciseId: Exercise.shape.id.parse('Pushups'),
+      weight: '70',
+      reps: '8',
+      unit: 'kg',
+      finishedAt: 500,
+    },
+  ]);
+
+  const logged = (done: boolean) =>
+    Workout.parse({
+      ...workout,
+      exercises: [
+        {
+          ...workout.exercises[0],
+          sets: [
+            {
+              id: '00000000-0000-4000-8000-000000000005',
+              reps: '8',
+              weight: '72.5',
+              unit: 'kg',
+              done,
+            },
+            {
+              id: '00000000-0000-4000-8000-000000000006',
+              reps: '8',
+              weight: '60',
+              unit: 'kg',
+              done: true,
+            },
+          ],
+        },
+      ],
+    });
+
+  const logger = (done: boolean) => (
+    <WorkoutLogger
+      workout={logged(done)}
+      unit="kg"
+      error={false}
+      finishing={false}
+      onEdit={() => {}}
+      onRemove={() => {}}
+      onRetry={() => {}}
+      onFinish={() => {}}
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+      records={benchRecords}
+    />
+  );
+
+  it('puts a star beside a set number once the set is ticked and beats the record, and only there', async () => {
+    const view = await render(logger(false), { wrapper: Root });
+
+    expect(screen.queryByTestId('best-yet-star', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByLabelText('Set 1, Up next')).toBeOnTheScreen();
+
+    await view.rerender(logger(true));
+
+    expect(screen.queryByLabelText('Set 1, Up next')).toBeNull();
+
+    const setNumber = screen.getByLabelText('Set 1, best yet');
+
+    expect(
+      within(setNumber).getByTestId('best-yet-star', { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(screen.getAllByTestId('best-yet-star', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getByLabelText('Set 2')).toBeOnTheScreen();
+    expect(screen.queryByText(/best yet/i)).toBeNull();
+  });
+
+  describe('the set number column', () => {
+    const window = Dimensions.get('window');
+
+    afterEach(async () => {
+      await act(async () => {
+        Dimensions.set({ window });
+      });
+    });
+
+    it.each([
+      { fontScale: 1, column: 'normal' },
+      { fontScale: 2, column: 'large' },
+    ] as const)(
+      'keeps its fixed width and the star slot whether or not the set has a star (text size $fontScale)',
+      async ({ fontScale, column }) => {
+        Dimensions.set({ window: { ...window, fontScale } });
+
+        const measure = (label: string) => {
+          const cell = screen.getByLabelText(label);
+          const slot = within(cell).getByTestId('best-yet-slot', { includeHiddenElements: true });
+
+          return {
+            cellWidth: StyleSheet.flatten(cell.props.style).width,
+            slotWidth: StyleSheet.flatten(slot.props.style).width,
+          };
+        };
+
+        const view = await render(logger(false), { wrapper: Root });
+
+        const without = measure('Set 1, Up next');
+
+        await view.rerender(logger(true));
+
+        const withStar = measure('Set 1, best yet');
+
+        expect(without.slotWidth).toBe(STAR_SIZE);
+        expect(withStar.slotWidth).toBe(STAR_SIZE);
+        expect(without.cellWidth).toEqual(expect.any(Number));
+        expect(without.cellWidth).toBe(setColumn[column].width);
+        expect(withStar.cellWidth).toBe(setColumn[column].width);
+        expect(measure('Set 2')).toEqual(without);
+      },
+    );
   });
 });

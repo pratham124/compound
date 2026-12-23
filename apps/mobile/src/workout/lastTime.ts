@@ -89,15 +89,27 @@ function dayText(format: Intl.DateTimeFormat, day: Date) {
     .join(' ');
 }
 
+/** "Tue 3 Nov", or "Tue 3 Nov 2025" when it isn't this year. */
+export function shortDayText(time: number, now: Date = new Date()) {
+  const day = new Date(time);
+
+  return dayText(day.getFullYear() === now.getFullYear() ? shortDay : shortDayWithYear, day);
+}
+
+/** "Tuesday 3 November", for VoiceOver, or "Tuesday 3 November 2025" when it isn't this year. */
+export function longDayText(time: number, now: Date = new Date()) {
+  const day = new Date(time);
+
+  return dayText(day.getFullYear() === now.getFullYear() ? longDay : longDayWithYear, day);
+}
+
 /** "Last time · Tue 3 Nov" on the button, and "Last time, Tuesday 3 November, 7 sets" for VoiceOver. The year shows only when it isn't this year's. */
 export function lastTimeButton(lastTime: LastTime, now: Date = new Date()) {
-  const day = new Date(lastTime.finishedAt);
-  const thisYear = day.getFullYear() === now.getFullYear();
   const count = lastTime.sets.length;
 
   return {
-    text: `Last time · ${dayText(thisYear ? shortDay : shortDayWithYear, day)}`,
-    spoken: `Last time, ${dayText(thisYear ? longDay : longDayWithYear, day)}, ${count === 1 ? '1 set' : `${count} sets`}`,
+    text: `Last time · ${shortDayText(lastTime.finishedAt, now)}`,
+    spoken: `Last time, ${longDayText(lastTime.finishedAt, now)}, ${count === 1 ? '1 set' : `${count} sets`}`,
   };
 }
 

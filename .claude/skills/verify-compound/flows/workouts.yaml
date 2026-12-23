@@ -27,7 +27,13 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Start workout"
           timeout: 10000
+      - scrollUntilVisible:
+          element: "No records yet. Finish a workout to set one."
+          direction: DOWN
       - takeScreenshot: workout-train
+      - scrollUntilVisible:
+          element: "Start workout"
+          direction: UP
 
       # Step 2: Start workout, confirm Add exercise visible and Ask Compound hidden.
       - tapOn:
@@ -324,12 +330,32 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           notVisible: "Set 2, 22.5 lb for 7 reps"
           timeout: 10000
+      # Still offline: 25 lb for 7 beats last workout's 22.5 lb for 7, so ticking it makes it Best yet (a star beside the set number).
+      - tapOn:
+          text: "Set 1 reps"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - inputText: "7"
+      - tapOn:
+          text: "Set 1 weight in lb"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - inputText: "25"
+      - assertNotVisible: "Set 1, best yet"
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Set 1, best yet"
+          timeout: 10000
+      - takeScreenshot: workout-best-yet
 
 - runFlow:
     when:
       true: ${PHASE == 'last-time-finish'}
     commands:
-      # Ends step 6c's workout once the step 6a upload is checked, so the next run starts on Train.
+      # Ends step 6c's workout once the step 6a upload is checked, then checks the PRs it set (step 6d).
       - tapOn:
           text: "Finish"
           waitToSettleTimeoutMs: 250
@@ -338,6 +364,29 @@ appId: com.pratham124.compound
           visible: "Workout done"
           timeout: 15000
       - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 15000
+      # Step 6d: the 25 lb for 7 is the exercise's heaviest set; the bodyweight 8 reps never counts.
+      - scrollUntilVisible:
+          element: "See all records"
+          direction: DOWN
+          centerElement: true
+      - assertVisible: "Incline Dumbbell Press, 25 lb for 7 reps, .*"
+      - takeScreenshot: workout-train-records
+      - tapOn: "See all records"
+      - extendedWaitUntil:
+          visible: "Personal records"
+          timeout: 10000
+      - takeScreenshot: workout-records-list
+      - tapOn: "Incline Dumbbell Press, 25 lb for 7 reps, .*"
+      - extendedWaitUntil:
+          visible: "7 reps, 25 lb, .*"
+          timeout: 10000
+      - assertVisible: "8 reps, no record yet"
+      - takeScreenshot: workout-exercise-records
+      - back
+      - back
       - extendedWaitUntil:
           visible: "Start workout"
           timeout: 15000

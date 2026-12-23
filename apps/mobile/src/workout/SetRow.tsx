@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { memo, useCallback, useState } from 'react';
 import {
+  AccessibilityInfo,
   StyleSheet,
   TextInput,
   View,
@@ -27,6 +28,8 @@ import { PressableScale } from '../components/PressableScale.tsx';
 import { layout, press, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { closeGap, ringFade, ROW_EXIT_MS, ROW_SLIDE_MS, upNextColour } from './loggerMotion.ts';
+import { BestYetStar, STAR_SIZE } from './BestYetStar.tsx';
+import { weightFieldSpoken } from './weightField.ts';
 import { DELETE_WIDTH, pastDeletePoint, SwipeDelete } from './SwipeDelete.tsx';
 import {
   shownWeight,
@@ -50,6 +53,12 @@ type SetRowProps = {
   set: WorkoutSet;
   index: number;
   upNext: boolean;
+  /** The exercise is done with bodyweight, so the weight field is added weight. */
+  bodyOnly: boolean;
+  /** A ticked set that beats a PR: Best yet. */
+  best: boolean;
+  /** Ticking this set would make it Best yet. */
+  bestIfTicked: boolean;
   /** Ticking this set completes the workout, so the progress bar's own haptic is the only one. */
   finishesWorkout: boolean;
   unit: WeightUnit;
@@ -65,6 +74,9 @@ export const SetRow = memo(function SetRow({
   set,
   index,
   upNext,
+  bodyOnly,
+  best,
+  bestIfTicked,
   finishesWorkout,
   unit,
   disabled,
@@ -86,6 +98,9 @@ export const SetRow = memo(function SetRow({
   const reduceMotion = useReducedMotion();
   const canCheck = !disabled && validSet(set);
   const weight = shownWeight(set, unit);
+  // Not an accessibilityValue: on Android, clearing the value (the set stops being up next) also clears the label.
+  const spokenSet = best ? `${label}, best yet` : upNext ? `${label}, Up next` : label;
+  const weightSpoken = weightFieldSpoken({ bodyOnly, unit: weight.unit, setLabel: label });
   const setId = set.id;
   const removeSet = useCallback(() => onRemove(setId), [onRemove, setId]);
   const openRow = useCallback(() => onOpen(setId), [onOpen, setId]);
@@ -150,7 +165,14 @@ export const SetRow = memo(function SetRow({
 
   function toggleDone() {
     if (!set.done && !finishesWorkout) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      void (bestIfTicked
+        ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+    }
+
+    // Announced on the tick rather than when the star mounts, which also happens on reopening the logger.
+    if (!set.done && bestIfTicked) {
+      AccessibilityInfo.announceForAccessibility(`${label}, best yet`);
     }
 
     onEdit({ kind: 'done', target, done: !set.done });
@@ -197,27 +219,30 @@ export const SetRow = memo(function SetRow({
               <View style={[styles.tableRow, styles.set]}>
                 <View
                   accessible
-                  accessibilityLabel={label}
-                  accessibilityValue={upNext ? { text: 'Up next' } : undefined}
+                  accessibilityLabel={spokenSet}
                   accessibilityActions={DELETE_ACTION}
                   onAccessibilityAction={deleteFromAccessibility}
-                  style={[styles.setNumber, wideText ? styles.setNumberLarge : null]}
+                  style={[setColumn.normal, wideText ? setColumn.large : null, styles.setCell]}
                 >
                   <Animated.Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
                     style={[
                       type.body,
                       styles.strong,
+                      styles.setNumber,
                       upNextColour,
                       { color: upNext ? palette.accent : palette.label },
                     ]}
                   >
                     {index + 1}
                   </Animated.Text>
+                  <BestYetStar shown={best} />
                 </View>
                 <View style={styles.flexColumn}>
                   <TextInput
-                    accessibilityLabel={`${label} weight in ${weight.unit}`}
-                    accessibilityHint="Optional; leave blank for bodyweight."
+                    accessibilityLabel={weightSpoken.label}
+                    accessibilityHint={weightSpoken.hint}
                     editable={!disabled && !set.done}
                     keyboardType="decimal-pad"
                     value={weight.weight}
@@ -308,12 +333,20 @@ export const SetRow = memo(function SetRow({
   );
 });
 
+const SET_STAR_GAP = 3;
+
+/** The Set column, shared with the card's heading: room for a two-digit number and the star at each text size. */
+export const setColumn = StyleSheet.create({
+  normal: { width: 30 + SET_STAR_GAP + STAR_SIZE },
+  large: { width: 48 + SET_STAR_GAP + STAR_SIZE },
+});
+
 const styles = StyleSheet.create({
   swipeRow: { borderRadius: radius.field },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   set: { minHeight: 52, paddingVertical: space.xs },
-  setNumber: { width: 30 },
-  setNumberLarge: { width: 44 },
+  setCell: { flexDirection: 'row', alignItems: 'center', gap: SET_STAR_GAP },
+  setNumber: { flexShrink: 1 },
   strong: { fontWeight: '600' },
   flexColumn: { flex: 1, minWidth: 0 },
   input: {

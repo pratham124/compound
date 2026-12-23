@@ -48,6 +48,8 @@ const WHOLE_NUMBER = /^\d+$/;
 const DECIMAL = /^\d+(?:[.,]\d+)?$/;
 const MAX_WEIGHT = 99999;
 
+export const POUNDS_PER_KG = 2.2046226218;
+
 function weightNumber(weight: string): number | null {
   return DECIMAL.test(weight) ? Number(weight.replace(',', '.')) : null;
 }
@@ -72,7 +74,7 @@ export function validSet(set: WorkoutSet) {
 }
 
 /** A valid set's weight as a number, or null for bodyweight. */
-export function setWeight(set: WorkoutSet): number | null {
+export function setWeight(set: Pick<WorkoutSet, 'weight'>): number | null {
   return set.weight.trim() === '' ? null : weightNumber(set.weight);
 }
 
@@ -80,20 +82,25 @@ export type ShownWeight = { weight: string; unit: WeightUnit };
 
 /** The weight to show and edit for a set. A half-typed weight like `22.` can't be converted, so it stays in the unit it was typed in. */
 export function shownWeight(set: WorkoutSet, unit: WeightUnit): ShownWeight {
-  if (set.weight.trim() === '' || set.unit === unit) {
-    return { weight: set.weight, unit };
+  return weightIn(set, unit);
+}
+
+/** A typed weight in `unit`, converted to the nearest 0.5 when it was typed in the other unit. */
+export function weightIn(typed: ShownWeight, unit: WeightUnit): ShownWeight {
+  if (typed.weight.trim() === '' || typed.unit === unit) {
+    return { weight: typed.weight, unit };
   }
 
-  const weight = weightNumber(set.weight);
+  const weight = weightNumber(typed.weight);
 
   if (weight === null) {
-    return { weight: set.weight, unit: set.unit };
+    return { weight: typed.weight, unit: typed.unit };
   }
 
   // Gym plates and dumbbells go in steps of 0.5 at the finest, so an exact conversion like 22.05 isn't loadable.
   return {
     weight: String(
-      Math.round((unit === 'lb' ? weight * 2.2046226218 : weight / 2.2046226218) * 2) / 2,
+      Math.round((unit === 'lb' ? weight * POUNDS_PER_KG : weight / POUNDS_PER_KG) * 2) / 2,
     ),
     unit,
   };

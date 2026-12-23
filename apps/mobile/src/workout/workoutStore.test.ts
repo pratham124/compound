@@ -1,7 +1,10 @@
 import { Exercise, UserId } from '@compound/contracts';
 
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
-import { Workout } from './workout.ts';
+import { RoutineDay } from '../routines/routine.ts';
+import { Workout, WorkoutId } from './workout.ts';
+import { workoutFromDay } from './workoutFromDay.ts';
+import { mostRepsOf, weightsOf } from './personalRecords.ts';
 import { createWorkoutStore } from './workoutStore.ts';
 import { openTestDatabase } from './workoutTestDatabase.ts';
 
@@ -245,4 +248,145 @@ describe('last time for an exercise', () => {
       native.close();
     }
   });
+});
+
+describe('personal records', () => {
+  function finished(
+    id: string,
+    finishedAt: number | null,
+    sets: { weight: string; reps: string; unit?: 'kg' | 'lb'; done?: boolean }[],
+    exerciseId = 'Pushups',
+  ) {
+    return Workout.parse({
+      id: `00000000-0000-4000-8000-0000000002${id}`,
+      startedAt: 1000,
+      finishedAt,
+      exercises: [
+        {
+          id: `00000000-0000-4000-8000-0000000003${id}`,
+          exerciseId,
+          sets: sets.map((set, index) => ({
+            id: `00000000-0000-4000-8000-000000004${id}${index}`,
+            unit: 'kg',
+            done: true,
+            ...set,
+          })),
+        },
+      ],
+    });
+  }
+
+  it("reads a body-only exercise's most reps from ticked sets with no weight, never from unticked ones", async () => {
+    const { native, db } = openTestDatabase();
+
+    try {
+      await migrateLocalDatabase(db);
+      const store = createWorkoutStore(db, person);
+
+      await store.save(
+        finished('20', 5000, [
+          { weight: '', reps: '20' },
+          { weight: '0', reps: '18' },
+          { weight: '', reps: '30', done: false },
+        ]),
+      );
+
+      expect(mostRepsOf((await store.records()).get(Exercise.shape.id.parse('Pushups')))).toEqual({
+        kind: 'reps',
+        reps: 20,
+        finishedAt: 5000,
+      });
+    } finally {
+      native.close();
+    }
+  });
+
+  it("reads them from this person's ticked sets in finished workouts only", async () => {
+    const { native, db } = openTestDatabase();
+
+    try {
+      await migrateLocalDatabase(db);
+      const store = createWorkoutStore(db, person);
+
+      await store.save(
+        finished('10', 5000, [
+          { weight: '20', reps: '5' },
+          { weight: '40', reps: '5', done: false },
+        ]),
+      );
+      await store.save(finished('11', 6000, [{ weight: '50', reps: '8', unit: 'lb' }], 'Squats'));
+      await store.save(finished('12', null, [{ weight: '30', reps: '5' }]));
+      await createWorkoutStore(db, other).save(finished('13', 7000, [{ weight: '60', reps: '5' }]));
+
+      const records = await store.records();
+
+      const shown = Object.fromEntries(
+        [...records].map(([id, exercise]) => [
+          id,
+          [...(weightsOf(exercise)?.byReps.values() ?? [])].map(
+            (record) => `${record.weight} ${record.unit} × ${record.reps} on ${record.finishedAt}`,
+          ),
+        ]),
+      );
+
+      expect(shown).toEqual({ Pushups: ['20 kg × 5 on 5000'], Squats: ['50 lb × 8 on 6000'] });
+    } finally {
+      native.close();
+    }
+  });
+});
+
+it('counts only the ticked sets of a workout started from a routine day, never its untouched targets', async () => {
+  const { native, db } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    const day = RoutineDay.parse({
+      id: '00000000-0000-7000-8000-000000000301',
+      name: 'Push',
+      exercises: [
+        { id: '00000000-0000-7000-8000-000000000302', exerciseId: 'Pushups', sets: 3, reps: 8 },
+      ],
+    });
+
+    let n = 400;
+
+    const started = workoutFromDay({
+      id: WorkoutId.parse('00000000-0000-7000-8000-000000000399'),
+      startedAt: 1000,
+      day,
+      unit: 'kg',
+      newId: () => `00000000-0000-7000-8000-000000000${n++}`,
+    });
+
+    const [exercise] = started.exercises;
+
+    if (exercise === undefined) {
+      throw new Error('The day has an exercise');
+    }
+
+    // Set 1 is logged; set 2 has a weight typed but is never ticked; set 3 is the target as it came.
+    const logged = exercise.sets.map((set, index) =>
+      index === 0
+        ? { ...set, weight: '20', done: true }
+        : index === 1
+          ? { ...set, weight: '90' }
+          : set,
+    );
+
+    await store.save({ ...started, finishedAt: 6000, exercises: [{ ...exercise, sets: logged }] });
+
+    const records = await store.records();
+
+    expect(
+      [...(weightsOf(records.get(Exercise.shape.id.parse('Pushups')))?.byReps.values() ?? [])].map(
+        (record) => `${record.weight} × ${record.reps}`,
+      ),
+    ).toEqual(['20 × 8']);
+    expect(mostRepsOf(records.get(Exercise.shape.id.parse('Pushups')))).toBeNull();
+  } finally {
+    native.close();
+  }
 });

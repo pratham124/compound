@@ -38,6 +38,11 @@ export function findExercise(id: string) {
   return byId.get(id);
 }
 
+/** Done with the body's own weight, so a set with no weight typed is still a real set: one with weight is added weight. */
+export function isBodyOnly(id: string) {
+  return findExercise(id)?.equipment === 'body only';
+}
+
 export function displayEquipment(equipment: string | null) {
   return equipment === null
     ? 'No equipment listed'

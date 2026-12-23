@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { AuthClientContext, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
 import { OutboxSync, OutboxSyncDeviceContext, type OutboxSyncDevice } from '../sync/OutboxSync.tsx';
+import { noPersonalRecords } from '../workout/personalRecords.ts';
 import { TrainHome } from '../workout/TrainHome.tsx';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
 import { Routine } from './routine.ts';
@@ -169,6 +170,10 @@ it('recovers when opening routines fails, hiding No routines yet and disabling N
         onNewRoutine={() => {}}
         onOpenRoutine={() => {}}
         onRetryRoutines={routines.reload}
+        records={noPersonalRecords}
+        unit="kg"
+        onOpenRecord={() => {}}
+        onSeeAllRecords={() => {}}
       />
     );
   }
