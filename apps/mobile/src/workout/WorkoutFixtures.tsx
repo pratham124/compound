@@ -3,9 +3,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { Button } from '../components/Button.tsx';
 import { exercises } from '../exercises/catalogue.ts';
+import { layout } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { adjustRest, type Rest } from './rest.ts';
+import { RestPill } from './RestPill.tsx';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { ExerciseRecords } from './ExerciseRecords.tsx';
 import { PersonalRecordList } from './PersonalRecordList.tsx';
@@ -146,6 +150,48 @@ const worstRecords = personalRecords([
     .map((exercise, index) => record(exercise.id, String(20 + index), '8', 10 + index)),
 ]);
 
+/** A rest nudged up to 100 minutes, above one nudged down to its last seconds. */
+function RestFixture() {
+  const { palette } = useAppearance();
+  const reduceMotion = useReduceMotion();
+
+  const [rests, setRests] = useState<Rest[]>(() => {
+    const now = Date.now();
+
+    return [
+      { startedAt: now, durationMs: 6_045_000 },
+      { startedAt: now - 85_000, durationMs: 105_000 },
+    ];
+  });
+
+  const replace = (old: Rest, next: Rest | null) =>
+    setRests((running) =>
+      running.flatMap((rest) => (rest !== old ? [rest] : next === null ? [] : [next])),
+    );
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: 'center',
+        gap: layout.cardGap,
+        padding: layout.screenMargin,
+        backgroundColor: palette.bg,
+      }}
+    >
+      {rests.map((rest) => (
+        <RestPill
+          key={rest.startedAt}
+          rest={rest}
+          reduceMotion={reduceMotion}
+          onAdjust={(byMs) => replace(rest, adjustRest(rest, byMs, Date.now()))}
+          onEnd={() => replace(rest, null)}
+        />
+      ))}
+    </View>
+  );
+}
+
 export function WorkoutFixtures() {
   const { workoutData, workoutView, exercise } = useLocalSearchParams<{
     workoutData?: string;
@@ -185,6 +231,10 @@ export function WorkoutFixtures() {
         />
       </TabScreen>
     );
+  }
+
+  if (workoutView === 'rest') {
+    return <RestFixture />;
   }
 
   if (workoutView === 'records') {

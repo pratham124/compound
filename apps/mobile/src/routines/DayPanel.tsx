@@ -19,6 +19,7 @@ import { useHoldToReorder } from '../components/holdToReorder.ts';
 import { PressableScale } from '../components/PressableScale.tsx';
 import { findExercise } from '../exercises/catalogue.ts';
 import { slideLayout } from '../motion/layoutAnimations.ts';
+import { plural } from '../text/plural.ts';
 import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { itemEntering, itemExiting, liftSettings } from './editorMotion.ts';
@@ -33,7 +34,6 @@ import {
   type RoutineExercise,
   type RoutineExerciseId,
 } from './routine.ts';
-import { plural } from './routineRows.tsx';
 import { TargetScrubber } from './TargetScrubber.tsx';
 
 const SCROLL_BAND_PX = 400;

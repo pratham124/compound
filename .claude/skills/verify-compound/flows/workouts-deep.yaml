@@ -47,10 +47,6 @@ appId: com.pratham124.compound
           retryTapIfNoChange: false
       - inputText: "8"
       - tapOn:
-          text: "Set 1 done"
-          waitToSettleTimeoutMs: 250
-          retryTapIfNoChange: false
-      - tapOn:
           text: "Add set to Incline Dumbbell Press"
           waitToSettleTimeoutMs: 250
           retryTapIfNoChange: false
@@ -62,6 +58,30 @@ appId: com.pratham124.compound
           waitToSettleTimeoutMs: 250
           retryTapIfNoChange: false
       - inputText: "7"
+
+      # Over a minute on the home screen comes off the rest: under a minute is left on return, and it then ends by itself.
+      # Set 2 is still to do, because the workout's last set starts no rest.
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 2 minutes"
+          timeout: 10000
+      - pressKey: Home
+      - extendedWaitUntil:
+          visible: "Nothing says this; it waits 65 s in the background"
+          timeout: 65000
+          optional: true
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible: "Rest timer, [0-9]+ seconds? left of 2 minutes"
+          timeout: 10000
+      - takeScreenshot: workout-deep-rest-after-background
+      - extendedWaitUntil:
+          notVisible: "Rest timer, .*"
+          timeout: 60000
       - tapOn:
           text: "Set 2 done"
           waitToSettleTimeoutMs: 250

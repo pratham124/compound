@@ -76,12 +76,7 @@ appId: com.pratham124.compound
           waitToSettleTimeoutMs: 250
           retryTapIfNoChange: false
       - inputText: "8"
-      - tapOn:
-          text: "Set 1 done"
-          waitToSettleTimeoutMs: 250
-          retryTapIfNoChange: false
-
-      # Set 2: 7 reps, unfinished weight "22.".
+      # Set 2 is there before Set 1 is ticked, because the workout's last set starts no rest.
       - tapOn:
           text: "Add set to Incline Dumbbell Press"
           waitToSettleTimeoutMs: 250
@@ -89,6 +84,32 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Set 2 reps"
           timeout: 10000
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+
+      # Ticking starts a two-minute rest: 15 seconds more, then stop it early.
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 2 minutes"
+          timeout: 10000
+      - takeScreenshot: workout-rest
+      - tapOn:
+          text: "15 seconds more"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 2 minutes 15 seconds"
+          timeout: 10000
+      - tapOn:
+          text: "Skip rest"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          notVisible: "Rest timer, .*"
+          timeout: 10000
+
+      # Set 2: 7 reps, unfinished weight "22.".
       - tapOn:
           text: "Set 2 reps"
           waitToSettleTimeoutMs: 250
@@ -240,6 +261,8 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "2 of 2 sets done"
           timeout: 10000
+      # The workout's last set starts no rest.
+      - assertNotVisible: "Rest timer, .*"
       - takeScreenshot: workout-offline-sets
       # Every set is done: the protein bar's wrapper slides off and Finish turns solid. Neither shows in the accessibility tree.
       - waitForAnimationToEnd:
@@ -253,6 +276,26 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "2 of 3 sets done"
           timeout: 10000
+      # With Set 3 left to do, ticking Set 2 again starts a rest, and it runs with no connection.
+      - tapOn:
+          text: "Set 2 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "1 of 3 sets done"
+          timeout: 10000
+      - tapOn:
+          text: "Set 2 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Rest timer, .* left of 2 minutes"
+          timeout: 10000
+      - takeScreenshot: workout-offline-rest
+      - tapOn:
+          text: "Skip rest"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
       # Start on the right side of Set 3 so a LEFT swipe crosses more than half the row width.
       - swipe:
           from:
