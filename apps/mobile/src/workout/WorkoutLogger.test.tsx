@@ -134,7 +134,7 @@ it('removes a set through its delete accessibility action, and not while finishi
   );
 
   const view = await render(logger(false), { wrapper: Root });
-  const setNumber = screen.getByLabelText('Set 1');
+  const setNumber = screen.getByLabelText('Set 1, Up next');
 
   expect(setNumber.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete set' }]);
   await fireEvent(setNumber, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
@@ -146,7 +146,7 @@ it('removes a set through its delete accessibility action, and not while finishi
 
   remove.mockClear();
   await view.rerender(logger(true));
-  await fireEvent(screen.getByLabelText('Set 1'), 'accessibilityAction', {
+  await fireEvent(screen.getByLabelText('Set 1, Up next'), 'accessibilityAction', {
     nativeEvent: { actionName: 'delete' },
   });
   expect(remove).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('swiping a set left', () => {
       />,
       { wrapper: Root },
     );
-    await fireEvent(measuredRow(screen.getByLabelText('Set 1')), 'layout', {
+    await fireEvent(measuredRow(screen.getByLabelText('Set 1, Up next')), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 52 } },
     });
     const pan = createGestureController(`swipe-${workout.exercises[0]?.sets[0]?.id}`);
@@ -342,18 +342,18 @@ it('marks the first unticked set in the workout as up next, across exercises, an
     />
   );
 
-  const upNext = () =>
-    screen.getAllByLabelText(/^Set \d$/).map((cell) => cell.props.accessibilityValue?.text ?? null);
+  const setLabels = () =>
+    screen.getAllByLabelText(/^Set \d(, .*)?$/).map((cell) => cell.props.accessibilityLabel);
 
   const view = await render(logger(sets([false, false, false])), { wrapper: Root });
 
-  expect(upNext()).toEqual(['Up next', null, null]);
+  expect(setLabels()).toEqual(['Set 1, Up next', 'Set 2', 'Set 1']);
   await view.rerender(logger(sets([true, false, false])));
-  expect(upNext()).toEqual([null, 'Up next', null]);
+  expect(setLabels()).toEqual(['Set 1', 'Set 2, Up next', 'Set 1']);
   await view.rerender(logger(sets([true, true, false])));
-  expect(upNext()).toEqual([null, null, 'Up next']);
+  expect(setLabels()).toEqual(['Set 1', 'Set 2', 'Set 1, Up next']);
   await view.rerender(logger(sets([true, true, true])));
-  expect(upNext()).toEqual([null, null, null]);
+  expect(setLabels()).toEqual(['Set 1', 'Set 2', 'Set 1']);
 });
 
 it('shows one Add exercise button inside the empty-state card, and the dashed tile once an exercise exists', async () => {
@@ -793,9 +793,11 @@ describe('the Best yet star', () => {
     const view = await render(logger(false), { wrapper: Root });
 
     expect(screen.queryByTestId('best-yet-star', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByLabelText('Set 1')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Set 1, Up next')).toBeOnTheScreen();
 
     await view.rerender(logger(true));
+
+    expect(screen.queryByLabelText('Set 1, Up next')).toBeNull();
 
     const setNumber = screen.getByLabelText('Set 1, best yet');
 
@@ -836,7 +838,7 @@ describe('the Best yet star', () => {
 
         const view = await render(logger(false), { wrapper: Root });
 
-        const without = measure('Set 1');
+        const without = measure('Set 1, Up next');
 
         await view.rerender(logger(true));
 

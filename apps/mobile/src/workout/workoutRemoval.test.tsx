@@ -134,7 +134,7 @@ function firstPushupsButton(name: string) {
 }
 
 function deleteSet(label: string) {
-  const setNumber = screen.getAllByLabelText(label)[0];
+  const setNumber = screen.getAllByLabelText(new RegExp(`^${label}(, Up next)?$`))[0];
 
   if (setNumber === undefined) {
     throw new Error(`${label} is missing`);

@@ -98,6 +98,8 @@ export const SetRow = memo(function SetRow({
   const reduceMotion = useReducedMotion();
   const canCheck = !disabled && validSet(set);
   const weight = shownWeight(set, unit);
+  // Not an accessibilityValue: on Android, clearing the value (the set stops being up next) also clears the label.
+  const spokenSet = best ? `${label}, best yet` : upNext ? `${label}, Up next` : label;
   const weightSpoken = weightFieldSpoken({ bodyOnly, unit: weight.unit, setLabel: label });
   const setId = set.id;
   const removeSet = useCallback(() => onRemove(setId), [onRemove, setId]);
@@ -217,8 +219,7 @@ export const SetRow = memo(function SetRow({
               <View style={[styles.tableRow, styles.set]}>
                 <View
                   accessible
-                  accessibilityLabel={best ? `${label}, best yet` : label}
-                  accessibilityValue={upNext ? { text: 'Up next' } : undefined}
+                  accessibilityLabel={spokenSet}
                   accessibilityActions={DELETE_ACTION}
                   onAccessibilityAction={deleteFromAccessibility}
                   style={[setColumn.normal, wideText ? setColumn.large : null, styles.setCell]}
