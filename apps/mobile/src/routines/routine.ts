@@ -26,7 +26,7 @@ export const RoutineExerciseId = UuidV7.brand<'RoutineExerciseId'>();
 
 export type RoutineExerciseId = z.infer<typeof RoutineExerciseId>;
 
-const DEFAULT_TARGET = { sets: 3, reps: 10 } as const;
+export const DEFAULT_TARGET = { sets: 3, reps: 10 } as const;
 
 export const NAME_MAX = ROUTINE_NAME_MAX;
 
@@ -62,6 +62,7 @@ export type Routine = z.infer<typeof Routine>;
 export type RoutineEdit =
   | { kind: 'name'; name: string }
   | { kind: 'add-day'; dayId: RoutineDayId }
+  | { kind: 'append-day'; day: RoutineDay }
   | { kind: 'remove-day'; dayId: RoutineDayId }
   | { kind: 'day-name'; dayId: RoutineDayId; name: string }
   | {
@@ -76,7 +77,7 @@ export type RoutineEdit =
   | { kind: 'move-exercise'; rowId: RoutineExerciseId; to: number }
   | { kind: 'swap-exercise'; rowId: RoutineExerciseId; exerciseId: Exercise['id'] };
 
-const dayNumberName = (index: number) => `Day ${index + 1}`;
+export const dayNumberName = (index: number) => `Day ${index + 1}`;
 
 export function emptyRoutine({ id, firstDay }: { id: RoutineId; firstDay: RoutineDayId }): Routine {
   return { id, name: '', days: [{ id: firstDay, name: dayNumberName(0), exercises: [] }] };
@@ -91,7 +92,13 @@ export function applyRoutineEdit(routine: Routine, edit: RoutineEdit): Routine {
     case 'name':
       return { ...routine, name: edit.name.slice(0, NAME_MAX) };
     case 'add-day':
-      return addDay(routine, edit.dayId);
+      return appendDay(routine, {
+        id: edit.dayId,
+        name: dayNumberName(routine.days.length),
+        exercises: [],
+      });
+    case 'append-day':
+      return appendDay(routine, edit.day);
     case 'remove-day':
       return removeDay(routine, edit.dayId);
     case 'day-name':
@@ -123,14 +130,12 @@ function hasExercise(day: RoutineDay, exerciseId: Exercise['id']): boolean {
   return day.exercises.some((exercise) => exercise.exerciseId === exerciseId);
 }
 
-function addDay(routine: Routine, dayId: RoutineDayId): Routine {
+function appendDay(routine: Routine, day: RoutineDay): Routine {
   if (routine.days.length >= MAX_DAYS) {
     return routine;
   }
 
-  const newDay: RoutineDay = { id: dayId, name: dayNumberName(routine.days.length), exercises: [] };
-
-  return { ...routine, days: [...routine.days, newDay] };
+  return { ...routine, days: [...routine.days, day] };
 }
 
 function removeDay(routine: Routine, dayId: RoutineDayId): Routine {

@@ -11,14 +11,7 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
-  FadeIn,
-  FadeOut,
   LayoutAnimationConfig,
-  ReduceMotion,
-  SlideInLeft,
-  SlideInRight,
-  SlideOutLeft,
-  SlideOutRight,
   useAnimatedRef,
   useAnimatedStyle,
   useSharedValue,
@@ -37,12 +30,12 @@ import {
 } from '../components/SheetCloseButton.tsx';
 import { ExerciseDetail } from '../exercises/ExerciseDetail.tsx';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
-import { layout, motion, space, type } from '../theme/tokens.ts';
+import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { DayPanel, SCROLL_BAND_HEIGHT } from './DayPanel.tsx';
 import { DayTabs, didExistingOrderChange } from './DayTabs.tsx';
 import { chrome } from './editorChrome.ts';
-import { DAY_GLIDE_SPRING, easeOut } from './editorMotion.ts';
+import { DAY_GLIDE_SPRING, stepSlide } from './editorMotion.ts';
 import { NameStep, RenameButton, StepDots } from './NameStep.tsx';
 import {
   routineToSave,
@@ -88,38 +81,6 @@ export function stepSlideDirection(mode: 'new' | 'edit', step: EditorStep): 'lef
   const isRoot = mode === 'new' ? step === 'name' : step === 'days';
 
   return isRoot ? 'left' : 'right';
-}
-
-function stepMotion(mode: 'new' | 'edit', step: EditorStep, reduceMotion: boolean) {
-  if (reduceMotion) {
-    return {
-      entering: FadeIn.duration(motion.editorStepMs).reduceMotion(ReduceMotion.Never),
-      exiting: FadeOut.duration(motion.editorStepMs).reduceMotion(ReduceMotion.Never),
-    };
-  }
-
-  const side = stepSlideDirection(mode, step);
-  const entering = side === 'left' ? SlideInLeft : SlideInRight;
-  const exiting = side === 'left' ? SlideOutLeft : SlideOutRight;
-
-  return {
-    entering: entering.duration(motion.editorStepMs).easing(easeOut),
-    exiting: exiting.duration(motion.editorStepMs).easing(easeOut),
-  };
-}
-
-function detailMotion(reduceMotion: boolean) {
-  if (reduceMotion) {
-    return {
-      entering: FadeIn.duration(motion.editorStepMs).reduceMotion(ReduceMotion.Never),
-      exiting: FadeOut.duration(motion.editorStepMs).reduceMotion(ReduceMotion.Never),
-    };
-  }
-
-  return {
-    entering: SlideInRight.duration(motion.editorStepMs).easing(easeOut),
-    exiting: SlideOutRight.duration(motion.editorStepMs).easing(easeOut),
-  };
 }
 
 type RoutineEditorProps = {
@@ -173,7 +134,7 @@ export function RoutineEditor(props: RoutineEditorProps) {
         <LayoutAnimationConfig skipEntering>
           <Animated.View
             key={props.step}
-            {...stepMotion(props.mode, props.step, reduceMotion)}
+            {...stepSlide(stepSlideDirection(props.mode, props.step), reduceMotion)}
             style={StyleSheet.absoluteFill}
           >
             {props.step === 'name' ? (
@@ -191,7 +152,7 @@ export function RoutineEditor(props: RoutineEditorProps) {
         </LayoutAnimationConfig>
       </View>
       {inspectedExercise === null ? null : (
-        <Animated.View {...detailMotion(reduceMotion)} style={StyleSheet.absoluteFill}>
+        <Animated.View {...stepSlide('right', reduceMotion)} style={StyleSheet.absoluteFill}>
           <ExerciseSheetView exercise={inspectedExercise} onBack={() => setInspecting(null)} />
         </Animated.View>
       )}

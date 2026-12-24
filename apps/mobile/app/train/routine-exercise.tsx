@@ -3,12 +3,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SheetBar } from '../../src/components/SheetBar.tsx';
 import { ExerciseList } from '../../src/exercises/ExerciseList.tsx';
 import { uuidv7 } from '../../src/localDatabase/uuidv7.ts';
 import { RoutineDayId, RoutineExerciseId } from '../../src/routines/routine.ts';
 import { useRoutines } from '../../src/routines/RoutinesProvider.tsx';
 import { useAppearance } from '../../src/theme/useAppearance.ts';
-import { SheetBar } from '../../src/workout/SheetBar.tsx';
 
 export default function RoutineExerciseScreen() {
   const { day, swap } = useLocalSearchParams<{ day: string; swap?: string }>();
@@ -30,7 +30,7 @@ export default function RoutineExerciseScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.bg }}>
-      <SheetBar onClose={() => router.back()} />
+      <SheetBar title="Add exercise" onClose={() => router.back()} />
       <ExerciseList
         compact
         inDay={inDay}

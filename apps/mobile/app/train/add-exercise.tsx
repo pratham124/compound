@@ -2,9 +2,9 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SheetBar } from '../../src/components/SheetBar.tsx';
 import { ExerciseList } from '../../src/exercises/ExerciseList.tsx';
 import { useAppearance } from '../../src/theme/useAppearance.ts';
-import { SheetBar } from '../../src/workout/SheetBar.tsx';
 import { useWorkouts } from '../../src/workout/WorkoutProvider.tsx';
 import { catalogueIdsIn } from '../../src/workout/pickExercise.ts';
 
@@ -23,7 +23,7 @@ export default function AddExerciseScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.bg }}>
-      <SheetBar onClose={() => router.back()} />
+      <SheetBar title="Add exercise" onClose={() => router.back()} />
       <ExerciseList
         compact
         inWorkout={added}

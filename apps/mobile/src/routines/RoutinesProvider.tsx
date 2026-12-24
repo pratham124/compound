@@ -20,6 +20,7 @@ import {
   RoutineDayId,
   RoutineId,
   type Routine,
+  type RoutineDay,
   type RoutineEdit,
 } from './routine.ts';
 import { useRoutineStoreFactory } from './RoutineStoreContext.ts';
@@ -29,9 +30,14 @@ import { onRoutineReceived } from './routineSyncKind.ts';
 export type RoutinesState =
   { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; routines: Routine[] };
 
+/** Where a finished workout's day goes: the end of a saved routine, or a new routine holding only that day. */
+export type DayDestination = { kind: 'routine'; id: RoutineId } | { kind: 'new'; name: string };
+
 type RoutinesActions = {
   state: RoutinesState;
   reload: () => void;
+  /** Saves a day into a routine, once however often it's called with that day; false when the routine is full or gone, or the database refused it. */
+  saveDay: (day: RoutineDay, to: DayDestination) => Promise<boolean>;
   /** The routine being built in the editor, kept here so the exercise picker can add to it. */
   draft: Routine | null;
   /** True once the draft differs from what the editor opened with. */
@@ -200,12 +206,70 @@ export function AccountRoutines({
     return true;
   }, [kickSync, showDraft]);
 
+  const saveDay = useCallback(
+    async (day: RoutineDay, to: DayDestination) => {
+      const opened = store.current;
+
+      if (opened === null) {
+        return false;
+      }
+
+      try {
+        // Read from the database, because a download may have changed the routine since the list was drawn.
+        const routines = await opened.list();
+
+        if (routines.some((routine) => routine.days.some((saved) => saved.id === day.id))) {
+          stateVersion.current += 1;
+          setState({ kind: 'ready', routines });
+
+          return true;
+        }
+
+        const target =
+          to.kind === 'new'
+            ? { id: RoutineId.parse(uuidv7()), name: to.name, days: [] }
+            : routines.find((routine) => routine.id === to.id);
+
+        if (target === undefined) {
+          return false;
+        }
+
+        const extended = applyRoutineEdit(target, { kind: 'append-day', day });
+        const routine = extended === target ? null : routineToSave(extended);
+
+        if (routine === null) {
+          return false;
+        }
+
+        await opened.save(routine);
+        stateVersion.current += 1;
+        kickSync();
+        setState({ kind: 'ready', routines: withSaved(routines, routine) });
+
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [kickSync],
+  );
+
   const draftDirty =
     draft !== null && openedDraft.current !== null && !routinesEqual(draft, openedDraft.current);
 
   const actions = useMemo<RoutinesActions>(
-    () => ({ state, reload, draft, draftDirty, openDraft, editDraft, saveDraft, closeDraft }),
-    [state, reload, draft, draftDirty, openDraft, editDraft, saveDraft, closeDraft],
+    () => ({
+      state,
+      reload,
+      saveDay,
+      draft,
+      draftDirty,
+      openDraft,
+      editDraft,
+      saveDraft,
+      closeDraft,
+    }),
+    [state, reload, saveDay, draft, draftDirty, openDraft, editDraft, saveDraft, closeDraft],
   );
 
   return <RoutinesContext value={actions}>{children}</RoutinesContext>;

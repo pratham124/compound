@@ -54,7 +54,7 @@ function weightNumber(weight: string): number | null {
   return DECIMAL.test(weight) ? Number(weight.replace(',', '.')) : null;
 }
 
-function validReps(reps: string) {
+export function validReps(reps: string) {
   return WHOLE_NUMBER.test(reps) && Number(reps) >= 1 && Number(reps) <= MAX_REPS_PER_SET;
 }
 

@@ -1545,7 +1545,7 @@ function workoutDone(th) {
     <div class="grp" style="margin-top:16px">${kv('Time', '50 min')}${kv('Sets done', '18')}</div>
     <div class="gh t-foot" style="margin-top:16px">New bests</div>
     <div class="grp">${R({div: true, icon: 'trophy', title: 'Bench press', sub: '72.5 kg for 8 reps', chip: bestTag, ac: ''})}</div>
-    <button class="cta2" type="button" style="flex-direction:column;gap:2px">Save as a day<span class="t-foot sec" style="font-weight:500">Add to a routine</span></button>
+    <div class="grp" style="margin-top:12px">${R({icon: 'plus', title: 'Save as a day', sub: 'Add to a routine', ac: ''})}</div>
     <button class="clay block" type="button" style="margin-top:10px">Done</button></div>`;
   return frame(th, body, '', 'finished');
 }
