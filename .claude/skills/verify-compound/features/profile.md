@@ -28,10 +28,10 @@ Steps covered by `flows/profile.yaml`:
 - **Kept after restart.** Force-stops and relaunches the app (`stopApp` + `launchApp`), reopens `Settings`, and captures `profile-reopened-imperial` (`lb` still selected).
 - **Switch back.** Taps `kg` and captures `profile-settings-metric-restored`.
 
-Database check after the flow (`eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"`):
+Database check after the flow (`eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"` sets `$DB_NAME`, this worktree's database):
 
 ```bash
-docker compose exec -T postgres psql -U compound -d compound -c "select p.time_zone, p.units, p.time_zone_is_fallback from users u join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/profile-db.txt"
+docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select p.time_zone, p.units, p.time_zone_is_fallback from users u join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/profile-db.txt"
 ```
 
 Confirm one row exists with `units` = `metric` (after switching back), `time_zone_is_fallback` = `f`, and `time_zone` matching the `Time Zone` row in the screenshots (underscores shown as spaces).

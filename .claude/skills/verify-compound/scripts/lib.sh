@@ -28,6 +28,10 @@ listener_pid() {
   netstat -ano | tr -d '\r' | awk -v port=":$1" '$1 == "TCP" && $2 ~ port"$" && $4 == "LISTENING" { print $5; exit }'
 }
 
+# The database the server under test uses: the path of DATABASE_URL in the worktree's .env, which `pnpm db:worktree create` sets.
+DB_NAME="$(sed -n 's|^DATABASE_URL=.*://[^/]*/\([A-Za-z0-9_]*\).*|\1|p' "$REPO/.env" 2>/dev/null | head -1)"
+DB_NAME="${DB_NAME:-compound}"
+
 state_file() { echo "$EVIDENCE_ROOT/$(cat "$POINTER")/state.env"; }
 
 load_state() {

@@ -49,7 +49,7 @@ Run from a Claude Code terminal instead, the roles become Claude subagents, and 
 
 Every turn re-reads the whole conversation so far. In the first two milestones, `/ticket` windows (now `/implement`) reached 500,000 to 670,000 tokens of context, and 98% of their tokens went to review chat after the code was done. Splitting build, review, and ship into separate threads keeps each one short. Inside each, role threads do the file reading, because a file read by the orchestrator is re-read on every later turn.
 
-Each issue also gets its own worktree, so several threads can build different issues at once without touching each other's files. `.claude/hooks/require-worktree.mjs` blocks edits to tracked files in the main checkout for the same reason.
+Each issue also gets its own worktree, so several threads can build different issues at once without touching each other's files. `.claude/hooks/require-worktree.mjs` blocks edits to tracked files in the main checkout for the same reason. Each worktree also gets its own database in the shared local Postgres (`pnpm db:worktree create`, run by `/worktree`; see `infra/README.md`), so one ticket's migrations and test data never reach another's. Valkey, port 3000 and the emulator stay shared, so only one `verify-compound` run drives the app at a time.
 
 ## Plan before you split
 

@@ -34,10 +34,10 @@ Steps covered by `flows/sign-in.yaml`:
 - **Stays signed in.** Force-stops and relaunches the app (`stopApp` + `launchApp`), confirms `Today` returns without the sign-in screen, and captures `sign-in-reopened`.
 - **Sign out.** Taps `Settings`, then `Sign out`, confirms `Use an email code instead` (`sign-in-signed-out`), relaunches the app, and confirms the sign-in screen persists (`sign-in-signed-out-reopened`).
 
-Database check after the flow (`eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"`):
+Database check after the flow (`eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"` sets `$DB_NAME`, this worktree's database):
 
 ```bash
-docker compose exec -T postgres psql -U compound -d compound -c "select email, email_verified from users where email = '$EMAIL'" | tee "$EVIDENCE_DIR/sign-in-db.txt"
+docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select email, email_verified from users where email = '$EMAIL'" | tee "$EVIDENCE_DIR/sign-in-db.txt"
 ```
 
 Confirm one row is returned for `$EMAIL`.

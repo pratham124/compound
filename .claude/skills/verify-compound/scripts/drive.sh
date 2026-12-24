@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run-state helpers for flows and post-flow checks. The app itself is driven by Maestro (run-flow.sh). Subcommands:
-#   env    print EVIDENCE_DIR, EMAIL and ADB for `eval "$(bash drive.sh env)"`
+#   env    print EVIDENCE_DIR, EMAIL, DB_NAME and ADB for `eval "$(bash drive.sh env)"`
 #   code   print the sign-in code the server logged for EMAIL
 # DRIVE_WAIT is how many seconds `code` waits for the server to log it (default 8).
 set -uo pipefail
@@ -15,7 +15,7 @@ note() { echo "$(date +%H:%M:%S) $*" | tee -a "$LOG" >&2; }
 
 case "${1:-}" in
   env)
-    printf 'EVIDENCE_DIR=%q\nEMAIL=%q\nADB=%q\n' "$RUN_DIR" "$EMAIL" "$ADB"
+    printf 'EVIDENCE_DIR=%q\nEMAIL=%q\nDB_NAME=%q\nADB=%q\n' "$RUN_DIR" "$EMAIL" "$DB_NAME" "$ADB"
     ;;
   code)
     # The console mailer prints the sign-in code to the server log, the only place it appears. It lands a moment after the tap.

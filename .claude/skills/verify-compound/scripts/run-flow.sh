@@ -157,7 +157,7 @@ emulator_today_date() {
 }
 
 server_psql() { # sql; as the owner, which (a superuser locally) sees every person's rows
-  (cd "$REPO" && docker compose exec -T postgres psql -U compound -d compound -tAc "$1")
+  (cd "$REPO" && docker compose exec -T postgres psql -U compound -d "$DB_NAME" -tAc "$1")
 }
 
 # The newest finished workout in the phone's own database, read from a copy taken with run-as.
