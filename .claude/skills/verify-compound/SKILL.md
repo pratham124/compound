@@ -77,7 +77,7 @@ Never edit `apps/mobile/.env` (it holds the phone's LAN URL); the shell variable
 6. Maps `adb reverse` for `:3000` and `:8082`, verifies `com.pratham124.compound` is installed, resets the app's session and local databases with `run-as` (SecureStore, `files/SQLite`, AsyncStorage's `RKStorage`, the Expo Image disk cache), so every run starts signed out with no data from an earlier one but keeps the dev client's own preferences and skips its welcome sheet, and runs Maestro `flows/_boot-ready.yaml` to open the dev-client deep link, dismiss the welcome sheet (`Continue`) and developer menu (`Reload` + `Close`), and wait for the app's first screen.
 7. Unless `--signed-out`, signs in a fresh test person (`verify-<run id>@example.test`) through the real email-code screen (`flows/_sign-in-request.yaml` -> reads the 6-digit code logged by the console mailer in `$EVIDENCE_DIR/server.log` -> `flows/_sign-in-verify.yaml` ending on `Today`). Never reuse an email address because five failed attempts or rapid sends trigger Valkey rate limits and prevent proving new-user creation.
 
-Launch ends by printing `READY:`, `EVIDENCE_DIR=...`, and `EMAIL=...`.
+Launch ends by printing `READY:`, `EVIDENCE_DIR=...`, `EMAIL=...`, and `DB_NAME=...` (the database named in this worktree's `.env`, made by `pnpm db:worktree create`; `compound` when `.env` names none).
 
 ## Doctor
 
@@ -139,7 +139,7 @@ Core handles in this repo:
 | `Rest timer, <time> left of <time>`, `15 seconds more`, `15 seconds less`, `Skip rest` | rest timer over the logger | `apps/mobile/src/workout/RestPill.tsx`, `Hourglass.tsx` |
 | `Ask Compound`, `Close` | chat button & quick-chat sheet | `apps/mobile/src/chatButton/` |
 
-`scripts/drive.sh` has two subcommands, `env` and `code`. `env` loads `EVIDENCE_DIR`, `EMAIL`, and `ADB` into shell commands for post-flow database checks; `code` prints the sign-in code the server logged for `EMAIL`:
+`scripts/drive.sh` has two subcommands, `env` and `code`. `env` loads `EVIDENCE_DIR`, `EMAIL`, `DB_NAME`, and `ADB` into shell commands for post-flow database checks; `code` prints the sign-in code the server logged for `EMAIL`:
 
 ```bash
 eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"
@@ -154,7 +154,7 @@ All evidence lives in `$EVIDENCE_DIR` (`$HOME/compound-verify-evidence/<run id>/
 - **Database checks (shell step after the flow):** Verify real server rows as the owner role:
   ```bash
   eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"
-  docker compose exec -T postgres psql -U compound -d compound -c "select u.email, p.units, p.time_zone, p.time_zone_is_fallback from users u left join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/<feature>-db.txt"
+  docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select u.email, p.units, p.time_zone, p.time_zone_is_fallback from users u left join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/<feature>-db.txt"
   ```
   The profile row is created lazily on the first `GET /me/profile` when Settings opens, so right after sign-in the `left join` shows null profile columns until Settings loads.
 - **Local SQLite check (workouts):** Copy `compound.db`, `compound.db-wal`, and `compound.db-shm` via `adb exec-out run-as com.pratham124.compound cat files/SQLite/<file>` into `$EVIDENCE_DIR` and query the copy read-only. Never modify database rows or call APIs with `curl` to fabricate state.
@@ -173,10 +173,10 @@ bash .claude/skills/verify-compound/scripts/cleanup.sh [--keep-metro]
 
 Cleanup waits (up to `EMU_KILL_WAIT`, default 30 s) for the emulator to leave `adb devices` after `emu kill`, so a Launch right after it boots a fresh one. Cleanup stops only what `launch.sh` recorded, and only if the recorded PID still owns its port: the server, Metro (when `METRO_STARTED=1` and `--keep-metro` is not passed), the emulator (when `EMULATOR_STARTED=1`; otherwise force-stops only Compound), and the stack (when `STACK_STARTED=1`). It removes the `adb reverse` rules and the worktree pointer while leaving `$EVIDENCE_DIR` untouched.
 
-Test users stay in Postgres under `verify-%@example.test` because unique addresses never collide. To delete them (which cascades to `user_profiles`), run:
+Test users stay in Postgres under `verify-%@example.test` because unique addresses never collide. To delete them (which cascades to `user_profiles`), run this with `DB_NAME` from Launch's output (or the `drive.sh env` eval above):
 
 ```bash
-docker compose exec -T postgres psql -U compound -d compound -c "delete from users where email like 'verify-%@example.test'"
+docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "delete from users where email like 'verify-%@example.test'"
 ```
 
 `depends.txt` beside this file lists the repo files Launch, Doctor, and the flows depend on; the `verification-sync` gate fails when one changes without an update outside `features/` (or a `No verification update: <reason>` commit line).

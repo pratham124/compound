@@ -10,9 +10,19 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' }).trim();
-const worktreeName = basename(repoRoot);
 const scriptPath = (name) => join(here, name);
 const dirs = [];
+
+// A git checkout whose .env holds envText, standing in for a worktree.
+function makeRepo(envText) {
+  const repo = resolve(mkdtempSync(join(tmpdir(), 'verify-repo-')));
+
+  dirs.push(repo);
+  execFileSync('git', ['init', '-q'], { cwd: repo });
+  writeFileSync(join(repo, '.env'), envText);
+
+  return repo;
+}
 const PHONE_WORKOUT_ID = '01930000-0000-7000-8000-0000000000ff';
 
 after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -44,6 +54,7 @@ function makeMachine({
   maestroBody = 'echo "maestro $*" >> "$FAKE_CALLS"',
   adbExtra = '',
   pnpmExtra = '',
+  repo = repoRoot,
   curlBody = 'case "$*" in *"/health"*) echo \'{"status":"ok"}\' ;; *"/status"*) echo "packager-status:running" ;; esac',
 } = {}) {
   const root = resolve(mkdtempSync(join(tmpdir(), 'verify-compound-')));
@@ -98,30 +109,30 @@ function makeMachine({
     evidence,
     env,
     calls: () => readFileSync(calls, 'utf8').split('\n').filter(Boolean),
-    pointer: join(evidence, `latest-${worktreeName}`),
+    pointer: join(evidence, `latest-${basename(repo)}`),
     // Records an unfinished run, as launch.sh would have left it.
     startRun(state) {
       const runId = '20260101-000000';
       const runDir = join(evidence, runId);
-      const lines = { WORKTREE: slashed(repoRoot), RUN_ID: runId, RUN_DIR: slashed(runDir), EMAIL: 'verify-test@example.test', ...state };
+      const lines = { WORKTREE: slashed(repo), RUN_ID: runId, RUN_DIR: slashed(runDir), EMAIL: 'verify-test@example.test', ...state };
 
       mkdirSync(runDir);
       writeFileSync(join(runDir, 'state.env'), Object.entries(lines).map(([k, v]) => `${k}=${v}`).join('\n') + '\n');
-      writeFileSync(join(evidence, `latest-${worktreeName}`), runId);
+      writeFileSync(join(evidence, `latest-${basename(repo)}`), runId);
 
       return runDir;
     },
-    writeMetroOwner({ pid, worktree = slashed(repoRoot), apiUrl = 'http://localhost:3000' }) {
+    writeMetroOwner({ pid, worktree = slashed(repo), apiUrl = 'http://localhost:3000' }) {
       writeFileSync(
         join(evidence, 'metro-8082.env'),
         `METRO_PID=${pid}\nMETRO_WORKTREE=${worktree}\nMETRO_API_URL=${apiUrl}\n`,
       );
     },
     run(script, ...args) {
-      return spawnSync('bash', [scriptPath(script), ...args], { cwd: repoRoot, env, encoding: 'utf8' });
+      return spawnSync('bash', [scriptPath(script), ...args], { cwd: repo, env, encoding: 'utf8' });
     },
     runWithEnv(extraEnv, script, ...args) {
-      return spawnSync('bash', [scriptPath(script), ...args], { cwd: repoRoot, env: { ...env, ...extraEnv }, encoding: 'utf8' });
+      return spawnSync('bash', [scriptPath(script), ...args], { cwd: repo, env: { ...env, ...extraEnv }, encoding: 'utf8' });
     },
   };
 }
@@ -321,6 +332,20 @@ describe('launch.sh', () => {
     assert.match(state, /^METRO_STARTED=0$/m);
     assert.match(state, /^METRO_PID=5252$/m);
   });
+
+  test('records the database named in the worktree .env in state.env and prints it next to EVIDENCE_DIR and EMAIL', () => {
+    const repo = makeRepo('DATABASE_URL=postgres://compound:pw@localhost:5433/compound_wt_x\n');
+    const machine = makeMachine({ listeners: [[8082, 5252]], repo });
+
+    machine.writeMetroOwner({ pid: 5252 });
+
+    const result = machine.run('launch.sh', '--signed-out');
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^DB_NAME=compound_wt_x$/m);
+    const runId = readFileSync(machine.pointer, 'utf8').trim();
+    assert.match(readFileSync(join(machine.evidence, runId, 'state.env'), 'utf8'), /^DB_NAME=compound_wt_x$/m);
+  });
 });
 
 describe('run-flow.sh', () => {
@@ -444,6 +469,20 @@ describe('run-flow.sh', () => {
     assert.ok(baseIdx >= 0 && offIdx > baseIdx && deepIdx > offIdx, 'base, then network off, then deep');
     assert.ok(!calls.some((line) => line.endsWith('tab-shell-deep.yaml')), 'no deep flow exists for tab-shell');
     assert.match(result.stdout, /^PASS workouts-deep \d+s$/m);
+  });
+
+  test('queries the database named in the worktree .env, and compound when .env has no DATABASE_URL line', () => {
+    const databaseUsed = (envText) => {
+      const machine = makeMachine({ repo: makeRepo(envText) });
+
+      machine.startRun({});
+      assert.equal(machine.run('run-flow.sh', 'workouts').status, 0);
+
+      return machine.calls().filter((line) => line.startsWith('docker compose exec -T postgres psql')).map((line) => line.match(/ -d (\S+) /)?.[1]);
+    };
+
+    assert.deepEqual([...new Set(databaseUsed('POSTGRES_DB=compound\r\nDATABASE_URL=postgres://compound:pw@localhost:5433/compound_wt_x\r\n'))], ['compound_wt_x']);
+    assert.deepEqual([...new Set(databaseUsed('POSTGRES_DB=compound\n'))], ['compound']);
   });
 
   test('workouts fails when the workout finished offline never reaches the server after the network returns', () => {
@@ -570,8 +609,8 @@ describe('run-flow.sh', () => {
 });
 
 describe('drive.sh', () => {
-  test('env prints the run folder, email and adb for eval', () => {
-    const machine = makeMachine();
+  test('env prints the run folder, email, database and adb for eval', () => {
+    const machine = makeMachine({ repo: makeRepo('POSTGRES_DB=compound\n') });
 
     const runDir = machine.startRun({});
     const result = machine.run('drive.sh', 'env');
@@ -579,6 +618,7 @@ describe('drive.sh', () => {
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /^EVIDENCE_DIR=.*20260101-000000$/m);
     assert.match(result.stdout, /^EMAIL=verify-test@example\.test$/m);
+    assert.match(result.stdout, /^DB_NAME=compound$/m);
   });
 
   test('code prints the latest code the server logged for the run email, and fails when none arrives', () => {

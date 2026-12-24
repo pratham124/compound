@@ -14,7 +14,7 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 - Run each feature with `bash .claude/skills/verify-compound/scripts/run-flow.sh <feature>`. Flows select app controls by accessibility label or visible text, never hard-coded coordinates. The handle table is in `../SKILL.md`.
 - Every flow parks expo-dev-client's floating `Tools` gear on the left edge at the start (`flows/_park-tools.yaml`).
 - Start each flow signed in on the Today tab unless it says otherwise: plain `launch.sh` signs the test person in (`launch.sh --signed-out` is for `sign-in.md`). Flows that sign out (`sign-in`, `tab-shell`) end signed out, so run Cleanup and Launch again before another signed-in flow.
-- Database checks (`psql` or `run-as ... compound.db`) stay as shell steps right after `run-flow.sh` finishes; get `$EVIDENCE_DIR`, `$EMAIL`, and `$ADB` with `eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"`.
+- Database checks (`psql` or `run-as ... compound.db`) stay as shell steps right after `run-flow.sh` finishes; get `$EVIDENCE_DIR`, `$EMAIL`, `$DB_NAME` (the worktree's database), and `$ADB` with `eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"`.
 - Only the Android build is driven here. Everything the Android emulator can't show is an iPhone check, listed in each file's Gotchas.
 - Never tap the Apple button; it can't complete on Android.
 

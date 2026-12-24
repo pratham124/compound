@@ -36,7 +36,7 @@ RUN_DIR="$EVIDENCE_ROOT/$RUN_ID"
 EMAIL="verify-$RUN_ID@example.test"
 mkdir -p "$RUN_DIR"
 echo "$RUN_ID" > "$POINTER"
-printf 'WORKTREE=%s\nRUN_ID=%s\nRUN_DIR=%s\nEMAIL=%s\n' "$REPO" "$RUN_ID" "$RUN_DIR" "$EMAIL" > "$RUN_DIR/state.env"
+printf 'WORKTREE=%s\nRUN_ID=%s\nRUN_DIR=%s\nEMAIL=%s\nDB_NAME=%s\n' "$REPO" "$RUN_ID" "$RUN_DIR" "$EMAIL" "$DB_NAME" > "$RUN_DIR/state.env"
 
 server_started=0
 metro_started=0
@@ -192,4 +192,5 @@ fi
 echo "READY: stack, server (:$SERVER_PORT), emulator ($SERIAL) and app (Metro :$METRO_PORT) are up, $WHERE."
 echo "EVIDENCE_DIR=$RUN_DIR"
 echo "EMAIL=$EMAIL"
+echo "DB_NAME=$DB_NAME"
 echo "Next: scripts/doctor.sh, then scripts/run-flow.sh <feature> (SKILL.md, Drive)."
