@@ -132,6 +132,7 @@ Core handles in this repo:
 | `Today`, `Train`, `Money`, `Trends`, `Chat` | tab bar labels | `apps/mobile/src/navigation/tabs.ts` |
 | `Settings`, `Units`, `kg`, `lb`, `Time Zone`, `Sign out` | settings screen | `apps/mobile/src/components/` |
 | `Search exercises`, `Exercises` | Train and catalogue | `apps/mobile/src/exercises/` |
+| `Add your own exercise`, `Exercise name`, `Save exercise`, `Back to exercises` | new exercise form, from any exercise list | `apps/mobile/src/exercises/CustomExerciseForm.tsx`, `ExercisePicker.tsx` |
 | `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done`, `Save as a day, add to a routine`, `Saved to <routine>` | workout logger & summary | `apps/mobile/src/workout/`, `apps/mobile/app/train/workout-finished.tsx` |
 | `Set N reps`, `Set N weight in lb\|kg`, `Set N done`, `Add set to <name>`, `More for <name>` | workout set rows & card | `apps/mobile/src/workout/` |
 | `Make a routine`, `Routine name`, `Next`, `Day N name`, `Day N` (tab), `Add a day`, `Add an exercise`, `Save`, `<name>, N sets of N reps`, `N sets`, `Remove day`, `Close menu`, `Edit routine`, `Rename routine`, `Back to the days`, `Start <day>`, `New routine`, `Day name`, `<routine>, Adds Day N`, `Back to the routines`, `Save routine` | routines, Save as a day | `apps/mobile/src/routines/` |
@@ -173,7 +174,7 @@ bash .claude/skills/verify-compound/scripts/cleanup.sh [--keep-metro]
 
 Cleanup waits (up to `EMU_KILL_WAIT`, default 30 s) for the emulator to leave `adb devices` after `emu kill`, so a Launch right after it boots a fresh one. Cleanup stops only what `launch.sh` recorded, and only if the recorded PID still owns its port: the server, Metro (when `METRO_STARTED=1` and `--keep-metro` is not passed), the emulator (when `EMULATOR_STARTED=1`; otherwise force-stops only Compound), and the stack (when `STACK_STARTED=1`). It removes the `adb reverse` rules and the worktree pointer while leaving `$EVIDENCE_DIR` untouched.
 
-Test users stay in Postgres under `verify-%@example.test` because unique addresses never collide. To delete them (which cascades to `user_profiles`), run this with `DB_NAME` from Launch's output (or the `drive.sh env` eval above):
+Test users stay in Postgres under `verify-%@example.test` because unique addresses never collide. To delete them (which cascades to `user_profiles` and everything they synced: workouts, routines and custom exercises), run this with `DB_NAME` from Launch's output (or the `drive.sh env` eval above):
 
 ```bash
 docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "delete from users where email like 'verify-%@example.test'"

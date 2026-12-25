@@ -1,7 +1,12 @@
 import { TAB_NAMES, TABS, type TabName } from '../navigation/tabs.ts';
 import type { WorkoutStatus } from '../workout/workoutStatus.ts';
 
-export const TASK_SCREENS = ['set-up-budgets', 'new-routine', 'workout-finished'] as const;
+export const TASK_SCREENS = [
+  'set-up-budgets',
+  'new-routine',
+  'new-exercise',
+  'workout-finished',
+] as const;
 
 export type TaskScreen = (typeof TASK_SCREENS)[number];
 
@@ -16,6 +21,7 @@ export type Screen =
 const TASK_PATHS: Record<TaskScreen, readonly string[]> = {
   'set-up-budgets': ['/money/set-up-budgets'],
   'new-routine': ['/train/new-routine', '/train/routine-exercise'],
+  'new-exercise': ['/exercises/new'],
   'workout-finished': ['/train/workout-finished', '/train/save-day'],
 };
 

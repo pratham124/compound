@@ -1,6 +1,6 @@
 import type { Exercise } from '@compound/contracts';
 
-import { isBodyOnly } from '../exercises/catalogue.ts';
+import { bundledCatalogue, type Catalogue } from '../exercises/catalogue.ts';
 import {
   POUNDS_PER_KG,
   setWeight,
@@ -65,7 +65,7 @@ function kilograms(weight: number, unit: WeightUnit) {
  * The set as a record candidate: a weight record for a weighted set of 1 to 12 reps, a reps record for a set with no
  * weight (blank or 0) on a body-only exercise, or null. On other exercises a blank weight usually means it wasn't filled in.
  */
-function recordCandidate(set: RecordSet): WeightRecord | RepsRecord | null {
+function recordCandidate(set: RecordSet, catalogue: Catalogue): WeightRecord | RepsRecord | null {
   const reps = WHOLE_NUMBER.test(set.reps) ? Number(set.reps) : 0;
   const noWeight = set.weight.trim() === '' || setWeight(set) === 0;
 
@@ -74,7 +74,9 @@ function recordCandidate(set: RecordSet): WeightRecord | RepsRecord | null {
   }
 
   if (noWeight) {
-    return isBodyOnly(set.exerciseId) ? { kind: 'reps', reps, finishedAt: set.finishedAt } : null;
+    return catalogue.isBodyOnly(set.exerciseId)
+      ? { kind: 'reps', reps, finishedAt: set.finishedAt }
+      : null;
   }
 
   const weight = setWeight(set);
@@ -151,14 +153,17 @@ function exerciseRecords(
 }
 
 /** Each exercise's heaviest weight at each rep count from 1 to 12, and on body-only exercises its most reps with no added weight. */
-export function personalRecords(sets: Iterable<RecordSet>): PersonalRecords {
+export function personalRecords(
+  sets: Iterable<RecordSet>,
+  catalogue = bundledCatalogue,
+): PersonalRecords {
   const byExercise = new Map<
     Exercise['id'],
     { byReps: Map<number, WeightRecord>; mostReps: RepsRecord | undefined }
   >();
 
   for (const set of sets) {
-    const candidate = recordCandidate(set);
+    const candidate = recordCandidate(set, catalogue);
 
     if (candidate === null) {
       continue;
@@ -264,7 +269,11 @@ function judgeWeight(baseline: WeightBaseline, candidate: WeightRecord, done: bo
  * so a repeat of a new best isn't best again. With no record of that kind yet, no set is best, since every set of a
  * first workout would otherwise count.
  */
-export function findBestSets(workout: Workout, records: PersonalRecords): BestSets {
+export function findBestSets(
+  workout: Workout,
+  records: PersonalRecords,
+  catalogue = bundledCatalogue,
+): BestSets {
   const baselines = new Map<Exercise['id'], Baseline>();
   const ticked = new Set<WorkoutSetId>();
   const unticked = new Set<WorkoutSetId>();
@@ -281,11 +290,10 @@ export function findBestSets(workout: Workout, records: PersonalRecords): BestSe
     baselines.set(exercise.exerciseId, baseline);
 
     for (const set of exercise.sets) {
-      const candidate = recordCandidate({
-        ...set,
-        exerciseId: exercise.exerciseId,
-        finishedAt: workout.startedAt,
-      });
+      const candidate = recordCandidate(
+        { ...set, exerciseId: exercise.exerciseId, finishedAt: workout.startedAt },
+        catalogue,
+      );
 
       let earns = false;
 

@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { noPersonalRecords, type PersonalRecords } from './personalRecords.ts';
 import type { WorkoutStore } from './workoutStore.ts';
 
@@ -15,6 +16,7 @@ export function useRecords({
   idle: boolean;
   attempt: number;
 }) {
+  const catalogue = useCatalogue();
   const [records, setRecords] = useState<PersonalRecords>(noPersonalRecords);
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function useRecords({
 
     async function readRecords(database: WorkoutStore) {
       try {
-        const storedRecords = await database.records();
+        const storedRecords = await database.records(catalogue);
 
         if (!cancelled) {
           setRecords(storedRecords);
@@ -48,7 +50,7 @@ export function useRecords({
     return () => {
       cancelled = true;
     };
-  }, [ready, idle, attempt]);
+  }, [ready, idle, attempt, catalogue]);
 
   return records;
 }

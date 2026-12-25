@@ -2,6 +2,7 @@ import type { Exercise } from '@compound/contracts';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { LinkRow, ROW_INSET, RowCard } from '../../components/LinkRow.tsx';
+import { useCatalogue } from '../../exercises/CustomExercisesProvider.tsx';
 import { layout, space, type } from '../../theme/tokens.ts';
 import { useAppearance } from '../../theme/useAppearance.ts';
 import { PersonalRecordRow } from '../PersonalRecordRow.tsx';
@@ -27,7 +28,8 @@ export function PersonalRecordsSection({
 }: PersonalRecordsSectionProps) {
   const { palette } = useAppearance();
   const stacked = useWindowDimensions().fontScale >= layout.largerTextFrom;
-  const rows = latestRecordRows({ records, unit });
+  const catalogue = useCatalogue();
+  const rows = latestRecordRows({ records, catalogue, unit });
 
   return (
     <View accessibilityLabel="Personal records" style={sectionStyles.section}>

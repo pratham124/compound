@@ -12,6 +12,7 @@ import {
 
 import { chatButton, layout, radius, space, type, type Palette } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { ROW_INSET } from '../components/LinkRow.tsx';
 import { PersonalRecordRow } from './PersonalRecordRow.tsx';
 import type { PersonalRecords } from './personalRecords.ts';
@@ -61,7 +62,12 @@ export function PersonalRecordList({ records, unit, onOpen }: PersonalRecordList
   const { palette } = useAppearance();
   const [query, setQuery] = useState('');
   const stacked = useWindowDimensions().fontScale >= layout.largerTextFrom;
-  const rows = useMemo(() => recordListRows({ records, unit, query }), [records, unit, query]);
+  const catalogue = useCatalogue();
+
+  const rows = useMemo(
+    () => recordListRows({ records, catalogue, unit, query }),
+    [records, catalogue, unit, query],
+  );
 
   const renderRow = useCallback(
     ({ item, index }: ListRenderItemInfo<RecordRow>) => (

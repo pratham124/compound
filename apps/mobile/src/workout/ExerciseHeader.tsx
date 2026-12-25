@@ -9,20 +9,21 @@ const DOT_X = [5, 12, 19];
 
 type ExerciseHeaderProps = {
   name: string;
-  equipment: string;
-  /** False when the exercise is no longer in the catalogue, so its name is plain text with no instructions to open. */
-  hasInstructions: boolean;
+  /** Null when the exercise isn't in the catalogue, so there is nothing to say about it. */
+  equipment: string | null;
+  /** What opening its page does. Null when the exercise isn't in the catalogue, so its name is plain text. */
+  openHint: string | null;
   disabled: boolean;
-  onOpenInstructions: () => void;
+  onOpen: () => void;
   onOpenMenu: () => void;
 };
 
 export function ExerciseHeader({
   name,
   equipment,
-  hasInstructions,
+  openHint,
   disabled,
-  onOpenInstructions,
+  onOpen,
   onOpenMenu,
 }: ExerciseHeaderProps) {
   const { palette } = useAppearance();
@@ -30,26 +31,28 @@ export function ExerciseHeader({
   return (
     <View style={styles.header}>
       <View style={styles.heading}>
-        {hasInstructions ? (
+        {openHint === null ? (
+          <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>
+            {name}
+          </Text>
+        ) : (
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={name}
-            accessibilityHint="Opens exercise instructions and pictures."
+            accessibilityHint={openHint}
             accessibilityState={{ disabled }}
             disabled={disabled}
-            onPress={onOpenInstructions}
+            onPress={onOpen}
             style={styles.name}
           >
             <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>
               {name}
             </Text>
           </PressableScale>
-        ) : (
-          <Text accessibilityRole="header" style={[type.headline, { color: palette.label }]}>
-            {name}
-          </Text>
         )}
-        <Text style={[type.footnote, { color: palette.secondary }]}>{equipment}</Text>
+        {equipment === null ? null : (
+          <Text style={[type.footnote, { color: palette.secondary }]}>{equipment}</Text>
+        )}
       </View>
       <PressableScale
         accessibilityRole="button"

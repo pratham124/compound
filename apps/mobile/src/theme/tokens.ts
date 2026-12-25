@@ -501,6 +501,8 @@ export const motion = {
   holdReleaseMs: 200,
   /** New routine's name and days steps sliding past each other, on the press easing. Reduce Motion crossfades. */
   editorStepMs: 250,
+  /** A page slid over a sheet's content leaving: quicker than it came in (`editorStepMs`), so going back feels crisp. */
+  sheetDetailExitMs: 200,
   /** New routine's day content swapping when another day is picked. */
   daySwitchMs: 150,
   /** The next step of a flow fading in, rising from `stepNudge` points below. */

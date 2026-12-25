@@ -1,0 +1,64 @@
+# Custom exercises
+
+An exercise Pratham adds because the bundled list doesn't have it: a name (up to 60 characters), a primary muscle and equipment.
+
+## Sub-features
+
+- `custom-exercises-add` saves the exercise to the phone's own database (`custom_exercises` in `compound.db`) with no connection. Save exercise stays disabled until there is a name, a muscle and equipment.
+- `custom-exercises-list` shows it in every exercise list, in name order among the bundled ones, found by name search and by its muscle's filter.
+- `custom-exercises-log` picks a new exercise straight away when it is added from the logger's Add exercise sheet or from a routine day's, closing the sheet. While browsing, saving opens the new exercise's own page, and Back returns to the list.
+- `custom-exercises-records` treats one with Body only equipment like a bundled body-only exercise: a set with no weight counts toward most reps and Best yet.
+- `custom-exercises-name` prefills the name with whatever was typed into the search, takes at most 60 characters, and refuses a name another exercise already has (bundled or their own), ignoring case and surrounding spaces. That check is on the phone only: two offline phones can each add the same name, and both sync.
+- `custom-exercises-sync` uploads the exercise like a workout, under the id the phone gave it, and downloads it to a fresh install before workouts and routines. A set logged before the exercise synced keeps pointing at it.
+
+## How to get to it (user POV)
+
+- **From the logger:** Train, Start workout, Add exercise, then Add your own exercise under the muscle filters.
+- **From a routine day:** Add an exercise (or Swap), then Add your own exercise. The form slides in over the list inside the same sheet; the round back button returns to the list as it was.
+- **While browsing:** Train, Search exercises, Add your own exercise. The form is a pushed page (`/exercises/new`) with the native back button, and the chat button is hidden on it.
+
+## Handles
+
+| Control | Label |
+|---|---|
+| Open the form | `Add your own exercise` |
+| Shown instead when the phone's database couldn't be read | `Could not open your own exercises. Retry` |
+| Name field | `Exercise name` |
+| Muscles | `Chest`, `Lats`, `Middle back`, `Lower back`, `Traps`, `Neck`, `Quadriceps`, `Hamstrings`, `Calves`, `Glutes`, `Adductors`, `Abductors`, `Shoulders`, `Biceps`, `Triceps`, `Forearms`, `Abdominals` |
+| Equipment | `Barbell`, `Dumbbell`, `Body only`, `Cable`, `Machine`, `Kettlebells`, `Bands`, `E-z curl bar`, `Medicine ball`, `Exercise ball`, `Foam roll`, `Other` |
+| Save | `Save exercise` |
+| Back, inside a sheet | `Back to exercises` |
+| Save failed | alert `Could not save the exercise. Try again.` |
+| Name taken | alert `There’s already an exercise with that name.`, with `Save exercise` disabled |
+
+`Chest` and `Shoulders` are also muscle filters on the list behind the form inside a sheet, so scope those two to the form.
+
+## Driving it
+
+There is no Maestro flow yet; milestone-end upkeep adds `flows/custom-exercises.yaml`. Per ticket, `apps/mobile/src/exercises/customExercises.test.tsx` drives steps 1 to 4 and 6 through the real routes on a real SQLite database, and `customExerciseSync.test.ts` and `customExerciseIsolation.test.ts` in `apps/server/src/workouts/` cover the server's side of step 7.
+
+1. Turn the network off. Tap Train, Start workout, Add exercise. Type `landmine twist` and confirm `No matching exercises`.
+2. Tap `Add your own exercise`. Confirm `Exercise name` holds `landmine twist` and `Save exercise` is disabled. Tap `Abdominals`, then `Barbell`, then `Save exercise`.
+3. Confirm the sheet closes and the workout has a `landmine twist` card with Set 1. Tap Add exercise again, search `landmine`, and confirm `landmine twist, Barbell, in workout`.
+4. Finish the workout. From Train, tap Search exercises, then `Add your own exercise`. Save another exercise and confirm its page shows its name, muscle and equipment, with no How to do it section (a bundled exercise without instructions, such as Iron Cross, still says `No instructions listed.`). Tap Back and find it by name.
+5. Force-close and reopen the app, still offline. Confirm both exercises are still in the list.
+6. In the form, type `BARBELL squat`. Confirm the name-taken alert and that `Save exercise` is disabled.
+7. Turn the network on and return to the app. In the worktree's database, confirm one `custom_exercises` row per exercise and that `workout_exercises.exercise_id` for the logged set equals the first one's `id`:
+
+   ```sql
+   select c.name, c.primary_muscle, c.equipment, count(e.id) as logged
+     from custom_exercises c left join workout_exercises e on e.user_id = c.user_id and e.exercise_id = c.id::text
+    group by c.user_id, c.id;
+   ```
+
+8. Dev fixtures: open `compound://dev-fixtures?fixture=exercises&exerciseData=<state>` for `Own worst` (its row and page), `New empty`, `New worst`, `New taken` and `List failed`, at normal and largest text size.
+
+## Gotchas
+
+- The server needs migration `0007_custom_exercises.sql` before a phone uploads one. An older server answers `unknown-kind`, and the phone doesn't try that exercise again until its app version changes.
+- `exercises.md` step 2 says the empty result has no action button. `Add your own exercise` now sits above it, under the filters.
+- Going back while a save is still running keeps the exercise but doesn't pick it or open its page.
+- An exercise that hasn't downloaded to this phone yet shows as `Exercise unavailable` on routine days, workout cards and records, with no id shown, and can't be opened. Its sets can still be logged.
+- Changing the name, muscle or equipment clears the save-failed alert.
+- On workout cards, routine day pages and the routine editor's cards, a screen reader says a custom exercise `Opens exercise details.` A bundled one still says it opens instructions.
+- **iPhone only:** the search keyboard closing as the form opens after a search, the selection tick when a different muscle, equipment or list filter is picked (none on the one already picked), the success haptic on saving, Save exercise sliding down as an alert appears, how the form feels, the keyboard over the muscle and equipment choices, Save exercise sitting above the keyboard inside the sheet, the slide-in, the largest text size, VoiceOver and the back-swipe.

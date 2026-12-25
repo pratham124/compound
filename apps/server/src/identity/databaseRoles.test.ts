@@ -24,6 +24,7 @@ test('the api role can reach only per-person tables, and the sign-in role only u
   const { connections } = await startIdentity(t);
 
   assert.deepEqual(await tablesReachableBy(connections.pool, 'compound_api'), [
+    'custom_exercises',
     'routine_day_exercises',
     'routine_days',
     'routines',

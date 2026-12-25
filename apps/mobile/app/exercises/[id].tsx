@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { HeaderBackButton } from '../../src/components/SheetCloseButton.tsx';
 import { ExerciseDetail } from '../../src/exercises/ExerciseDetail.tsx';
-import { findExercise } from '../../src/exercises/catalogue.ts';
+import { useCatalogue } from '../../src/exercises/CustomExercisesProvider.tsx';
 import { layout, space, type } from '../../src/theme/tokens.ts';
 import { useAppearance } from '../../src/theme/useAppearance.ts';
 
 export default function ExerciseScreen() {
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const router = useRouter();
-  const exercise = findExercise(id);
+  const exercise = useCatalogue().find(id);
   const { palette } = useAppearance();
 
   const header =

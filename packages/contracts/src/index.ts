@@ -3,6 +3,16 @@ export { DependencyStatus, HealthResponse } from './health.ts';
 export { Exercise, ExerciseCatalogue } from './exercises.ts';
 
 export {
+  CUSTOM_EXERCISE_NAME_MAX,
+  CustomExerciseBody,
+  EQUIPMENT,
+  Equipment,
+  PRIMARY_MUSCLES,
+  PrimaryMuscle,
+  SYNC_KIND_CUSTOM_EXERCISE,
+} from './customExercises.ts';
+
+export {
   EMAIL_CODE_LENGTH,
   Me,
   Profile,

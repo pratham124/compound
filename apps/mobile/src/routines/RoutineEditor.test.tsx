@@ -6,6 +6,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { sortableCallbacks } from '../components/sortablesMock.tsx';
+import { bundledCatalogue } from '../exercises/catalogue.ts';
+import { ownExercise, WithOwnExercise } from '../exercises/OwnExerciseTestProvider.tsx';
 import { currentStyle } from '../testing/animatedStyle.ts';
 import { applyRoutineEdit, Routine, RoutineDayId, type RoutineExerciseId } from './routine.ts';
 import { DAY_TAB_PILL_TEST_ID, resolveTabRect, type TabRect } from './DayTabs.tsx';
@@ -165,6 +167,64 @@ function renderEditor(
     ),
   };
 }
+
+it("says a bundled exercise opens instructions, and a person's own opens its details, and how to move either", async () => {
+  const mixed = Routine.parse({
+    ...pushPull,
+    days: [
+      {
+        ...pushPull.days[0],
+        exercises: [
+          pushPull.days[0]?.exercises[0],
+          {
+            id: '01930000-0000-7000-8000-000000000098',
+            exerciseId: ownExercise.id,
+            sets: 3,
+            reps: 10,
+          },
+        ],
+      },
+    ],
+  });
+
+  const [day] = mixed.days;
+
+  if (day === undefined) throw new Error('expected fixture day');
+
+  await render(
+    <SafeAreaProvider initialMetrics={safeAreaMetrics}>
+      <GestureHandlerRootView>
+        <WithOwnExercise>
+          <RoutineEditor
+            mode="edit"
+            routine={mixed}
+            step="days"
+            day={day}
+            saving={false}
+            failed={false}
+            onStep={() => {}}
+            onDay={() => {}}
+            onEdit={() => {}}
+            onAddDay={() => {}}
+            onAddExercise={() => {}}
+            onSwapExercise={() => {}}
+            onClose={() => {}}
+            onSave={() => {}}
+          />
+        </WithOwnExercise>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>,
+  );
+
+  const own = await screen.findByRole('button', { name: 'Landmine twist, 3 sets of 10 reps' });
+
+  expect(own.props.accessibilityHint).toBe(
+    'Opens exercise details. Press and hold to move, swap or remove it.',
+  );
+  expect(
+    screen.getByRole('button', { name: 'Barbell Squat, 3 sets of 8 reps' }).props.accessibilityHint,
+  ).toBe('Opens exercise instructions. Press and hold to move, swap or remove it.');
+});
 
 const empty = Routine.parse({
   ...pushPull,
@@ -470,9 +530,9 @@ describe('the days step', () => {
     expect(screen.queryByRole('header', { name: 'How to do it' })).toBeNull();
 
     expect(
-      screen.queryByRole('button', { name: 'Removed_Exercise, 3 sets of 10 reps' }),
+      screen.queryByRole('button', { name: 'Exercise unavailable, 3 sets of 10 reps' }),
     ).toBeNull();
-    expect(screen.getByLabelText('Removed_Exercise, 3 sets of 10 reps')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Exercise unavailable, 3 sets of 10 reps')).toBeOnTheScreen();
 
     // Drag ends and immediately delivers a stray press: must not open instructions.
     await drag('grid', squatRow, 0, 1, 120);
@@ -828,6 +888,9 @@ describe('the days step', () => {
     jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue(undefined);
     jest.spyOn(Haptics, 'impactAsync').mockResolvedValue(undefined);
 
+    const twenty = bundledCatalogue.exercises.slice(0, 20);
+    const card = (number: number) => `${twenty[number - 1]?.name}, 3 sets of 10 reps`;
+
     const longDay = Routine.parse({
       id: '01930000-0000-7000-8000-000000000301',
       name: 'Long day',
@@ -835,9 +898,9 @@ describe('the days step', () => {
         {
           id: '01930000-0000-7000-8000-000000000302',
           name: 'Volume',
-          exercises: Array.from({ length: 20 }, (_, i) => ({
+          exercises: twenty.map((exercise, i) => ({
             id: `01930000-0000-7000-8000-${String(400 + i).padStart(12, '0')}`,
-            exerciseId: `Custom_Exercise_${i + 1}`,
+            exerciseId: exercise.id,
             sets: 3,
             reps: 10,
           })),
@@ -850,8 +913,8 @@ describe('the days step', () => {
 
     try {
       // First paint mounts only the first 8 cards; card 20 is not mounted yet.
-      expect(screen.getByLabelText('Custom_Exercise_8, 3 sets of 10 reps')).toBeTruthy();
-      expect(screen.queryByLabelText('Custom_Exercise_9, 3 sets of 10 reps')).toBeNull();
+      expect(screen.getByLabelText(card(8))).toBeTruthy();
+      expect(screen.queryByLabelText(card(9))).toBeNull();
 
       // Start dragging card 0 before any idle tick lands: hydration must pause during the drag.
       await act(async () => {
@@ -862,7 +925,7 @@ describe('the days step', () => {
       });
 
       await act(() => jest.advanceTimersByTime(600));
-      expect(screen.queryByLabelText('Custom_Exercise_9, 3 sets of 10 reps')).toBeNull();
+      expect(screen.queryByLabelText(card(9))).toBeNull();
 
       // Drop resumes idle-tick hydration until every card is mounted in the accessibility tree.
       await act(async () => {
@@ -884,7 +947,7 @@ describe('the days step', () => {
       });
 
       await act(() => jest.advanceTimersByTime(350));
-      expect(screen.getByLabelText('Custom_Exercise_20, 3 sets of 10 reps')).toBeTruthy();
+      expect(screen.getByLabelText(card(20))).toBeTruthy();
     } finally {
       await view.unmount();
     }

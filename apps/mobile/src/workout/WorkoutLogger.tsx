@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { ClayButton } from '../components/ClayButton.tsx';
 import { DashedAddTile } from '../components/DashedAddTile.tsx';
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { ExerciseCard } from './ExerciseCard.tsx';
@@ -75,7 +76,7 @@ export function WorkoutLogger({
   const last = finalSet(workout);
   const segments = useSegmentCounts(workout);
   const empty = workout.exercises.length === 0;
-  const bestSets = findBestSets(workout, records);
+  const bestSets = findBestSets(workout, records, useCatalogue());
   const bestSetIds = `${[...bestSets.ticked].join(' ')}|${[...bestSets.unticked].join(' ')}`;
   // Every edit builds a new object, so keep the old one until a best set changes, or every memoised card redraws.
   const memoizedBestSets = useMemo(() => bestSets, [bestSetIds]);

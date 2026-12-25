@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Button } from '../components/Button.tsx';
 import { TabScreen } from '../components/TabScreen.tsx';
-import { exercises } from '../exercises/catalogue.ts';
+import { bundledCatalogue } from '../exercises/catalogue.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { noPersonalRecords } from '../workout/personalRecords.ts';
 import { TrainHome } from '../workout/TrainHome.tsx';
@@ -43,6 +43,8 @@ const demo = Routine.parse({
     { id: id(7), name: 'Legs', exercises: [] },
   ],
 });
+
+const { exercises } = bundledCatalogue;
 
 const longestName = exercises.reduce((found, exercise) =>
   exercise.name.length > found.name.length ? exercise : found,

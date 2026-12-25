@@ -9,6 +9,8 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { sessionLoadedOnce } from '../src/auth/sessionLoadedOnce.ts';
 import { useSignedInSession } from '../src/auth/useSignedInSession.ts';
 import { ChatButtonOverlay } from '../src/chatButton/ChatButtonOverlay.tsx';
+import { CustomExercisesProvider } from '../src/exercises/CustomExercisesProvider.tsx';
+import { customExerciseSyncKind } from '../src/exercises/customExerciseSyncKind.ts';
 import { ExerciseRouteParams, exerciseRouteOptions } from '../src/exercises/exerciseModal.ts';
 import { fonts, motion } from '../src/theme/tokens.ts';
 import { useAppearance } from '../src/theme/useAppearance.ts';
@@ -23,7 +25,8 @@ SplashScreen.setOptions({ fade: true, duration: motion.splashFadeMs });
 
 void SplashScreen.preventAutoHideAsync();
 
-const SYNC_KINDS = [workoutSyncKind, routineSyncKind];
+// Custom exercises first, so a fresh install has them before the workouts and routines that name them.
+const SYNC_KINDS = [customExerciseSyncKind, workoutSyncKind, routineSyncKind];
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -60,152 +63,176 @@ export default function RootLayout() {
     <ThemeProvider value={theme}>
       <GestureHandlerRootView style={styles.root}>
         <OutboxSync kinds={SYNC_KINDS} openDatabase={workoutDatabase}>
-          <WorkoutProvider>
-            <RoutinesProvider>
-              <Stack
-                screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}
-              >
-                <Stack.Protected guard={session !== null}>
-                  <Stack.Screen
-                    name="(tabs)"
-                    options={{ animation: 'fade', animationDuration: motion.screenFadeMs }}
-                  />
-                  <Stack.Screen name="train/add-exercise" options={{ presentation: 'modal' }} />
-                  <Stack.Screen
-                    name="train/last-time"
-                    options={{
-                      presentation: 'formSheet',
-                      sheetAllowedDetents: [0.5, 1],
-                      sheetGrabberVisible: true,
-                    }}
-                  />
-                  <Stack.Screen name="train/workout-finished" options={{ gestureEnabled: false }} />
-                  <Stack.Screen name="train/save-day" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="train/new-routine" options={{ presentation: 'modal' }} />
-                  <Stack.Screen name="train/routine-exercise" options={{ presentation: 'modal' }} />
-                  <Stack.Screen
-                    name="train/routine"
-                    options={{
-                      headerShown: true,
-                      headerTitle: '',
-                      headerBackTitle: 'Train',
-                      headerTransparent: Platform.OS === 'ios',
-                      headerStyle: {
-                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
-                      },
-                      headerTintColor: palette.accent,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="train/routine-day"
-                    options={{
-                      headerShown: true,
-                      headerTitle: '',
-                      headerTransparent: Platform.OS === 'ios',
-                      headerStyle: {
-                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
-                      },
-                      headerTintColor: palette.accent,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="train/records/index"
-                    options={{
-                      headerShown: true,
-                      headerTitle: '',
-                      headerBackTitle: 'Train',
-                      headerTransparent: Platform.OS === 'ios',
-                      headerStyle: {
-                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
-                      },
-                      headerTintColor: palette.accent,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="train/records/[id]"
-                    options={{
-                      headerShown: true,
-                      headerTitle: '',
-                      headerBackTitle: 'Records',
-                      headerTransparent: Platform.OS === 'ios',
-                      headerStyle: {
-                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
-                      },
-                      headerTintColor: palette.accent,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="exercises/index"
-                    options={{
-                      headerShown: true,
-                      headerTitle: '',
-                      headerBackTitle: 'Train',
-                      headerTransparent: Platform.OS === 'ios',
-                      headerStyle: {
-                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
-                      },
-                      headerTintColor: palette.accent,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="exercises/[id]"
-                    options={({ route }) => ({
-                      headerShown: true,
-                      headerTitle: '',
-                      headerTransparent: Platform.OS === 'ios',
-                      headerStyle: {
-                        backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
-                      },
-                      headerTintColor: palette.accent,
-                      ...exerciseRouteOptions(
-                        ExerciseRouteParams.safeParse(route.params).data?.from,
-                      ),
-                    })}
-                  />
-                  <Stack.Screen
-                    name="settings"
-                    options={{
-                      headerShown: true,
-                      title: 'Settings',
-                      // The screen draws its own display-font title, so the header keeps only the back control.
-                      headerTitle: '',
-                      headerBackTitle: 'Today',
-                      headerTransparent: true,
-                      headerTintColor: palette.accent,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="quick-chat"
-                    options={{
-                      presentation: 'formSheet',
-                      sheetAllowedDetents: [0.5, 1],
-                      sheetGrabberVisible: true,
-                    }}
-                  />
-                </Stack.Protected>
-                <Stack.Protected guard={session === null}>
-                  <Stack.Screen
-                    name="sign-in"
-                    options={{ animation: 'fade', animationDuration: motion.screenFadeMs }}
-                  />
-                  <Stack.Screen
-                    name="email-code"
-                    options={{
-                      headerShown: true,
-                      headerTransparent: true,
-                      headerTitle: '',
-                      headerBackButtonDisplayMode: 'minimal',
-                    }}
-                  />
-                </Stack.Protected>
-                <Stack.Protected guard={__DEV__}>
-                  <Stack.Screen name="dev-fixtures" />
-                  <Stack.Screen name="dev-device-checks" />
-                </Stack.Protected>
-              </Stack>
-              <ChatButtonOverlay />
-            </RoutinesProvider>
-          </WorkoutProvider>
+          <CustomExercisesProvider>
+            <WorkoutProvider>
+              <RoutinesProvider>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    animation: reduceMotion ? 'fade' : 'default',
+                  }}
+                >
+                  <Stack.Protected guard={session !== null}>
+                    <Stack.Screen
+                      name="(tabs)"
+                      options={{ animation: 'fade', animationDuration: motion.screenFadeMs }}
+                    />
+                    <Stack.Screen name="train/add-exercise" options={{ presentation: 'modal' }} />
+                    <Stack.Screen
+                      name="train/last-time"
+                      options={{
+                        presentation: 'formSheet',
+                        sheetAllowedDetents: [0.5, 1],
+                        sheetGrabberVisible: true,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="train/workout-finished"
+                      options={{ gestureEnabled: false }}
+                    />
+                    <Stack.Screen name="train/save-day" options={{ presentation: 'modal' }} />
+                    <Stack.Screen name="train/new-routine" options={{ presentation: 'modal' }} />
+                    <Stack.Screen
+                      name="train/routine-exercise"
+                      options={{ presentation: 'modal' }}
+                    />
+                    <Stack.Screen
+                      name="train/routine"
+                      options={{
+                        headerShown: true,
+                        headerTitle: '',
+                        headerBackTitle: 'Train',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="train/routine-day"
+                      options={{
+                        headerShown: true,
+                        headerTitle: '',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="train/records/index"
+                      options={{
+                        headerShown: true,
+                        headerTitle: '',
+                        headerBackTitle: 'Train',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="train/records/[id]"
+                      options={{
+                        headerShown: true,
+                        headerTitle: '',
+                        headerBackTitle: 'Records',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="exercises/index"
+                      options={{
+                        headerShown: true,
+                        headerTitle: '',
+                        headerBackTitle: 'Train',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="exercises/new"
+                      options={{
+                        headerShown: true,
+                        headerTitle: '',
+                        headerBackTitle: 'Exercises',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="exercises/[id]"
+                      options={({ route }) => ({
+                        headerShown: true,
+                        headerTitle: '',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                        ...exerciseRouteOptions(
+                          ExerciseRouteParams.safeParse(route.params).data?.from,
+                        ),
+                      })}
+                    />
+                    <Stack.Screen
+                      name="settings"
+                      options={{
+                        headerShown: true,
+                        title: 'Settings',
+                        // The screen draws its own display-font title, so the header keeps only the back control.
+                        headerTitle: '',
+                        headerBackTitle: 'Today',
+                        headerTransparent: true,
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="quick-chat"
+                      options={{
+                        presentation: 'formSheet',
+                        sheetAllowedDetents: [0.5, 1],
+                        sheetGrabberVisible: true,
+                      }}
+                    />
+                  </Stack.Protected>
+                  <Stack.Protected guard={session === null}>
+                    <Stack.Screen
+                      name="sign-in"
+                      options={{ animation: 'fade', animationDuration: motion.screenFadeMs }}
+                    />
+                    <Stack.Screen
+                      name="email-code"
+                      options={{
+                        headerShown: true,
+                        headerTransparent: true,
+                        headerTitle: '',
+                        headerBackButtonDisplayMode: 'minimal',
+                      }}
+                    />
+                  </Stack.Protected>
+                  <Stack.Protected guard={__DEV__}>
+                    <Stack.Screen name="dev-fixtures" />
+                    <Stack.Screen name="dev-device-checks" />
+                  </Stack.Protected>
+                </Stack>
+                <ChatButtonOverlay />
+              </RoutinesProvider>
+            </WorkoutProvider>
+          </CustomExercisesProvider>
         </OutboxSync>
       </GestureHandlerRootView>
     </ThemeProvider>

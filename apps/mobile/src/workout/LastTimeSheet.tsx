@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 
 import { ROW_INSET, RowCard } from '../components/LinkRow.tsx';
 import { SheetCloseButton } from '../components/SheetCloseButton.tsx';
-import { findExercise } from '../exercises/catalogue.ts';
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { layout, numberVariant, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { lastTimeButton, lastTimeSet, lastTimeSummary, type LastTimeTarget } from './lastTime.ts';
@@ -17,6 +17,7 @@ type LastTimeSheetProps = {
 export function LastTimeSheet({ target }: LastTimeSheetProps) {
   const { palette } = useAppearance();
   const router = useRouter();
+  const catalogue = useCatalogue();
   const { fontScale } = useWindowDimensions();
   const large = fontScale >= layout.largerTextFrom;
 
@@ -54,7 +55,7 @@ export function LastTimeSheet({ target }: LastTimeSheetProps) {
             {lastTimeButton(lastTime).text}
           </Text>
           <Text style={[type.subheadline, { color: palette.secondary }]}>
-            {findExercise(exerciseId)?.name ?? 'Exercise unavailable'}
+            {catalogue.nameOf(exerciseId)}
           </Text>
         </View>
         <SheetCloseButton onPress={close} />

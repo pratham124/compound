@@ -7,7 +7,9 @@ import { ClayButton } from '../components/ClayButton.tsx';
 import { DashedAddTile } from '../components/DashedAddTile.tsx';
 import { LinkRow, ROW_INSET, RowCard } from '../components/LinkRow.tsx';
 import { PressableScale } from '../components/PressableScale.tsx';
-import { findExercise } from '../exercises/catalogue.ts';
+import type { Catalogue } from '../exercises/catalogue.ts';
+import { openHint } from '../exercises/customExercise.ts';
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
 import { plural } from '../text/plural.ts';
 import { layout, space, titleFit, type } from '../theme/tokens.ts';
@@ -34,13 +36,11 @@ function PageTitle({ title, subtitle }: { title: string; subtitle: string }) {
   );
 }
 
-const exerciseName = (exerciseId: string) => findExercise(exerciseId)?.name ?? exerciseId;
-
 /** A day's exercises on one line, for the row that opens it. */
-export function daySummary(day: RoutineDay): string {
+function daySummary(day: RoutineDay, catalogue: Catalogue): string {
   return day.exercises.length === 0
     ? 'No exercises yet'
-    : day.exercises.map((exercise) => exerciseName(exercise.exerciseId)).join(', ');
+    : day.exercises.map(({ exerciseId }) => catalogue.nameOf(exerciseId)).join(', ');
 }
 
 type RoutinePageProps = {
@@ -53,6 +53,7 @@ type RoutinePageProps = {
 /** A routine (`routine` in the mockup): its days in rotation order, each opening its own page. */
 export function RoutinePage({ routine, onOpenDay, onAddDay, addDayDisabled }: RoutinePageProps) {
   const { palette } = useAppearance();
+  const catalogue = useCatalogue();
 
   return (
     <ScrollView
@@ -66,7 +67,7 @@ export function RoutinePage({ routine, onOpenDay, onAddDay, addDayDisabled }: Ro
           <LinkRow
             key={day.id}
             title={day.name}
-            summary={daySummary(day)}
+            summary={daySummary(day, catalogue)}
             accessibilityLabel={`${day.name}, ${plural(day.exercises.length, 'exercise')}`}
             onPress={() => onOpenDay(day)}
           />
@@ -99,6 +100,7 @@ export function DayPage({
   onStart,
 }: DayPageProps) {
   const { palette } = useAppearance();
+  const catalogue = useCatalogue();
   const index = routine.days.findIndex((candidate) => candidate.id === day.id);
 
   return (
@@ -119,8 +121,8 @@ export function DayPage({
             </Text>
           ) : null}
           {day.exercises.map((exercise) => {
-            const entry = findExercise(exercise.exerciseId);
-            const name = entry?.name ?? exercise.exerciseId;
+            const entry = catalogue.find(exercise.exerciseId);
+            const name = catalogue.nameOf(exercise.exerciseId);
             const accessibilityLabel = `${name}, ${plural(exercise.sets, 'set')} of ${plural(exercise.reps, 'rep')}`;
 
             if (entry === undefined) {
@@ -141,7 +143,7 @@ export function DayPage({
                 key={exercise.id}
                 accessibilityRole="button"
                 accessibilityLabel={accessibilityLabel}
-                accessibilityHint="Opens exercise instructions and pictures."
+                accessibilityHint={openHint(entry)}
                 onPress={() => onOpenExercise(entry.id)}
                 style={styles.exercise}
               >

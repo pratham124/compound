@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { Button } from '../components/Button.tsx';
-import { exercises } from '../exercises/catalogue.ts';
+import { bundledCatalogue } from '../exercises/catalogue.ts';
 import { layout } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { adjustRest, type Rest } from './rest.ts';
@@ -48,6 +48,8 @@ const demo = Workout.parse({
     },
   ],
 });
+
+const { exercises } = bundledCatalogue;
 
 const longest = exercises.reduce(
   (found, exercise) => (exercise.name.length > found.name.length ? exercise : found),

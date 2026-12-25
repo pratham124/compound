@@ -40,6 +40,8 @@ Add a new file to `migrations/` with a unique stable name, then append its expor
 
 `0008-workouts-finished-index` adds an index on one person's finished workouts, newest first, so the logger's last time (`lastTimes` in `../workout/workoutStore.ts`, one statement for all the workout's exercises) stops at the newest match instead of scanning and sorting every workout.
 
+`custom_exercises` (`0011-custom-exercises`) holds the exercises a person added themselves, under a UUIDv7 made on the phone. A workout or routine points at one by that id, the way it points at a bundled exercise by its catalogue id. Its key is `(user_id, id)`, as on the server, so two people signing in on one phone can hold the same id. It has its own `from_server` column and queuing triggers, like `routines` after `0010-routine-sync`.
+
 `uuidv7.ts` makes the UUIDv7 ids local rows and outbox keys use, so they sort by creation time.
 
 ## Checking it

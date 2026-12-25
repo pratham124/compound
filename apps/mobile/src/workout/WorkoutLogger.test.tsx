@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Exercise } from '@compound/contracts';
 
+import { ownExercise, WithOwnExercise } from '../exercises/OwnExerciseTestProvider.tsx';
 import { STAR_SIZE } from './BestYetStar.tsx';
 import { noLastTimes, type LastTime } from './lastTime.ts';
 import { noPersonalRecords, personalRecords } from './personalRecords.ts';
@@ -110,6 +111,81 @@ it('logs a weightless set and exposes editable numeric fields and finish', async
   expect(edit).toHaveBeenNthCalledWith(2, { kind: 'done', target, done: true });
   await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
   expect(finish).toHaveBeenCalledTimes(1);
+});
+
+it("says a bundled exercise opens instructions and pictures, and a person's own opens its details", async () => {
+  const [pushups] = workout.exercises;
+
+  await render(
+    <WithOwnExercise>
+      <WorkoutLogger
+        workout={Workout.parse({
+          ...workout,
+          exercises: [
+            pushups,
+            {
+              id: '00000000-0000-4000-8000-000000000014',
+              exerciseId: ownExercise.id,
+              sets: [],
+            },
+          ],
+        })}
+        unit="kg"
+        error={false}
+        finishing={false}
+        onEdit={() => {}}
+        onRemove={() => {}}
+        onRetry={() => {}}
+        onFinish={() => {}}
+        onAddExercise={() => {}}
+        focus={null}
+        onFocusHandled={() => {}}
+        lastTimes={noLastTimes}
+        records={noPersonalRecords}
+      />
+    </WithOwnExercise>,
+    { wrapper: Root },
+  );
+
+  const own = await screen.findByRole('button', { name: 'Landmine twist' });
+
+  expect(own.props.accessibilityHint).toBe('Opens exercise details.');
+  expect(screen.getByRole('button', { name: 'Pushups' }).props.accessibilityHint).toBe(
+    'Opens exercise instructions and pictures.',
+  );
+});
+
+it("shows a custom exercise that hasn't downloaded yet as unavailable, without its id, and its sets still work", async () => {
+  const notDownloaded = '01930000-0000-7000-8000-000000000011';
+
+  await render(
+    <WorkoutLogger
+      workout={Workout.parse({
+        ...workout,
+        exercises: workout.exercises.map((exercise) => ({
+          ...exercise,
+          exerciseId: notDownloaded,
+        })),
+      })}
+      unit="kg"
+      error={false}
+      finishing={false}
+      onEdit={() => {}}
+      onRemove={() => {}}
+      onRetry={() => {}}
+      onFinish={() => {}}
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      lastTimes={noLastTimes}
+      records={noPersonalRecords}
+    />,
+    { wrapper: Root },
+  );
+
+  expect(screen.getByRole('header', { name: 'Exercise unavailable' })).toBeOnTheScreen();
+  expect(screen.queryByText(notDownloaded, { exact: false })).toBeNull();
+  expect(screen.getByRole('checkbox', { name: 'Set 1 done' })).toBeEnabled();
 });
 
 it('removes a set through its delete accessibility action, and not while finishing', async () => {

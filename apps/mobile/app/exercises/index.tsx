@@ -12,5 +12,10 @@ export default function ExercisesScreen() {
     [router],
   );
 
-  return <ExerciseList onSelect={select} />;
+  return (
+    <ExerciseList
+      onSelect={select}
+      onNew={(name) => router.push({ pathname: '/exercises/new', params: { name } })}
+    />
+  );
 }
