@@ -43,6 +43,7 @@ export function RowCard({ children }: { children: ReactNode }) {
 }
 
 type LinkRowProps = {
+  leading?: ReactNode;
   title: string;
   summary?: string;
   accessibilityLabel: string;
@@ -54,6 +55,7 @@ type LinkRowProps = {
 
 /** A row that opens a page or starts an action: its name, optional grey summary under it, and a chevron (or spinner while busy). */
 export function LinkRow({
+  leading,
   title,
   summary,
   accessibilityLabel,
@@ -85,6 +87,7 @@ export function LinkRow({
       onPress={onPress}
       style={summary === undefined ? styles.rowSingle : styles.row}
     >
+      {leading}
       <View style={styles.text}>
         <Text numberOfLines={2} style={[type.body, styles.title, { color: titleColor }]}>
           {title}

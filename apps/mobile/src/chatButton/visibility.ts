@@ -16,7 +16,7 @@ export type Screen =
 const TASK_PATHS: Record<TaskScreen, readonly string[]> = {
   'set-up-budgets': ['/money/set-up-budgets'],
   'new-routine': ['/train/new-routine', '/train/routine-exercise'],
-  'workout-finished': ['/train/workout-finished'],
+  'workout-finished': ['/train/workout-finished', '/train/save-day'],
 };
 
 export function screenFromPathname(pathname: string): Screen {

@@ -19,6 +19,7 @@ import {
 } from './routine.ts';
 import { RoutineEditor, type EditorStep } from './RoutineEditor.tsx';
 import { DayPage, RoutinePage } from './RoutinePages.tsx';
+import { SaveDaySheet } from './SaveDaySheet.tsx';
 
 const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 
@@ -81,7 +82,18 @@ const lone = Routine.parse({
 
 const DATA = { Demo: demo, Worst: worst, Empty: lone } as const;
 
-const VIEWS = ['home', 'editor', 'routine', 'day'] as const;
+/** Routines the save-day sheet lists: Worst has a full one, one with room under the same long name, and one-letter names. */
+const SAVE_DAY_ROUTINES: Record<keyof typeof DATA, Routine[]> = {
+  Demo: [demo, lone],
+  Worst: [
+    worst,
+    Routine.parse({ ...worst, id: id(11), days: worst.days.slice(0, MAX_DAYS - 1) }),
+    ...Array.from({ length: 12 }, (_, index) => Routine.parse({ ...lone, id: id(30 + index) })),
+  ],
+  Empty: [],
+};
+
+const VIEWS = ['home', 'editor', 'routine', 'day', 'save-day'] as const;
 
 /** Dev only: compound://dev-fixtures?fixture=routines&routineView=<view>&routineData=<Demo|Worst|Empty>. */
 export function RoutineFixtures() {
@@ -117,6 +129,18 @@ export function RoutineFixtures() {
           />
         ))}
       </View>
+      {view === 'save-day' ? (
+        <SaveDaySheet
+          routines={{ kind: 'ready', routines: SAVE_DAY_ROUTINES[data] }}
+          ready
+          saving={null}
+          notice={data === 'Worst' ? 'Could not save the day. Try again.' : null}
+          onSave={() => {}}
+          onStepChange={() => {}}
+          onRetryRoutines={() => {}}
+          onClose={() => {}}
+        />
+      ) : null}
       {view === 'home' ? (
         <TabScreen title="Train">
           <TrainHome

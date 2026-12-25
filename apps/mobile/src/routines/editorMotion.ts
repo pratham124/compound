@@ -1,4 +1,13 @@
-import { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import {
+  Easing,
+  FadeIn,
+  FadeOut,
+  ReduceMotion,
+  SlideInLeft,
+  SlideInRight,
+  SlideOutLeft,
+  SlideOutRight,
+} from 'react-native-reanimated';
 
 import { motion, press } from '../theme/tokens.ts';
 
@@ -9,6 +18,24 @@ export const itemEntering = FadeIn.duration(motion.noticeMs)
   .reduceMotion(ReduceMotion.Never);
 
 export const itemExiting = FadeOut.duration(150).easing(easeOut).reduceMotion(ReduceMotion.Never);
+
+/** A sheet's step sliding in from, and back out to, its own side; a crossfade under Reduce Motion. */
+export function stepSlide(side: 'left' | 'right', reduceMotion: boolean) {
+  if (reduceMotion) {
+    return {
+      entering: FadeIn.duration(motion.editorStepMs).reduceMotion(ReduceMotion.Never),
+      exiting: FadeOut.duration(motion.editorStepMs).reduceMotion(ReduceMotion.Never),
+    };
+  }
+
+  const entering = side === 'left' ? SlideInLeft : SlideInRight;
+  const exiting = side === 'left' ? SlideOutLeft : SlideOutRight;
+
+  return {
+    entering: entering.duration(motion.editorStepMs).easing(easeOut),
+    exiting: exiting.duration(motion.editorStepMs).easing(easeOut),
+  };
+}
 
 /** Critically damped iOS-style spring (ζ ≈ 1.00): fast initial launch, silky deceleration tail, zero bounce. */
 export const DAY_GLIDE_SPRING = { damping: 33, stiffness: 320, mass: 0.85 } as const;

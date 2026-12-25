@@ -80,6 +80,7 @@ export default function RootLayout() {
                     }}
                   />
                   <Stack.Screen name="train/workout-finished" options={{ gestureEnabled: false }} />
+                  <Stack.Screen name="train/save-day" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="train/new-routine" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="train/routine-exercise" options={{ presentation: 'modal' }} />
                   <Stack.Screen

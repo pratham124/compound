@@ -77,6 +77,7 @@ it(
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
       expect(screen.queryByRole('button', { name: 'Ask Compound' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+      expect(screen.getByLabelText('Routine name')).toHaveProp('returnKeyType', 'next');
       await fireEvent.changeText(screen.getByLabelText('Routine name'), 'Push pull');
       await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
       await fireEvent.changeText(screen.getByLabelText('Day 1 name'), 'Push');

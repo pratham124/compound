@@ -132,9 +132,9 @@ Core handles in this repo:
 | `Today`, `Train`, `Money`, `Trends`, `Chat` | tab bar labels | `apps/mobile/src/navigation/tabs.ts` |
 | `Settings`, `Units`, `kg`, `lb`, `Time Zone`, `Sign out` | settings screen | `apps/mobile/src/components/` |
 | `Search exercises`, `Exercises` | Train and catalogue | `apps/mobile/src/exercises/` |
-| `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done` | workout logger & summary | `apps/mobile/src/workout/` |
+| `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done`, `Save as a day, add to a routine`, `Saved to <routine>` | workout logger & summary | `apps/mobile/src/workout/`, `apps/mobile/app/train/workout-finished.tsx` |
 | `Set N reps`, `Set N weight in lb\|kg`, `Set N done`, `Add set to <name>`, `More for <name>` | workout set rows & card | `apps/mobile/src/workout/` |
-| `Make a routine`, `Routine name`, `Next`, `Day N name`, `Day N` (tab), `Add a day`, `Add an exercise`, `Save`, `<name>, N sets of N reps`, `N sets`, `Remove day`, `Close menu`, `Edit routine`, `Rename routine`, `Back to the days`, `Start <day>` | routines | `apps/mobile/src/routines/` |
+| `Make a routine`, `Routine name`, `Next`, `Day N name`, `Day N` (tab), `Add a day`, `Add an exercise`, `Save`, `<name>, N sets of N reps`, `N sets`, `Remove day`, `Close menu`, `Edit routine`, `Rename routine`, `Back to the days`, `Start <day>`, `New routine`, `Day name`, `<routine>, Adds Day N`, `Back to the routines`, `Save routine` | routines, Save as a day | `apps/mobile/src/routines/` |
 | `Set N, best yet`, `See all records`, `Personal records`, `Records by reps`, `Most reps, N reps, <date>`, `Set N added weight in lb\|kg` (body-only exercises), `N reps, <weight>, <date>` | Best yet star and records screens | `apps/mobile/src/workout/` |
 | `Rest timer, <time> left of <time>`, `15 seconds more`, `15 seconds less`, `Skip rest` | rest timer over the logger | `apps/mobile/src/workout/RestPill.tsx`, `Hourglass.tsx` |
 | `Ask Compound`, `Close` | chat button & quick-chat sheet | `apps/mobile/src/chatButton/` |

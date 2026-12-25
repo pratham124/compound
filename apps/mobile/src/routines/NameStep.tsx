@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -54,8 +55,61 @@ type NameStepProps = {
 };
 
 export function NameStep({ mode, name, onName, onNext, onClose }: NameStepProps) {
+  if (mode === 'edit') {
+    return (
+      <RoutineNameForm
+        name={name}
+        submit={{ label: 'Done', icon: 'check' }}
+        topBar={
+          <>
+            <SheetBackButton label="Back to the days" onPress={onNext} />
+            <SheetButtonSpacer />
+          </>
+        }
+        onName={onName}
+        onSubmit={onNext}
+      />
+    );
+  }
+
+  return (
+    <RoutineNameForm
+      name={name}
+      submit={{ label: 'Next', icon: 'arrow' }}
+      topBar={
+        <>
+          <SheetButtonSpacer />
+          <StepDots step="name" />
+          <SheetCloseButton onPress={onClose} />
+        </>
+      }
+      onName={onName}
+      onSubmit={onNext}
+    />
+  );
+}
+
+type RoutineNameFormProps = {
+  name: string;
+  submit: { label: string; icon: 'arrow' | 'check'; busy?: boolean };
+  topBar: ReactNode;
+  /** Shown above the question, such as why the last save failed. */
+  notice?: ReactNode;
+  onName: (name: string) => void;
+  onSubmit: () => void;
+};
+
+/** The full-screen step that names a routine: one big question, the field, and a round button that waits for a name. */
+export function RoutineNameForm({
+  name,
+  submit,
+  topBar,
+  notice,
+  onName,
+  onSubmit,
+}: RoutineNameFormProps) {
   const { palette } = useAppearance();
-  const ready = name.trim() !== '';
+  const ready = name.trim() !== '' && submit.busy !== true;
 
   return (
     <SafeAreaView
@@ -66,19 +120,9 @@ export function NameStep({ mode, name, onName, onNext, onClose }: NameStepProps)
         style={chrome.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {mode === 'edit' ? (
-          <View style={chrome.topBar}>
-            <SheetBackButton label="Back to the days" onPress={onNext} />
-            <SheetButtonSpacer />
-          </View>
-        ) : (
-          <View style={chrome.topBar}>
-            <SheetButtonSpacer />
-            <StepDots step="name" />
-            <SheetCloseButton onPress={onClose} />
-          </View>
-        )}
+        <View style={chrome.topBar}>{topBar}</View>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {notice}
           <Text
             accessibilityRole="header"
             style={[type.largeTitle, styles.ask, { color: palette.label }]}
@@ -90,12 +134,12 @@ export function NameStep({ mode, name, onName, onNext, onClose }: NameStepProps)
             value={name}
             maxLength={NAME_MAX}
             autoFocus
-            returnKeyType="next"
+            returnKeyType={submit.icon === 'arrow' ? 'next' : 'done'}
             submitBehavior="submit"
             onChangeText={onName}
             onSubmitEditing={() => {
               if (ready) {
-                onNext();
+                onSubmit();
               }
             }}
             style={[
@@ -108,10 +152,11 @@ export function NameStep({ mode, name, onName, onNext, onClose }: NameStepProps)
         <View style={styles.footRow}>
           <ClayButton
             fit="round"
-            label={mode === 'edit' ? 'Done' : 'Next'}
-            icon={mode === 'edit' ? 'check' : 'arrow'}
+            label={submit.label}
+            icon={submit.icon}
+            busy={submit.busy ?? false}
             disabled={!ready}
-            onPress={onNext}
+            onPress={onSubmit}
           />
         </View>
       </KeyboardAvoidingView>

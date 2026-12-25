@@ -47,7 +47,7 @@ type WorkoutActions = {
   addExercise: (exerciseId: Exercise['id']) => void;
   retry: () => void;
   finish: () => Promise<WorkoutId | null>;
-  find: (id: WorkoutId) => Promise<Workout | null>;
+  findWorkout: (id: WorkoutId) => Promise<Workout | null>;
 };
 
 const WorkoutContext = createContext<WorkoutActions | null>(null);
@@ -304,7 +304,10 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     });
   }, [isLocked, holdLock, persist, markFailed, showActive, latestState, latestKickSync]);
 
-  const find = useCallback(async (id: WorkoutId) => (await store.current?.byId(id)) ?? null, []);
+  const findWorkout = useCallback(
+    async (id: WorkoutId) => (await store.current?.byId(id)) ?? null,
+    [],
+  );
 
   const { saving, error } = saves;
 
@@ -324,7 +327,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       addExercise,
       retry,
       finish,
-      find,
+      findWorkout,
     }),
     [
       state,
@@ -341,7 +344,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       addExercise,
       retry,
       finish,
-      find,
+      findWorkout,
     ],
   );
 

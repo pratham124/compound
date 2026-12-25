@@ -1,10 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SheetCloseButton } from '../components/SheetCloseButton.tsx';
 import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { SheetCloseButton } from './SheetCloseButton.tsx';
 
-export function SheetBar({ onClose }: { onClose: () => void }) {
+export function SheetBar({ title, onClose }: { title: string; onClose: () => void }) {
   const { palette } = useAppearance();
 
   return (
@@ -13,7 +13,7 @@ export function SheetBar({ onClose }: { onClose: () => void }) {
         accessibilityRole="header"
         style={[type.title2, styles.title, { color: palette.label }]}
       >
-        Add exercise
+        {title}
       </Text>
       <SheetCloseButton onPress={onClose} />
     </View>
