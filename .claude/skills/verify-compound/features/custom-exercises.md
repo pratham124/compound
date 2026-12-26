@@ -17,7 +17,11 @@ An exercise Pratham adds because the bundled list doesn't have it: a name (up to
 - **From a routine day:** Add an exercise (or Swap), then Add your own exercise. The form slides in over the list inside the same sheet; the round back button returns to the list as it was.
 - **While browsing:** Train, Search exercises, Add your own exercise. The form is a pushed page (`/exercises/new`) with the native back button, and the chat button is hidden on it.
 
-## Handles
+## Driving it with Maestro (no flow yet)
+
+Milestone-end upkeep adds `flows/custom-exercises.yaml`; until then `run-flow.sh custom-exercises` fails. Per ticket, `apps/mobile/src/exercises/customExercises.test.tsx` drives steps 1 to 4 and 6 through the real routes on a real SQLite database, and `customExerciseSync.test.ts` and `customExerciseIsolation.test.ts` in `apps/server/src/workouts/` cover the server's side of step 7.
+
+### Handles
 
 | Control | Label |
 |---|---|
@@ -33,9 +37,7 @@ An exercise Pratham adds because the bundled list doesn't have it: a name (up to
 
 `Chest` and `Shoulders` are also muscle filters on the list behind the form inside a sheet, so scope those two to the form.
 
-## Driving it
-
-There is no Maestro flow yet; milestone-end upkeep adds `flows/custom-exercises.yaml`. Per ticket, `apps/mobile/src/exercises/customExercises.test.tsx` drives steps 1 to 4 and 6 through the real routes on a real SQLite database, and `customExerciseSync.test.ts` and `customExerciseIsolation.test.ts` in `apps/server/src/workouts/` cover the server's side of step 7.
+### Steps
 
 1. Turn the network off. Tap Train, Start workout, Add exercise. Type `landmine twist` and confirm `No matching exercises`.
 2. Tap `Add your own exercise`. Confirm `Exercise name` holds `landmine twist` and `Save exercise` is disabled. Tap `Abdominals`, then `Barbell`, then `Save exercise`.
@@ -51,14 +53,13 @@ There is no Maestro flow yet; milestone-end upkeep adds `flows/custom-exercises.
     group by c.user_id, c.id;
    ```
 
-8. Dev fixtures: open `compound://dev-fixtures?fixture=exercises&exerciseData=<state>` for `Own worst` (its row and page), `New empty`, `New worst`, `New taken` and `List failed`, at normal and largest text size.
+8. Dev fixtures: open `compound://dev-fixtures?fixture=exercises&exerciseData=<state>` for `Own worst` (its row and page), `New empty`, `New worst`, `New taken` and `List failed`, at normal and largest text size. The `New` states are signed out, so nothing is stored: in `New empty` or `New worst`, fill the form in and tap Save exercise to see the save-failed alert (`New taken` keeps Save disabled until the name changes).
 
 ## Gotchas
 
 - The server needs migration `0007_custom_exercises.sql` before a phone uploads one. An older server answers `unknown-kind`, and the phone doesn't try that exercise again until its app version changes.
-- `exercises.md` step 2 says the empty result has no action button. `Add your own exercise` now sits above it, under the filters.
 - Going back while a save is still running keeps the exercise but doesn't pick it or open its page.
 - An exercise that hasn't downloaded to this phone yet shows as `Exercise unavailable` on routine days, workout cards and records, with no id shown, and can't be opened. Its sets can still be logged.
 - Changing the name, muscle or equipment clears the save-failed alert.
 - On workout cards, routine day pages and the routine editor's cards, a screen reader says a custom exercise `Opens exercise details.` A bundled one still says it opens instructions.
-- **iPhone only:** the search keyboard closing as the form opens after a search, the selection tick when a different muscle, equipment or list filter is picked (none on the one already picked), the success haptic on saving, Save exercise sliding down as an alert appears, how the form feels, the keyboard over the muscle and equipment choices, Save exercise sitting above the keyboard inside the sheet, the slide-in, the largest text size, VoiceOver and the back-swipe.
+- **iPhone only:** the search keyboard closing as the form opens after a search, the selection tick when a different muscle, equipment or list filter is picked (none on the one already picked), the success haptic on saving (and whether it blurs into the button's own press haptic as a double buzz), Save exercise sliding as an alert appears (it must not jump up and slide back), how the form feels, the keyboard over the muscle and equipment choices, Save exercise sitting above the keyboard inside the sheet, the slide-in (250 ms) and the quicker slide back (200 ms), the largest text size, dark mode, VoiceOver and the back-swipe.
