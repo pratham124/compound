@@ -17,7 +17,7 @@ export type Arrival = {
   id: WorkoutId;
   /** Whether Train is showing. It redraws under Workout done, where nobody would see the dot arrive. */
   visible: boolean;
-  /** Called as the dot starts arriving, so it happens once. */
+  /** Called as the dot starts arriving, or once Train shows if no dot will, so it happens once. */
   onShown: () => void;
 };
 

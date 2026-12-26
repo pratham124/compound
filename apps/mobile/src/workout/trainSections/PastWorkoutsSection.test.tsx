@@ -130,11 +130,25 @@ describe('the dot of a workout just finished', () => {
     }
   });
 
-  it('leaves the dot alone when the day already had a workout', async () => {
+  it('leaves the dot alone when the day already had a workout, and is done once Train shows', async () => {
     const morning = workoutAt(new Date(2026, 10, 6, 7), ['Pullups'], 30);
+    const twoOnFriday: PastWorkoutsState = { kind: 'ready', workouts: [friday, morning] };
+    const onShown = jest.fn();
+    const { rerender } = await render(section(false, onShown, twoOnFriday));
 
-    await render(section(false, () => {}, { kind: 'ready', workouts: [friday, morning] }));
     expect(dot('2026-11-06').opacity).toBe(1);
+    expect(onShown).not.toHaveBeenCalled();
+
+    await rerender(section(true, onShown, twoOnFriday));
+    expect(dot('2026-11-06').opacity).toBe(1);
+    expect(onShown).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps waiting while the finished workout has not been read yet', async () => {
+    const onShown = jest.fn();
+
+    await render(section(true, onShown, { kind: 'ready', workouts: [monday] }));
+    expect(onShown).not.toHaveBeenCalled();
   });
 });
 

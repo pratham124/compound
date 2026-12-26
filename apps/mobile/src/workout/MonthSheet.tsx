@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { cubicBezier, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -85,6 +84,8 @@ export type StepPresses = Record<StepDirection, SharedValue<number>>;
 /** Worked out once for the calendar and passed down, because a hook in each day would add a listener for every one mounted. */
 type SheetLook = { palette: Palette; size: SheetSize; reduceMotion: boolean };
 
+type OnDay = (day: DayKey, alreadySelected: boolean) => void;
+
 type MonthSheetProps = SheetLook & {
   month: Month;
   /** Null, like `byDay`, until the workouts have been read. */
@@ -92,7 +93,7 @@ type MonthSheetProps = SheetLook & {
   byDay: GroupedWorkouts<DayKey> | null;
   today: DayKey;
   selected: DayKey | null;
-  onDay: (day: DayKey) => void;
+  onDay: OnDay;
   isFirst: boolean;
   isLast: boolean;
   presses: StepPresses;
@@ -276,7 +277,7 @@ type DayCellProps = SheetLook & {
   workouts: number | null;
   today: DayKey;
   selected: boolean;
-  onDay: (day: DayKey) => void;
+  onDay: OnDay;
 };
 
 function dayLabel({ day, workouts, today }: Pick<DayCellProps, 'day' | 'workouts' | 'today'>) {
@@ -328,13 +329,7 @@ function DayCell({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      onPress={() => {
-        if (!selected) {
-          void Haptics.selectionAsync();
-        }
-
-        onDay(day.key);
-      }}
+      onPress={() => onDay(day.key, selected)}
       style={styles.target}
     >
       {({ pressed }) => (

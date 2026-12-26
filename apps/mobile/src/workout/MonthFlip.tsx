@@ -153,9 +153,15 @@ export function useMonthFlip({ month, earliest, latest, reduceMotion, onMonth }:
   );
 
   const landedOn = useRef<number>(month);
+  // `heading` can't tell: a flip that turns back is heading for the month it left while its sheet is still in the air.
+  const inFlight = useRef(false);
 
-  /** False from the start of a flip until it lands. */
-  const hasLanded = useCallback(() => heading.current === landedOn.current, []);
+  /** False from the moment a sheet lifts, by a tap or a finger, until it lies flat again. */
+  const hasLanded = useCallback(() => !inFlight.current, []);
+
+  function takeOff() {
+    inFlight.current = true;
+  }
 
   function centreOn(centre: number) {
     setBuilt((span) =>
@@ -178,6 +184,7 @@ export function useMonthFlip({ month, earliest, latest, reduceMotion, onMonth }:
       return;
     }
 
+    inFlight.current = false;
     centreOn(target);
 
     if (target !== landedOn.current) {
@@ -233,10 +240,8 @@ export function useMonthFlip({ month, earliest, latest, reduceMotion, onMonth }:
     const wasMoving = !hasLanded();
 
     heading.current = target;
-
-    if (target < built.from || target > built.to) {
-      buildTo(target, position.get());
-    }
+    takeOff();
+    buildTo(target, position.get());
 
     if (wasMoving) {
       scheduleOnUI(() => {
@@ -250,6 +255,7 @@ export function useMonthFlip({ month, earliest, latest, reduceMotion, onMonth }:
 
   function release(target: number, at: number) {
     heading.current = target;
+    takeOff();
     buildTo(target, at);
   }
 
@@ -261,6 +267,11 @@ export function useMonthFlip({ month, earliest, latest, reduceMotion, onMonth }:
     onActivate: (event) => {
       'worklet';
       cancelAnimation(position);
+
+      if (!reduceMotion) {
+        scheduleOnRN(takeOff);
+      }
+
       const at = position.get();
       const edge = within(at, { earliest, latest });
 
@@ -343,7 +354,12 @@ export function MonthFlip({
     <GestureDetector gesture={pan}>
       <Animated.View
         testID="month-flip"
-        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        onLayout={({ nativeEvent }) => {
+          // Swipes are divided by this.
+          if (nativeEvent.layout.width > 0) {
+            setWidth(nativeEvent.layout.width);
+          }
+        }}
         // Only the fade may have an opacity here: iOS draws a see-through group off screen, sheets and all, on every frame.
         style={[{ height }, reduceMotion ? fade : null]}
       >

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button.tsx';
@@ -47,6 +48,26 @@ export function PastWorkoutsSection({
 
   const byDay = workoutsByDay(thisWeek);
 
+  // A second workout on a day leaves the dot that's already there alone.
+  const arrivingDay = week.find((day) => {
+    const onDay = byDay.get(day) ?? [];
+
+    return onDay.length === 1 && onDay[0]?.id === arrival?.id;
+  });
+
+  const onShown = arrival?.onShown;
+
+  const nothingArrives =
+    arrival?.visible === true &&
+    arrivingDay === undefined &&
+    (workouts ?? []).some((workout) => workout.id === arrival.id);
+
+  useEffect(() => {
+    if (nothingArrives) {
+      onShown?.();
+    }
+  }, [nothingArrives, onShown]);
+
   return (
     <View
       accessibilityLabel="Past workouts"
@@ -63,22 +84,16 @@ export function PastWorkoutsSection({
         ) : null}
       </View>
       <View style={styles.week}>
-        {week.map((day, index) => {
-          const onDay = byDay.get(day) ?? [];
-          // A second workout on a day leaves the dot that's already there alone.
-          const isArriving = onDay.length === 1 && onDay[0]?.id === arrival?.id;
-
-          return (
-            <WeekDay
-              key={day}
-              day={day}
-              letter={WEEKDAY_LETTERS[index] ?? ''}
-              today={today}
-              workouts={workouts === null ? null : onDay.length}
-              arrival={isArriving ? arrival : null}
-            />
-          );
-        })}
+        {week.map((day, index) => (
+          <WeekDay
+            key={day}
+            day={day}
+            letter={WEEKDAY_LETTERS[index] ?? ''}
+            today={today}
+            workouts={workouts === null ? null : (byDay.get(day)?.length ?? 0)}
+            arrival={day === arrivingDay ? arrival : null}
+          />
+        ))}
       </View>
       {past.kind === 'failed' ? (
         <Button

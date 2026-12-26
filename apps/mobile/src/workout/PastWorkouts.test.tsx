@@ -700,6 +700,85 @@ describe('flipping the calendar', () => {
     expect(day('30 October, 1 workout')).toBeSelected();
   });
 
+  /** Two ways to have a sheet on its way back to the month it left, November, with nothing else to land on. */
+  const returns = [
+    {
+      way: 'a flip turned around',
+      start: async () => {
+        await fireEvent.press(previous());
+        await wait(240);
+        await fireEvent.press(next());
+        await wait(112);
+      },
+    },
+    {
+      way: 'a short swipe let go',
+      start: async () => {
+        await (await drag(312)).letGo();
+        await wait(48);
+      },
+    },
+  ];
+
+  it.each(returns)(
+    'leaves the day alone, with no tick, while $way falls back',
+    async ({ start }) => {
+      const tick = jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue();
+
+      await renderCalendar();
+      await start();
+      tick.mockClear();
+      expect(isDrawn(OCTOBER)).toBe(true);
+      await fireEvent.press(day('2 November, 1 workout'));
+      expect(day('6 November, 2 workouts')).toBeSelected();
+      expect(tick).not.toHaveBeenCalled();
+
+      await wait(SETTLED_MS);
+      await fireEvent.press(day('2 November, 1 workout'));
+      expect(day('2 November, 1 workout')).toBeSelected();
+      expect(tick).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('leaves the day alone while a finger holds a sheet up', async () => {
+    await renderCalendar();
+    await drag(200);
+    await fireEvent.press(day('2 November, 1 workout'));
+
+    expect(day('6 November, 2 workouts')).toBeSelected();
+  });
+
+  it.each(returns)(
+    'carries on from the speed it has when tapped as $way falls back',
+    async ({ start }) => {
+      await renderCalendar();
+      await start();
+      const before = turned(OCTOBER);
+
+      await wait(16);
+      const step = turned(OCTOBER) - before;
+
+      await fireEvent.press(previous());
+      const [first = 0] = await framesOfOctober(0);
+
+      // Still going up when tapped, and it slows before it comes down. Started afresh, it would stop dead.
+      expect(step).toBeGreaterThan(0.02);
+      expect(first).toBeGreaterThan(step * 0.4);
+      await wait(SETTLED_MS);
+      expect(shownMonth('October 2026')).toBeOnTheScreen();
+    },
+  );
+
+  it('keeps swiping by the width it had when a layout reports none', async () => {
+    await renderCalendar();
+    await fireEvent(screen.getByTestId('month-flip'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 0, height: 0 } },
+    });
+    await drag(300);
+
+    expect(turned(OCTOBER)).toBeCloseTo(0.6);
+  });
+
   it('has no opacity over the turning sheets', async () => {
     await renderCalendar();
     await fireEvent.press(previous());
@@ -767,6 +846,7 @@ it('ticks when another day is picked, not when the day already picked is tapped 
   const tick = jest.spyOn(Haptics, 'selectionAsync').mockResolvedValue();
 
   await renderCalendar();
+  tick.mockClear();
   await fireEvent.press(day('6 November, 2 workouts'));
   expect(tick).not.toHaveBeenCalled();
   await fireEvent.press(day('2 November, 1 workout'));

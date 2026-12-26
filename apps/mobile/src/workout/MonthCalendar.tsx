@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import {
@@ -68,10 +69,16 @@ export function MonthCalendar({
 
   // Part way through a flip a tap can reach the month underneath.
   const pickDay = useCallback(
-    (day: DayKey) => {
-      if (hasLanded()) {
-        onDay(day);
+    (day: DayKey, alreadySelected: boolean) => {
+      if (!hasLanded()) {
+        return;
       }
+
+      if (!alreadySelected) {
+        void Haptics.selectionAsync();
+      }
+
+      onDay(day);
     },
     [hasLanded, onDay],
   );
