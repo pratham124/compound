@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Catalogue } from '../exercises/catalogue.ts';
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import type { LastTime, LastTimes } from './lastTime.ts';
+import { PastWorkout } from './pastWorkouts.ts';
 import { personalRecords, type PersonalRecords } from './personalRecords.ts';
 import { WeightUnit, Workout, type WorkoutId } from './workout.ts';
 
@@ -18,6 +19,8 @@ const RecordRow = z.object({
   unit: WeightUnit,
   finishedAt: z.number(),
 });
+
+const PastWorkoutRow = z.looseObject({ exerciseIds: z.string() });
 
 export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function active() {
@@ -96,6 +99,21 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     return personalRecords(z.array(RecordRow).parse(rows), catalogue);
   }
 
+  /** Every finished workout without its sets, by when it started, newest first. */
+  async function past(): Promise<PastWorkout[]> {
+    const rows = await db.getAllAsync(
+      `SELECT w.id AS id, json_extract(w.body, '$.startedAt') AS startedAt, w.finished_at AS finishedAt,
+        (SELECT json_group_array(json_extract(e.value, '$.exerciseId')) FROM json_each(w.body, '$.exercises') AS e) AS exerciseIds
+      FROM workouts AS w WHERE w.user_id = ? AND w.finished_at IS NOT NULL ORDER BY startedAt DESC, w.id DESC`,
+      userId,
+    );
+
+    return z
+      .array(PastWorkoutRow)
+      .parse(rows)
+      .map((row) => PastWorkout.parse({ ...row, exerciseIds: JSON.parse(row.exerciseIds) }));
+  }
+
   async function unit() {
     return (await preference()).unit;
   }
@@ -130,7 +148,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     );
   }
 
-  return { active, byId, save, lastTimes, records, unit, saveUnit, preference, refreshUnit };
+  return { active, byId, save, lastTimes, records, past, unit, saveUnit, preference, refreshUnit };
 }
 
 export type WorkoutStore = ReturnType<typeof createWorkoutStore>;

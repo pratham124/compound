@@ -148,6 +148,21 @@ export default function RootLayout() {
                       }}
                     />
                     <Stack.Screen
+                      name="train/workouts"
+                      options={{
+                        // iOS 26 goes back on a swipe from anywhere, which would take the calendar's swipe to an earlier month. The edge still goes back.
+                        fullScreenGestureEnabled: false,
+                        headerShown: true,
+                        headerTitle: '',
+                        headerBackTitle: 'Train',
+                        headerTransparent: Platform.OS === 'ios',
+                        headerStyle: {
+                          backgroundColor: Platform.OS === 'ios' ? 'transparent' : palette.bg,
+                        },
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
                       name="exercises/index"
                       options={{
                         headerShown: true,

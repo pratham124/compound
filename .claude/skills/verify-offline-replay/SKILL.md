@@ -59,4 +59,4 @@ Update the model so each changed step again points at code a reviewer can open, 
 
 ## Coverage
 
-`covers.txt` lists the covered files. Last confirmed to describe the code: `a0821b85e7dfc459fdae3a14b62623082ec0875e` plus the #53 work (custom exercises), before it was committed. Since #62 merged (`7550752`), the covered code has changed only by formatting and by queries that read finished workouts (`lastTimes` and `records` in `apps/mobile/src/workout/workoutStore.ts`), which the model leaves out because they write nothing. The first maintain run after #53 merges sets this to the merge commit.
+`covers.txt` lists the covered files. Last confirmed to describe the code: `a0821b85e7dfc459fdae3a14b62623082ec0875e` plus the #53 work (custom exercises), before it was committed. Since #62 merged (`7550752`), the covered code has changed only by formatting and by queries that read finished workouts (`lastTimes`, `records` and, from #54, `past` in `apps/mobile/src/workout/workoutStore.ts`), which the model leaves out because they write nothing. The first maintain run after #53 merges sets this to the merge commit.

@@ -23,15 +23,10 @@ import { GLYPH } from '../components/ClayButton.tsx';
 import { HoldMenu, type HoldAction } from '../components/HoldMenu.tsx';
 import { useHoldToReorder } from '../components/holdToReorder.ts';
 import { PressableScale } from '../components/PressableScale.tsx';
+import { DAY_GLIDE_SPRING, easeOut } from '../motion/curves.ts';
 import { layout, press, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import {
-  DAY_GLIDE_SPRING,
-  easeOut,
-  itemEntering,
-  itemExiting,
-  liftSettings,
-} from './editorMotion.ts';
+import { itemEntering, itemExiting, liftSettings } from './editorMotion.ts';
 import {
   MAX_DAYS,
   type Routine,

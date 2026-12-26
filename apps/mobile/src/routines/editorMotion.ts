@@ -1,5 +1,4 @@
 import {
-  Easing,
   FadeIn,
   FadeOut,
   ReduceMotion,
@@ -9,9 +8,8 @@ import {
   SlideOutRight,
 } from 'react-native-reanimated';
 
-import { motion, press } from '../theme/tokens.ts';
-
-export const easeOut = Easing.bezier(...press.easing);
+import { easeOut } from '../motion/curves.ts';
+import { motion } from '../theme/tokens.ts';
 
 export const itemEntering = FadeIn.duration(motion.noticeMs)
   .easing(easeOut)
@@ -36,9 +34,6 @@ export function stepSlide(side: 'left' | 'right', reduceMotion: boolean) {
     exiting: exiting.duration(motion.editorStepMs).easing(easeOut),
   };
 }
-
-/** Critically damped iOS-style spring (ζ ≈ 1.00): fast initial launch, silky deceleration tail, zero bounce. */
-export const DAY_GLIDE_SPRING = { damping: 33, stiffness: 320, mass: 0.85 } as const;
 
 /** Lift settings for a held item: a small rise and a deeper shadow, none of it under Reduce Motion. */
 export function liftSettings(reduceMotion: boolean) {

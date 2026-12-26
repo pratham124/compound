@@ -37,5 +37,5 @@ Not covered on Android, so check on the iPhone: the `Ask Compound` accessibility
 - Check on the iPhone: that the button sits clear of the tab bar and the home indicator, and that it fades when the keyboard comes up.
 - The button fades in on first appearance and after the sheet closes. A screenshot taken in the first 300 ms can show it half drawn; wait before capturing.
 - The button leaves the accessibility tree while it is faded (`accessibilityElementsHidden`), so a find failing right after the keyboard closes is a timing issue, not a missing button.
-- The line `About: this screen` has no screen to come from yet, because the button is hidden everywhere that isn't a tab. Don't force it with a deep link and count it as a pass.
+- Pages opened from a tab that aren't task screens, such as Personal records and the [past workouts calendar](./past-workouts.md), show the button, and the sheet opened from them says `About: this screen`. No flow checks that line yet.
 - The sheet has no chat content yet: only the header and the source line exist. Don't assert a message box.

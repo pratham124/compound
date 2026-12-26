@@ -337,6 +337,47 @@ describe('personal records', () => {
   });
 });
 
+it("lists this person's finished workouts by when they started, newest first, with their exercises in order", async () => {
+  const { native, db } = openTestDatabase();
+
+  const logged = (suffix: string, times: { startedAt: number; finishedAt: number | null }) =>
+    Workout.parse({
+      id: `00000000-0000-4000-8000-0000000000${suffix}`,
+      ...times,
+      exercises: [
+        { id: `00000000-0000-4000-8000-0000000001${suffix}`, exerciseId: 'Pushups', sets: [] },
+        { id: `00000000-0000-4000-8000-0000000002${suffix}`, exerciseId: 'Pullups', sets: [] },
+      ],
+    });
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+
+    await store.save(logged('20', { startedAt: 1000, finishedAt: 9000 }));
+    await store.save({ ...logged('21', { startedAt: 3000, finishedAt: 4000 }), exercises: [] });
+    await store.save(logged('22', { startedAt: 5000, finishedAt: null }));
+    await createWorkoutStore(db, other).save(logged('23', { startedAt: 2000, finishedAt: 2500 }));
+
+    expect(await store.past()).toEqual([
+      {
+        id: '00000000-0000-4000-8000-000000000021',
+        startedAt: 3000,
+        finishedAt: 4000,
+        exerciseIds: [],
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000020',
+        startedAt: 1000,
+        finishedAt: 9000,
+        exerciseIds: ['Pushups', 'Pullups'],
+      },
+    ]);
+  } finally {
+    native.close();
+  }
+});
+
 it('counts only the ticked sets of a workout started from a routine day, never its untouched targets', async () => {
   const { native, db } = openTestDatabase();
 

@@ -29,13 +29,14 @@ import {
 } from '../components/SheetCloseButton.tsx';
 import { SheetDetail } from '../components/SheetDetail.tsx';
 import { ExerciseDetail } from '../exercises/ExerciseDetail.tsx';
+import { DAY_GLIDE_SPRING } from '../motion/curves.ts';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
 import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { DayPanel, SCROLL_BAND_HEIGHT } from './DayPanel.tsx';
 import { DayTabs, didExistingOrderChange } from './DayTabs.tsx';
 import { chrome } from './editorChrome.ts';
-import { DAY_GLIDE_SPRING, stepSlide } from './editorMotion.ts';
+import { stepSlide } from './editorMotion.ts';
 import { NameStep, RenameButton, StepDots } from './NameStep.tsx';
 import {
   routineToSave,

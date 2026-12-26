@@ -1,15 +1,7 @@
-import {
-  Easing,
-  FadeIn,
-  FadeOut,
-  Keyframe,
-  LinearTransition,
-  ReduceMotion,
-} from 'react-native-reanimated';
+import { FadeIn, FadeOut, Keyframe, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
-import { motion, press } from '../theme/tokens.ts';
-
-const easeOut = Easing.bezier(...press.easing);
+import { motion } from '../theme/tokens.ts';
+import { easeOut } from './curves.ts';
 
 /**
  * What sits below a notice, or beside something that changes height, slides rather than jumps.

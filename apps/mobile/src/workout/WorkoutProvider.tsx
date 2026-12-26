@@ -17,11 +17,13 @@ import { useSyncKick } from '../sync/OutboxSync.tsx';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
 import type { RoutineDay } from '../routines/routine.ts';
 import type { LastTimes } from './lastTime.ts';
+import type { PastWorkoutsState } from './pastWorkouts.ts';
 import type { PersonalRecords } from './personalRecords.ts';
 import { workoutFromDay } from './workoutFromDay.ts';
 import { pickExercise } from './pickExercise.ts';
 import { useLastTimes } from './useLastTimes.ts';
 import { useLatest } from './useLatest.ts';
+import { usePastWorkouts } from './usePastWorkouts.ts';
 import { useRecords } from './useRecords.ts';
 import { useSaveQueue } from './useSaveQueue.ts';
 import { useWorkoutStore, type RefreshUnits, type WorkoutState } from './useWorkoutStore.ts';
@@ -35,6 +37,7 @@ type WorkoutActions = {
   state: WorkoutState;
   lastTimes: LastTimes;
   records: PersonalRecords;
+  past: PastWorkoutsState;
   saving: boolean;
   error: boolean;
   focus: WorkoutExerciseId | null;
@@ -137,12 +140,15 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     attempt,
   });
 
-  const records = useRecords({
+  const history = {
     store,
     ready: state.kind === 'ready',
     idle: state.kind === 'ready' && state.active === null,
     attempt,
-  });
+  };
+
+  const records = useRecords(history);
+  const past = usePastWorkouts(history);
 
   const { persist, holdLock, markFailed, isLocked, isMounted, whenSaved } = saves;
   // The actions are read by memoised list rows, so they keep their identity and look at the current state through these.
@@ -316,6 +322,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       state,
       lastTimes,
       records,
+      past,
       saving,
       error,
       focus,
@@ -333,6 +340,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       state,
       lastTimes,
       records,
+      past,
       saving,
       error,
       focus,
