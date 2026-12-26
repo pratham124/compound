@@ -1,12 +1,25 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { Keyboard } from 'react-native';
 
-import { exercises } from './catalogue.ts';
+import { bundledCatalogue } from './catalogue.ts';
+import { AccountCustomExercises } from './CustomExercisesProvider.tsx';
 import { ExerciseList } from './ExerciseList.tsx';
+
+const inclinePress = new Set(
+  bundledCatalogue.exercises
+    .filter((exercise) => exercise.name === 'Incline Dumbbell Press')
+    .map((exercise) => exercise.id),
+);
+
+function SignedOut({ children }: { children: ReactNode }) {
+  return <AccountCustomExercises userId={null}>{children}</AccountCustomExercises>;
+}
 
 it('lets a person search, filter and open an exercise from the bundled list', async () => {
   const select = jest.fn();
 
-  await render(<ExerciseList onSelect={select} />);
+  await render(<ExerciseList onSelect={select} onNew={() => {}} />, { wrapper: SignedOut });
   await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'incline dumbbell press');
   await fireEvent.press(screen.getByRole('button', { name: 'Chest' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Incline Dumbbell Press, Dumbbell' }));
@@ -20,19 +33,31 @@ it('lets a person search, filter and open an exercise from the bundled list', as
   ).toBeOnTheScreen();
 });
 
+it('puts the keyboard away before opening the form for a new exercise, with what was searched for', async () => {
+  const steps: string[] = [];
+
+  const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {
+    steps.push('keyboard away');
+  });
+
+  try {
+    await render(
+      <ExerciseList onSelect={() => {}} onNew={(name) => steps.push(`form for ${name}`)} />,
+      { wrapper: SignedOut },
+    );
+    await fireEvent.changeText(screen.getByLabelText('Search exercises'), ' Landmine twist ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add your own exercise' }));
+
+    expect(steps).toEqual(['keyboard away', 'form for Landmine twist']);
+  } finally {
+    dismiss.mockRestore();
+  }
+});
+
 it('marks only the exercises already in the workout', async () => {
   await render(
-    <ExerciseList
-      compact
-      inWorkout={
-        new Set(
-          exercises
-            .filter((exercise) => exercise.name === 'Incline Dumbbell Press')
-            .map((exercise) => exercise.id),
-        )
-      }
-      onSelect={() => {}}
-    />,
+    <ExerciseList compact inWorkout={inclinePress} onSelect={() => {}} onNew={() => {}} />,
+    { wrapper: SignedOut },
   );
   await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'dumbbell press');
 
@@ -49,19 +74,9 @@ it('marks only the exercises already in the workout', async () => {
 it('marks exercises already in the routine day as In day and disables tapping them', async () => {
   const select = jest.fn();
 
-  await render(
-    <ExerciseList
-      compact
-      inDay={
-        new Set(
-          exercises
-            .filter((exercise) => exercise.name === 'Incline Dumbbell Press')
-            .map((exercise) => exercise.id),
-        )
-      }
-      onSelect={select}
-    />,
-  );
+  await render(<ExerciseList compact inDay={inclinePress} onSelect={select} onNew={() => {}} />, {
+    wrapper: SignedOut,
+  });
   await fireEvent.changeText(screen.getByLabelText('Search exercises'), 'dumbbell press');
 
   const marked = screen.getByRole('button', { name: 'Incline Dumbbell Press, Dumbbell, in day' });

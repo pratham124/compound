@@ -2,6 +2,7 @@ import type { Exercise } from '@compound/contracts';
 import { memo, useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
+  Keyboard,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,33 +10,23 @@ import {
   View,
   type ListRenderItemInfo,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { Blob } from '../components/Blob.tsx';
+import { Chip } from '../components/Chip.tsx';
+import { DashedAddTile } from '../components/DashedAddTile.tsx';
 import { groupRow } from '../components/groupRow.ts';
 import { PressableScale } from '../components/PressableScale.tsx';
 import { chatButton, layout, radius, space, type, type Palette } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { displayEquipment, muscleGroups, searchExercises, type MuscleGroup } from './catalogue.ts';
+import { displayLabel, muscleGroups, type MuscleGroup } from './catalogue.ts';
+import { useCatalogue, useCustomExercises } from './CustomExercisesProvider.tsx';
 
 export const DUMBBELL_ICON = 'M6 5v14 M3 8v8 M18 5v14 M21 8v8 M6 12h12';
 
 type SelectExercise = (id: Exercise['id']) => void;
 
 const exerciseKey = (exercise: Exercise) => exercise.id;
-
-const chipFill = {
-  transitionProperty: 'backgroundColor',
-  transitionDuration: 150,
-  transitionTimingFunction: 'ease',
-} as const;
-
-const chipLabel = {
-  transitionProperty: 'color',
-  transitionDuration: 150,
-  transitionTimingFunction: 'ease',
-} as const;
 
 export const ExerciseRow = memo(function ExerciseRow({
   id,
@@ -59,7 +50,7 @@ export const ExerciseRow = memo(function ExerciseRow({
   inDay?: boolean;
 }) {
   const select = useCallback(() => onSelect(id), [id, onSelect]);
-  const detail = displayEquipment(equipment);
+  const detail = displayLabel(equipment);
   const subtitle = inDay ? `${detail} · In day` : inWorkout ? `${detail} · In workout` : detail;
 
   const label = inDay
@@ -121,19 +112,30 @@ export const ExerciseRow = memo(function ExerciseRow({
 
 export function ExerciseList({
   onSelect,
+  onNew,
   compact = false,
   inWorkout,
   inDay,
 }: {
   onSelect: SelectExercise;
+  /** Opens the form for an exercise the list doesn't have, with what was searched for as its name. */
+  onNew: (name: string) => void;
   compact?: boolean;
-  inWorkout?: ReadonlySet<Exercise['id']>;
-  inDay?: ReadonlySet<Exercise['id']>;
+  inWorkout?: ReadonlySet<Exercise['id']> | undefined;
+  inDay?: ReadonlySet<Exercise['id']> | undefined;
 }) {
   const { palette } = useAppearance();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup>('All');
-  const results = useMemo(() => searchExercises({ query, muscle }), [query, muscle]);
+  const catalogue = useCatalogue();
+  const { failed, reload } = useCustomExercises();
+  const results = useMemo(() => catalogue.search({ query, muscle }), [catalogue, query, muscle]);
+
+  function addNew() {
+    // The form can open over this list, which would otherwise keep taking what is typed.
+    Keyboard.dismiss();
+    onNew(query.trim());
+  }
 
   const renderExercise = useCallback(
     ({ item, index }: ListRenderItemInfo<Exercise>) => (
@@ -194,34 +196,19 @@ export function ExerciseList({
             contentContainerStyle={styles.filters}
           >
             {muscleGroups.map((group) => (
-              <PressableScale
+              <Chip
                 key={group}
-                accessibilityRole="button"
-                accessibilityLabel={group}
-                accessibilityState={{ selected: group === muscle }}
-                haptic="none"
+                label={group}
+                selected={group === muscle}
                 onPress={() => setMuscle(group)}
-              >
-                <Animated.View
-                  style={[
-                    styles.chip,
-                    chipFill,
-                    { backgroundColor: group === muscle ? palette.accent : palette.card },
-                  ]}
-                >
-                  <Animated.Text
-                    style={[
-                      type.subheadline,
-                      chipLabel,
-                      { color: group === muscle ? palette.onAccent : palette.label },
-                    ]}
-                  >
-                    {group}
-                  </Animated.Text>
-                </Animated.View>
-              </PressableScale>
+              />
             ))}
           </ScrollView>
+          {failed ? (
+            <DashedAddTile label="Could not open your own exercises. Retry" onPress={reload} />
+          ) : (
+            <DashedAddTile label="Add your own exercise" onPress={addNew} />
+          )}
         </View>
       }
       ListEmptyComponent={
@@ -251,13 +238,6 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   filters: { gap: space.sm },
-  chip: {
-    minHeight: layout.minTouch,
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.capsule,
-  },
   group: { paddingHorizontal: space.sm, paddingBottom: layout.groupGap },
   groupFirst: {
     paddingTop: space.sm,

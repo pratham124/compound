@@ -1,13 +1,18 @@
 import { Exercise } from '@compound/contracts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { z } from 'zod';
 
 import { PressableScale } from '../components/PressableScale.tsx';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { findExercise } from './catalogue.ts';
+import { bundledCatalogue } from './catalogue.ts';
+import { asExercise, CustomExercise } from './customExercise.ts';
+import { CustomExerciseForm } from './CustomExerciseForm.tsx';
+import { AccountCustomExercises } from './CustomExercisesProvider.tsx';
+import { CustomExerciseStoreContext } from './CustomExerciseStoreContext.ts';
 import { ExerciseDetail } from './ExerciseDetail.tsx';
-import { ExerciseRow } from './ExerciseList.tsx';
+import { ExerciseList, ExerciseRow } from './ExerciseList.tsx';
 
 const worst = Exercise.parse({
   id: 'fixture-long-name',
@@ -36,23 +41,105 @@ const missing = Exercise.parse({
   images: [],
 });
 
-const demo = findExercise('Incline_Dumbbell_Press') ?? worst;
-const fixtures = { Demo: demo, Worst: worst, Missing: missing };
+const demo = bundledCatalogue.find('Incline_Dumbbell_Press') ?? worst;
+
+const ownWorst = asExercise(
+  CustomExercise.parse({
+    id: '01930000-0000-7000-8000-000000000001',
+    name: 'Einarmiges Landmine-Drücken mit Rotation (halbkniend) links',
+    primaryMuscle: 'middle back',
+    equipment: 'medicine ball',
+  }),
+);
+
+const DETAILS = { Demo: demo, Worst: worst, Missing: missing, 'Own worst': ownWorst } as const;
+
+/** What the New exercise form opens with. Signed out, so Save always shows its failure and nothing is stored. */
+const FORMS = {
+  'New empty': '',
+  'New worst': ownWorst.name,
+  'New taken': 'Lying Close-Grip Barbell Triceps Extension Behind The Head',
+} as const;
+
+const Selection = z
+  .enum([
+    'Demo',
+    'Worst',
+    'Missing',
+    'Own worst',
+    'New empty',
+    'New worst',
+    'New taken',
+    'List failed',
+  ])
+  .catch('Worst');
+
+type Selection = z.infer<typeof Selection>;
+
+async function unreadableStore(): Promise<never> {
+  throw new Error('The database could not be opened');
+}
+
+function Fixture({ selected }: { selected: Selection }) {
+  const { palette } = useAppearance();
+
+  switch (selected) {
+    case 'New empty':
+    case 'New worst':
+    case 'New taken':
+      return (
+        <AccountCustomExercises key={selected} userId={null}>
+          <CustomExerciseForm initialName={FORMS[selected]} onSaved={() => {}} />
+        </AccountCustomExercises>
+      );
+    case 'List failed':
+      return (
+        <CustomExerciseStoreContext value={unreadableStore}>
+          <AccountCustomExercises key={selected} userId="fixture">
+            <ExerciseList compact onSelect={() => {}} onNew={() => {}} />
+          </AccountCustomExercises>
+        </CustomExerciseStoreContext>
+      );
+    case 'Demo':
+    case 'Worst':
+    case 'Missing':
+    case 'Own worst': {
+      const exercise = DETAILS[selected];
+
+      return (
+        <>
+          <View style={styles.row}>
+            <ExerciseRow
+              id={exercise.id}
+              name={exercise.name}
+              equipment={exercise.equipment}
+              palette={palette}
+              onSelect={() => {}}
+            />
+          </View>
+          <ExerciseDetail key={selected} exercise={exercise} />
+        </>
+      );
+    }
+
+    default: {
+      const _exhaustive: never = selected;
+
+      return _exhaustive;
+    }
+  }
+}
 
 export function ExerciseFixtures() {
   const { palette } = useAppearance();
   const router = useRouter();
   const { exerciseData } = useLocalSearchParams<{ exerciseData?: string }>();
-
-  const selected =
-    exerciseData === 'Demo' ? 'Demo' : exerciseData === 'Missing' ? 'Missing' : 'Worst';
-
-  const exercise = fixtures[selected];
+  const selected = Selection.parse(exerciseData);
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.bg }]}>
       <ScrollView horizontal style={styles.controls} contentContainerStyle={styles.controlContent}>
-        {Object.keys(fixtures).map((label) => (
+        {Selection.unwrap().options.map((label) => (
           <PressableScale
             key={label}
             accessibilityRole="button"
@@ -75,16 +162,7 @@ export function ExerciseFixtures() {
           </PressableScale>
         ))}
       </ScrollView>
-      <View style={styles.row}>
-        <ExerciseRow
-          id={exercise.id}
-          name={exercise.name}
-          equipment={exercise.equipment}
-          palette={palette}
-          onSelect={() => {}}
-        />
-      </View>
-      <ExerciseDetail key={selected} exercise={exercise} />
+      <Fixture selected={selected} />
     </View>
   );
 }

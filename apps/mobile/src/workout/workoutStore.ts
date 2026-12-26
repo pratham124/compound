@@ -1,6 +1,7 @@
 import { Exercise, UserId } from '@compound/contracts';
 import { z } from 'zod';
 
+import type { Catalogue } from '../exercises/catalogue.ts';
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import type { LastTime, LastTimes } from './lastTime.ts';
 import { personalRecords, type PersonalRecords } from './personalRecords.ts';
@@ -83,7 +84,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   }
 
   /** Every exercise's PRs, from the ticked sets of this person's finished workouts. */
-  async function records(): Promise<PersonalRecords> {
+  async function records(catalogue?: Catalogue): Promise<PersonalRecords> {
     const rows = await db.getAllAsync(
       `SELECT json_extract(e.value, '$.exerciseId') AS exerciseId, json_extract(s.value, '$.weight') AS weight,
         json_extract(s.value, '$.reps') AS reps, json_extract(s.value, '$.unit') AS unit, w.finished_at AS finishedAt
@@ -92,7 +93,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
       userId,
     );
 
-    return personalRecords(z.array(RecordRow).parse(rows));
+    return personalRecords(z.array(RecordRow).parse(rows), catalogue);
   }
 
   async function unit() {

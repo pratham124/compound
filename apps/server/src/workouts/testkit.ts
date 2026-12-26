@@ -1,9 +1,11 @@
 import {
   Exercise,
+  SYNC_KIND_CUSTOM_EXERCISE,
   SYNC_KIND_ROUTINE,
   SYNC_KIND_WORKOUT,
   SyncPullPage,
   UserId,
+  type CustomExerciseBody,
   type RoutineBody,
   type WorkoutBody,
 } from '@compound/contracts';
@@ -84,6 +86,20 @@ export function routineChange(
   changedAt = Date.UTC(2026, 11, 1, 9, 0),
 ): RoutineChange {
   return { key: uuidv7(changedAt), kind: SYNC_KIND_ROUTINE, itemId, changedAt, body };
+}
+
+export function customExerciseChange(
+  itemId: string,
+  body: Partial<CustomExerciseBody> = {},
+  changedAt = Date.UTC(2026, 11, 1, 9, 0),
+): Change & { body: CustomExerciseBody } {
+  return {
+    key: uuidv7(changedAt),
+    kind: SYNC_KIND_CUSTOM_EXERCISE,
+    itemId,
+    changedAt,
+    body: { name: 'Landmine twist', primaryMuscle: 'abdominals', equipment: 'barbell', ...body },
+  };
 }
 
 export function upload(identity: Identity, headers: { cookie: string }, changes: Change[]) {

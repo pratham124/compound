@@ -4,7 +4,9 @@ import { StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } f
 import Animated from 'react-native-reanimated';
 
 import { PressableScale } from '../components/PressableScale.tsx';
-import { displayEquipment, findExercise, isBodyOnly } from '../exercises/catalogue.ts';
+import { displayLabel } from '../exercises/catalogue.ts';
+import { openHint } from '../exercises/customExercise.ts';
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
 import { layout, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
@@ -60,10 +62,11 @@ export const ExerciseCard = memo(function ExerciseCard({
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
   const large = fontScale >= layout.largerTextFrom;
-  const entry = findExercise(exercise.exerciseId);
-  const bodyOnly = isBodyOnly(exercise.exerciseId);
-  const name = entry?.name ?? 'Exercise unavailable';
-  const equipment = entry === undefined ? exercise.exerciseId : displayEquipment(entry.equipment);
+  const catalogue = useCatalogue();
+  const entry = catalogue.find(exercise.exerciseId);
+  const bodyOnly = catalogue.isBodyOnly(exercise.exerciseId);
+  const name = catalogue.nameOf(exercise.exerciseId);
+  const equipment = entry === undefined ? null : displayLabel(entry.equipment);
   const addSetLabel = `Add set to ${entry?.name ?? 'exercise'}`;
   const cardStyle = useFlash(flashToken);
   const { closeOtherRows, registerRow } = useSwipeRows();
@@ -76,7 +79,7 @@ export const ExerciseCard = memo(function ExerciseCard({
     [onLaidOut, exerciseId],
   );
 
-  const openInstructions = useCallback(() => {
+  const openDetails = useCallback(() => {
     if (entry !== undefined) {
       router.push({ pathname: '/exercises/[id]', params: { id: entry.id, from: 'workout' } });
     }
@@ -111,9 +114,9 @@ export const ExerciseCard = memo(function ExerciseCard({
       <ExerciseHeader
         name={name}
         equipment={equipment}
-        hasInstructions={entry !== undefined}
+        openHint={entry === undefined ? null : openHint(entry)}
         disabled={disabled}
-        onOpenInstructions={openInstructions}
+        onOpen={openDetails}
         onOpenMenu={openMenu}
       />
       {lastTime === undefined ? null : (

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { type } from '../theme/tokens.ts';
+import { space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { GLYPH } from './ClayButton.tsx';
 import { PressableScale } from './PressableScale.tsx';
@@ -54,7 +54,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
   blob: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  label: { fontWeight: '600' },
+  label: { flexShrink: 1, fontWeight: '600' },
 });

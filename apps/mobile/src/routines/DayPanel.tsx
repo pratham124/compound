@@ -17,7 +17,8 @@ import { DashedAddTile } from '../components/DashedAddTile.tsx';
 import { HoldMenu, type HoldAction } from '../components/HoldMenu.tsx';
 import { useHoldToReorder } from '../components/holdToReorder.ts';
 import { PressableScale } from '../components/PressableScale.tsx';
-import { findExercise } from '../exercises/catalogue.ts';
+import { isCustom } from '../exercises/customExercise.ts';
+import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { slideLayout } from '../motion/layoutAnimations.ts';
 import { plural } from '../text/plural.ts';
 import { layout, space, type } from '../theme/tokens.ts';
@@ -448,8 +449,14 @@ const ExerciseCard = memo(function ExerciseCard({
 }: ExerciseCardProps) {
   const { palette } = useAppearance();
   const anchor = useRef<ComponentRef<typeof View>>(null);
-  const entry = findExercise(exercise.exerciseId);
-  const name = entry?.name ?? exercise.exerciseId;
+  const catalogue = useCatalogue();
+  const entry = catalogue.find(exercise.exerciseId);
+  const name = catalogue.nameOf(exercise.exerciseId);
+
+  const opens = isCustom({ id: exercise.exerciseId })
+    ? 'Opens exercise details.'
+    : 'Opens exercise instructions.';
+
   const label = `${name}, ${plural(exercise.sets, 'set')} of ${plural(exercise.reps, 'rep')}`;
   const actions = exerciseAccessibilityActions(position, count);
   const accessibilityActions = actions.map(({ id, title }) => ({ name: id, label: title }));
@@ -527,7 +534,7 @@ const ExerciseCard = memo(function ExerciseCard({
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityHint="Opens exercise instructions. Press and hold to move, swap or remove it."
+            accessibilityHint={`${opens} Press and hold to move, swap or remove it.`}
             accessibilityActions={accessibilityActions}
             onAccessibilityAction={handleAccessibilityAction}
             haptic="none"
@@ -541,7 +548,7 @@ const ExerciseCard = memo(function ExerciseCard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityHint="Opens exercise instructions. Press and hold to move, swap or remove it."
+            accessibilityHint={`${opens} Press and hold to move, swap or remove it.`}
             accessibilityActions={accessibilityActions}
             onAccessibilityAction={handleAccessibilityAction}
             onPressIn={onTapStart}

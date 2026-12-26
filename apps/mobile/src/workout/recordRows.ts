@@ -1,6 +1,6 @@
 import type { Exercise } from '@compound/contracts';
 
-import { findExercise } from '../exercises/catalogue.ts';
+import type { Catalogue } from '../exercises/catalogue.ts';
 import { longDayText, shortDayText } from './lastTime.ts';
 import {
   MAX_RECORD_REPS,
@@ -25,6 +25,8 @@ export type RecordRow = {
 };
 
 type Shown = { unit: WeightUnit; now?: Date | undefined };
+
+type Named = Shown & { catalogue: Catalogue };
 
 const TRAIN_SECTION_ROWS = 3;
 
@@ -54,9 +56,9 @@ function shownRecord(records: ExerciseRecords): WeightRecord | RepsRecord {
 function recordRow(
   exerciseId: Exercise['id'],
   records: ExerciseRecords,
-  { unit, now }: Shown,
+  { catalogue, unit, now }: Named,
 ): RecordRow {
-  const name = findExercise(exerciseId)?.name ?? 'Exercise unavailable';
+  const name = catalogue.nameOf(exerciseId);
   const record = shownRecord(records);
   const date = shortDayText(record.finishedAt, now);
   const longDate = longDayText(record.finishedAt, now);
@@ -98,7 +100,7 @@ export function recordListRows({
   records,
   query = '',
   ...shown
-}: Shown & { records: PersonalRecords; query?: string }) {
+}: Named & { records: PersonalRecords; query?: string }) {
   const wanted = query.trim().toLocaleLowerCase();
 
   return [...records]
@@ -111,7 +113,7 @@ export function recordListRows({
 }
 
 /** The exercises whose records were set most recently, newest first, for Train. */
-export function latestRecordRows({ records, ...shown }: Shown & { records: PersonalRecords }) {
+export function latestRecordRows({ records, ...shown }: Named & { records: PersonalRecords }) {
   return [...records]
     .sort(([, a], [, b]) => b.latest - a.latest)
     .slice(0, TRAIN_SECTION_ROWS)

@@ -1,12 +1,12 @@
 import { UserId } from '@compound/contracts';
 
 import { openLocalDatabase } from '../localDatabase/localDatabase.ts';
-import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
+import { migrateLocalDatabase, type LocalDatabase } from '../localDatabase/migrations.ts';
 import { createWorkoutStore } from './workoutStore.ts';
 
-let opening: ReturnType<typeof openLocalDatabase> | undefined;
+let opening: Promise<LocalDatabase> | undefined;
 
-export function workoutDatabase() {
+export function workoutDatabase(): Promise<LocalDatabase> {
   opening ??= openLocalDatabase('compound.db')
     .then(async (db) => {
       await migrateLocalDatabase(db);

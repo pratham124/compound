@@ -1,10 +1,8 @@
-import { ExerciseCatalogue } from '@compound/contracts';
+import { ExerciseCatalogue, type Exercise } from '@compound/contracts';
 
-import catalogue from '@compound/exercise-catalogue/catalogue.json';
+import bundled from '@compound/exercise-catalogue/catalogue.json';
 
-export const exercises = ExerciseCatalogue.parse(catalogue).sort((a, b) =>
-  a.name.localeCompare(b.name, 'en'),
-);
+import { asExercise, type CustomExercise } from './customExercise.ts';
 
 export const muscleGroups = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'] as const;
 
@@ -20,31 +18,53 @@ const muscles: Record<MuscleGroup, readonly string[]> = {
   Core: ['abdominals'],
 };
 
-const searchable = exercises.map((exercise) => ({ exercise, name: exercise.name.toLowerCase() }));
-const byId = new Map(exercises.map((exercise) => [exercise.id.toString(), exercise]));
+const nameOrder = new Intl.Collator('en');
+const byName = (a: Exercise, b: Exercise) => nameOrder.compare(a.name, b.name);
 
-export function searchExercises({ query, muscle }: { query: string; muscle: MuscleGroup }) {
-  const name = query.trim().toLowerCase();
+function catalogueOf(exercises: readonly Exercise[]) {
+  const searchable = exercises.map((exercise) => ({ exercise, name: exercise.name.toLowerCase() }));
+  const byId = new Map(exercises.map((exercise) => [exercise.id.toString(), exercise]));
+  const find = (id: string) => byId.get(id);
 
-  return searchable.flatMap(({ exercise, name: exerciseName }) =>
-    exerciseName.includes(name) &&
-    (muscle === 'All' || exercise.primaryMuscles.some((value) => muscles[muscle].includes(value)))
-      ? [exercise]
-      : [],
-  );
+  return {
+    exercises,
+    find,
+    /** For a row that must show something: a custom exercise from another phone may not have downloaded yet. */
+    nameOf: (id: string) => find(id)?.name ?? 'Exercise unavailable',
+    /** Done with the body's own weight, so a set with no weight typed is still a real set: one with weight is added weight. */
+    isBodyOnly: (id: string) => find(id)?.equipment === 'body only',
+    /** Whether an exercise other than `id` has this name, ignoring case and the spaces around it. */
+    hasOtherNamed({ id, name }: { id: string; name: string }) {
+      const wanted = name.trim().toLowerCase();
+
+      return searchable.some((entry) => entry.name === wanted && entry.exercise.id !== id);
+    },
+    search({ query, muscle }: { query: string; muscle: MuscleGroup }) {
+      const name = query.trim().toLowerCase();
+
+      return searchable.flatMap(({ exercise, name: exerciseName }) =>
+        exerciseName.includes(name) &&
+        (muscle === 'All' ||
+          exercise.primaryMuscles.some((value) => muscles[muscle].includes(value)))
+          ? [exercise]
+          : [],
+      );
+    },
+  };
 }
 
-export function findExercise(id: string) {
-  return byId.get(id);
+export type Catalogue = ReturnType<typeof catalogueOf>;
+
+/** Only the exercises the app ships with. Screens read `useCatalogue()` instead, which adds the person's own. */
+export const bundledCatalogue = catalogueOf(ExerciseCatalogue.parse(bundled).sort(byName));
+
+export function withCustomExercises(custom: readonly CustomExercise[]): Catalogue {
+  return custom.length === 0
+    ? bundledCatalogue
+    : catalogueOf([...bundledCatalogue.exercises, ...custom.map(asExercise)].sort(byName));
 }
 
-/** Done with the body's own weight, so a set with no weight typed is still a real set: one with weight is added weight. */
-export function isBodyOnly(id: string) {
-  return findExercise(id)?.equipment === 'body only';
-}
-
-export function displayEquipment(equipment: string | null) {
-  return equipment === null
-    ? 'No equipment listed'
-    : equipment.charAt(0).toUpperCase() + equipment.slice(1);
+/** A muscle's or piece of equipment's name as shown, or what to show for an exercise with no equipment. */
+export function displayLabel(label: string | null) {
+  return label === null ? 'No equipment listed' : label.charAt(0).toUpperCase() + label.slice(1);
 }

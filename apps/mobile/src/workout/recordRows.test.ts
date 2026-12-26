@@ -1,5 +1,7 @@
 import { Exercise } from '@compound/contracts';
 
+import { bundledCatalogue } from '../exercises/catalogue.ts';
+
 import { personalRecords, type RecordSet } from './personalRecords.ts';
 import { exerciseRecordRows, latestRecordRows, mostRepsRow, recordListRows } from './recordRows.ts';
 
@@ -32,12 +34,9 @@ const records = personalRecords([
 describe('the Personal records list', () => {
   it('lists each exercise by name with its heaviest set and when it was lifted', () => {
     expect(
-      recordListRows({ records, unit: 'kg', now }).map(({ name, value, detail, date }) => [
-        name,
-        value,
-        detail,
-        date,
-      ]),
+      recordListRows({ records, catalogue: bundledCatalogue, unit: 'kg', now }).map(
+        ({ name, value, detail, date }) => [name, value, detail, date],
+      ),
     ).toEqual([
       ['Barbell Bench Press - Medium Grip', '70 kg', 'for 8 reps', 'Tue 3 Nov'],
       ['Barbell Squat', '110 kg', 'for 5 reps', 'Wed 4 Nov'],
@@ -46,14 +45,20 @@ describe('the Personal records list', () => {
   });
 
   it('reads each row out as one sentence', () => {
-    expect(recordListRows({ records, unit: 'lb', now })[0]?.spoken).toBe(
-      'Barbell Bench Press - Medium Grip, 154.5 lb for 8 reps, Tuesday 3 November',
-    );
+    expect(
+      recordListRows({ records, catalogue: bundledCatalogue, unit: 'lb', now })[0]?.spoken,
+    ).toBe('Barbell Bench Press - Medium Grip, 154.5 lb for 8 reps, Tuesday 3 November');
   });
 
   it('keeps only the exercises whose name has the search text, ignoring case', () => {
     expect(
-      recordListRows({ records, unit: 'kg', now, query: ' BARBELL ' }).map((row) => row.name),
+      recordListRows({
+        records,
+        catalogue: bundledCatalogue,
+        unit: 'kg',
+        now,
+        query: ' BARBELL ',
+      }).map((row) => row.name),
     ).toEqual(['Barbell Bench Press - Medium Grip', 'Barbell Squat']);
   });
 });
@@ -66,7 +71,9 @@ describe('the Personal records section on Train', () => {
     ]);
 
     expect(
-      latestRecordRows({ records: more, unit: 'kg', now }).map((row) => row.exerciseId),
+      latestRecordRows({ records: more, catalogue: bundledCatalogue, unit: 'kg', now }).map(
+        (row) => row.exerciseId,
+      ),
     ).toEqual([pushups, squat, bench]);
   });
 });
@@ -100,20 +107,23 @@ describe('most-reps records', () => {
 
   it('show on a list row as the reps, whichever kind of record is newer', () => {
     const row = (records: ReturnType<typeof both>) =>
-      recordListRows({ records, unit: 'kg', now }).map(({ value, detail, date }) => [
-        value,
-        detail,
-        date,
-      ]);
+      recordListRows({ records, catalogue: bundledCatalogue, unit: 'kg', now }).map(
+        ({ value, detail, date }) => [value, detail, date],
+      );
 
     expect(row(both(tuesday, sunday))).toEqual([['25 reps', 'most reps', 'Tue 3 Nov']]);
     expect(row(both(sunday, tuesday))).toEqual([['10 kg', 'for 12 reps', 'Tue 3 Nov']]);
   });
 
   it('read out as most reps with the date', () => {
-    expect(recordListRows({ records: both(tuesday, sunday), unit: 'kg', now })[0]?.spoken).toBe(
-      'Pushups, most reps 25, Tuesday 3 November',
-    );
+    expect(
+      recordListRows({
+        records: both(tuesday, sunday),
+        catalogue: bundledCatalogue,
+        unit: 'kg',
+        now,
+      })[0]?.spoken,
+    ).toBe('Pushups, most reps 25, Tuesday 3 November');
   });
 
   it("give the exercise page its Most reps row, and no weight table when there's no weight record", () => {

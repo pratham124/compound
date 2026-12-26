@@ -496,9 +496,9 @@ it(
       const squat = await screen.findByRole('button', { name: 'Barbell Squat, 3 sets of 5 reps' });
 
       expect(
-        screen.queryByRole('button', { name: 'Removed_Exercise, 2 sets of 10 reps' }),
+        screen.queryByRole('button', { name: 'Exercise unavailable, 2 sets of 10 reps' }),
       ).toBeNull();
-      expect(screen.getByLabelText('Removed_Exercise, 2 sets of 10 reps')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Exercise unavailable, 2 sets of 10 reps')).toBeOnTheScreen();
 
       await fireEvent.press(squat);
       await waitFor(() =>

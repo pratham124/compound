@@ -1,7 +1,6 @@
 import type { Exercise } from '@compound/contracts';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  BackHandler,
   StyleSheet,
   View,
   useWindowDimensions,
@@ -28,6 +27,7 @@ import {
   SheetButtonSpacer,
   SheetCloseButton,
 } from '../components/SheetCloseButton.tsx';
+import { SheetDetail } from '../components/SheetDetail.tsx';
 import { ExerciseDetail } from '../exercises/ExerciseDetail.tsx';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
 import { layout, space, type } from '../theme/tokens.ts';
@@ -107,56 +107,37 @@ export function RoutineEditor(props: RoutineEditorProps) {
   const [inspecting, setInspecting] = useState<Exercise | null>(null);
   const inspectedExercise = props.step === 'days' ? inspecting : null;
 
-  useEffect(() => {
-    if (inspectedExercise === null) {
-      return;
-    }
-
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setInspecting(null);
-
-      return true;
-    });
-
-    return () => {
-      subscription.remove();
-    };
-  }, [inspectedExercise]);
+  const closeDetail = () => setInspecting(null);
 
   return (
-    <View style={chrome.fill}>
-      <View
-        style={chrome.fill}
-        importantForAccessibility={inspectedExercise !== null ? 'no-hide-descendants' : 'auto'}
-        accessibilityElementsHidden={inspectedExercise !== null}
-        pointerEvents={inspectedExercise !== null ? 'none' : 'auto'}
-      >
-        <LayoutAnimationConfig skipEntering>
-          <Animated.View
-            key={props.step}
-            {...stepSlide(stepSlideDirection(props.mode, props.step), reduceMotion)}
-            style={StyleSheet.absoluteFill}
-          >
-            {props.step === 'name' ? (
-              <NameStep
-                mode={props.mode}
-                name={props.routine.name}
-                onName={(name) => props.onEdit({ kind: 'name', name })}
-                onNext={() => props.onStep('days')}
-                onClose={props.onClose}
-              />
-            ) : (
-              <DaysStep {...props} reduceMotion={reduceMotion} onOpenExercise={setInspecting} />
-            )}
-          </Animated.View>
-        </LayoutAnimationConfig>
-      </View>
-      {inspectedExercise === null ? null : (
-        <Animated.View {...stepSlide('right', reduceMotion)} style={StyleSheet.absoluteFill}>
-          <ExerciseSheetView exercise={inspectedExercise} onBack={() => setInspecting(null)} />
+    <SheetDetail
+      onBack={closeDetail}
+      detail={
+        inspectedExercise === null ? null : (
+          <ExerciseSheetView exercise={inspectedExercise} onBack={closeDetail} />
+        )
+      }
+    >
+      <LayoutAnimationConfig skipEntering>
+        <Animated.View
+          key={props.step}
+          {...stepSlide(stepSlideDirection(props.mode, props.step), reduceMotion)}
+          style={StyleSheet.absoluteFill}
+        >
+          {props.step === 'name' ? (
+            <NameStep
+              mode={props.mode}
+              name={props.routine.name}
+              onName={(name) => props.onEdit({ kind: 'name', name })}
+              onNext={() => props.onStep('days')}
+              onClose={props.onClose}
+            />
+          ) : (
+            <DaysStep {...props} reduceMotion={reduceMotion} onOpenExercise={setInspecting} />
+          )}
         </Animated.View>
-      )}
-    </View>
+      </LayoutAnimationConfig>
+    </SheetDetail>
   );
 }
 

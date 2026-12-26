@@ -12,11 +12,12 @@ import type { Auth } from './identity/auth.ts';
 import { identity, signedInUserId } from './identity/routes.ts';
 import type { RegisteredKind } from './sync/kinds.ts';
 import { sync } from './sync/routes.ts';
+import { customExerciseKind } from './workouts/customExerciseStore.ts';
 import { workouts } from './workouts/routes.ts';
 import { routineKind } from './workouts/routineStore.ts';
 import { workoutKind } from './workouts/workoutStore.ts';
 
-export const SYNC_KINDS: readonly RegisteredKind[] = [workoutKind, routineKind];
+export const SYNC_KINDS: readonly RegisteredKind[] = [workoutKind, routineKind, customExerciseKind];
 
 export type BuildAppOptions = {
   logger: boolean;

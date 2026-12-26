@@ -43,6 +43,7 @@ describe('screenFromPathname', () => {
       kind: 'task',
       task: 'new-routine',
     });
+    expect(screenFromPathname('/exercises/new')).toEqual({ kind: 'task', task: 'new-exercise' });
     expect(screenFromPathname('/train/workout-finished')).toEqual({
       kind: 'task',
       task: 'workout-finished',

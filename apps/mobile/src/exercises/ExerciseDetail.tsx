@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 
 import { chatButton, layout, radius, space, type, type Palette } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { displayEquipment } from './catalogue.ts';
+import { displayLabel } from './catalogue.ts';
+import { isCustom } from './customExercise.ts';
 import { ExercisePicture } from './ExercisePicture.tsx';
 
 export function ExerciseDetail({
@@ -37,56 +38,70 @@ export function ExerciseDetail({
       <View style={[styles.metadataGroup, { backgroundColor: palette.card }]}>
         <MetadataRow
           label="Primary muscle"
-          value={exercise.primaryMuscles.map(displayEquipment).join(', ') || 'No muscle listed'}
+          value={exercise.primaryMuscles.map(displayLabel).join(', ') || 'No muscle listed'}
           palette={palette}
           stacked={stacked}
         />
         <MetadataRow
           label="Equipment"
-          value={displayEquipment(exercise.equipment)}
+          value={displayLabel(exercise.equipment)}
           palette={palette}
           stacked={stacked}
         />
       </View>
-      <View style={styles.section}>
-        <Text
-          accessibilityRole="header"
-          style={[type.footnote, styles.sectionHeader, { color: palette.secondary }]}
-        >
-          How to do it
-        </Text>
-        <View style={[styles.card, { backgroundColor: palette.card }]}>
-          {exercise.instructions.map((instruction, index) => (
-            <View
-              key={`${index}-${instruction}`}
-              accessible
-              accessibilityLabel={`Step ${index + 1}. ${instruction}`}
-              style={[
-                styles.step,
-                index > 0 ? [styles.stepDivided, { borderTopColor: palette.separator }] : null,
-              ]}
-            >
-              <View style={[styles.stepNumber, { backgroundColor: palette.accentSoft }]}>
-                <Text
-                  maxFontSizeMultiplier={1.5}
-                  style={[styles.stepNumberText, { color: palette.accent }]}
-                >
-                  {index + 1}
-                </Text>
-              </View>
-              <Text style={[type.callout, styles.instruction, { color: palette.label }]}>
-                {instruction}
+      {isCustom(exercise) ? null : (
+        <HowToDoIt instructions={exercise.instructions} palette={palette} />
+      )}
+    </ScrollView>
+  );
+}
+
+function HowToDoIt({
+  instructions,
+  palette,
+}: {
+  instructions: Exercise['instructions'];
+  palette: Palette;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text
+        accessibilityRole="header"
+        style={[type.footnote, styles.sectionHeader, { color: palette.secondary }]}
+      >
+        How to do it
+      </Text>
+      <View style={[styles.card, { backgroundColor: palette.card }]}>
+        {instructions.map((instruction, index) => (
+          <View
+            key={`${index}-${instruction}`}
+            accessible
+            accessibilityLabel={`Step ${index + 1}. ${instruction}`}
+            style={[
+              styles.step,
+              index > 0 ? [styles.stepDivided, { borderTopColor: palette.separator }] : null,
+            ]}
+          >
+            <View style={[styles.stepNumber, { backgroundColor: palette.accentSoft }]}>
+              <Text
+                maxFontSizeMultiplier={1.5}
+                style={[styles.stepNumberText, { color: palette.accent }]}
+              >
+                {index + 1}
               </Text>
             </View>
-          ))}
-          {exercise.instructions.length === 0 ? (
-            <Text style={[type.callout, styles.step, { color: palette.secondary }]}>
-              No instructions listed.
+            <Text style={[type.callout, styles.instruction, { color: palette.label }]}>
+              {instruction}
             </Text>
-          ) : null}
-        </View>
+          </View>
+        ))}
+        {instructions.length === 0 ? (
+          <Text style={[type.callout, styles.step, { color: palette.secondary }]}>
+            No instructions listed.
+          </Text>
+        ) : null}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
