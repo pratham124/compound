@@ -988,9 +988,13 @@ describe('the days of the calendar', () => {
       '5',
       '6',
     ]);
-    expect(within(outside[0] ?? screen.root).getByText('26', hidden)).toHaveStyle({
-      color: colors.light.outsideDay,
-    });
+
+    for (const place of outside) {
+      expect(within(place).getByText(/^\d+$/, hidden)).toHaveStyle({
+        color: colors.light.outsideDay,
+      });
+    }
+
     expect(november.queryAllByTestId('outside-day')).toEqual([]);
     expect(november.getAllByText('26')).toHaveLength(1);
 
