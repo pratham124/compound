@@ -153,6 +153,9 @@ export function RoutineFixtures() {
             onNewRoutine={() => {}}
             onOpenRoutine={() => {}}
             onRetryRoutines={() => {}}
+            past={{ kind: 'ready', workouts: [] }}
+            onOpenPast={() => {}}
+            onRetryPast={() => {}}
             records={noPersonalRecords}
             unit="kg"
             onOpenRecord={() => {}}

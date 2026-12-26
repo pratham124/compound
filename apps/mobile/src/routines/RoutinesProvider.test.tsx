@@ -170,6 +170,9 @@ it('recovers when opening routines fails, hiding No routines yet and disabling N
         onNewRoutine={() => {}}
         onOpenRoutine={() => {}}
         onRetryRoutines={routines.reload}
+        past={{ kind: 'ready', workouts: [] }}
+        onOpenPast={() => {}}
+        onRetryPast={() => {}}
         records={noPersonalRecords}
         unit="kg"
         onOpenRecord={() => {}}

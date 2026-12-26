@@ -25,6 +25,19 @@ export type ProteinBarColours = {
   groove: string;
 };
 
+/** The shadows on a calendar's sheets as one turns. */
+export type PageFlipColours = {
+  /** Laid over a sheet to darken it, at one of the opacities below. */
+  shadow: string;
+  /** On a sheet fully covered by the one above. */
+  castOpacity: number;
+  /** On the turning sheet, once it is tilted well away from the light. */
+  shadeOpacity: number;
+};
+
+/** The rings along the top of the past workouts calendar, and the holes they go through. */
+export type BindingColours = { ring: string; shine: string; hole: string };
+
 /** Colours for one appearance. Every text colour passes 4.5:1 on bg, card, accentSoft and charTint. */
 export type Palette = {
   /** Screen background (grouped background). */
@@ -87,6 +100,12 @@ export type Palette = {
   glassLine: string;
   /** The protein bar in the workout header. Decorative, never text. */
   proteinBar: ProteinBarColours;
+  /** A month flipping over in the past workouts calendar. Decorative, never text. */
+  pageFlip: PageFlipColours;
+  /** The calendar's rings and their holes. Decorative, never text. */
+  binding: BindingColours;
+  /** The days of the months either side on a calendar sheet. Well under text contrast on purpose: they can't be tapped, and only fill the grid out. */
+  outsideDay: string;
 };
 
 /** Both appearances; screens pick one with `useAppearance()`. */
@@ -135,6 +154,9 @@ export const colors: ColorSchemes = {
       drizzle: '#C79A7B',
       groove: '#3E2418',
     },
+    pageFlip: { shadow: '#1E2B27', castOpacity: 0.22, shadeOpacity: 0.12 },
+    binding: { ring: '#A8A299', shine: '#CFCAC2', hole: '#D3DDD8' },
+    outsideDay: '#A9B6B0',
   },
   // "Cocoa": warm brown-grey, like a room lit by a lamp.
   dark: {
@@ -179,6 +201,9 @@ export const colors: ColorSchemes = {
       drizzle: '#D3A887',
       groove: '#3A2216',
     },
+    pageFlip: { shadow: '#000000', castOpacity: 0.42, shadeOpacity: 0.24 },
+    binding: { ring: '#7D6A5A', shine: '#A08B78', hole: '#0F0D0B' },
+    outsideDay: '#6B615A',
   },
 };
 

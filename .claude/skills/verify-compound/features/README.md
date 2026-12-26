@@ -27,5 +27,6 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 - [Exercise catalogue](./exercises.md) (`flows/exercises.yaml`) covers offline browsing/search from Train, instructions, cached pictures and the release-build iPhone check.
 - [Custom exercises](./custom-exercises.md) (no flow yet) covers adding an exercise the list doesn't have, offline, from the logger, a routine day or while browsing.
 - [Offline workout logger](./workouts.md) (`flows/workouts.yaml`) covers Train sections, account-scoped local drafts, sets, units, swipe-delete, the rest timer, restart recovery, workout completion, personal records and the logger's Best yet mark, hidden chat, and the workout upload and history download.
+- [Past workouts](./past-workouts.md) (no flow yet) covers This week on Train and the month calendar with each day's workouts, all with no connection.
 - [Routines built by hand](./routines.md) (`flows/routines.yaml`) covers New routine, its days and targets, the routine and day pages, starting a day, and saving a finished workout as a day, all with no connection.
 - [Chat button and quick chat](./chat-button.md) (`flows/chat-button.yaml`) covers the draggable button and the Ask Compound sheet it opens.

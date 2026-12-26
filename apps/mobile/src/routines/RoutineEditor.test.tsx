@@ -8,10 +8,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { sortableCallbacks } from '../components/sortablesMock.tsx';
 import { bundledCatalogue } from '../exercises/catalogue.ts';
 import { ownExercise, WithOwnExercise } from '../exercises/OwnExerciseTestProvider.tsx';
+import { DAY_GLIDE_SPRING } from '../motion/curves.ts';
 import { currentStyle } from '../testing/animatedStyle.ts';
 import { applyRoutineEdit, Routine, RoutineDayId, type RoutineExerciseId } from './routine.ts';
 import { DAY_TAB_PILL_TEST_ID, resolveTabRect, type TabRect } from './DayTabs.tsx';
-import { DAY_GLIDE_SPRING } from './editorMotion.ts';
 import {
   DAY_TRACK_TEST_ID,
   mountedDayIndices,

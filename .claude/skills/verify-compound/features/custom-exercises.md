@@ -59,7 +59,7 @@ Milestone-end upkeep adds `flows/custom-exercises.yaml`; until then `run-flow.sh
 
 - The server needs migration `0007_custom_exercises.sql` before a phone uploads one. An older server answers `unknown-kind`, and the phone doesn't try that exercise again until its app version changes.
 - Going back while a save is still running keeps the exercise but doesn't pick it or open its page.
-- An exercise that hasn't downloaded to this phone yet shows as `Exercise unavailable` on routine days, workout cards and records, with no id shown, and can't be opened. Its sets can still be logged.
+- An exercise that hasn't downloaded to this phone yet shows as `Exercise unavailable` on routine days, workout cards, records and past workouts, with no id shown, and can't be opened. Its sets can still be logged.
 - Changing the name, muscle or equipment clears the save-failed alert.
 - On workout cards, routine day pages and the routine editor's cards, a screen reader says a custom exercise `Opens exercise details.` A bundled one still says it opens instructions.
 - **iPhone only:** the search keyboard closing as the form opens after a search, the selection tick when a different muscle, equipment or list filter is picked (none on the one already picked), the success haptic on saving (and whether it blurs into the button's own press haptic as a double buzz), Save exercise sliding as an alert appears (it must not jump up and slide back), how the form feels, the keyboard over the muscle and equipment choices, Save exercise sitting above the keyboard inside the sheet, the slide-in (250 ms) and the quicker slide back (200 ms), the largest text size, dark mode, VoiceOver and the back-swipe.

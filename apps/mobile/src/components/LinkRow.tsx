@@ -1,13 +1,13 @@
 import { Children, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { layout, radius, space, type } from '../theme/tokens.ts';
+import { layout, numberVariant, radius, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { PressableScale } from './PressableScale.tsx';
 
 /** The mockup's `chevR`, at the end of a row that opens something. */
-export function Chevron() {
+export function Chevron({ color }: { color?: string }) {
   const { palette } = useAppearance();
 
   return (
@@ -15,7 +15,7 @@ export function Chevron() {
       <Path
         d="M9 5l7 7-7 7"
         fill="none"
-        stroke={palette.secondary}
+        stroke={color ?? palette.secondary}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -46,6 +46,8 @@ type LinkRowProps = {
   leading?: ReactNode;
   title: string;
   summary?: string;
+  /** A number at the end of the row, such as a workout's length. At larger text sizes it drops under the title. */
+  value?: string;
   accessibilityLabel: string;
   tone?: 'default' | 'accent';
   disabled?: boolean;
@@ -58,6 +60,7 @@ export function LinkRow({
   leading,
   title,
   summary,
+  value,
   accessibilityLabel,
   tone = 'default',
   disabled,
@@ -65,6 +68,7 @@ export function LinkRow({
   onPress,
 }: LinkRowProps) {
   const { palette } = useAppearance();
+  const stacked = useWindowDimensions().fontScale >= layout.largerTextFrom;
   const inactive = Boolean(disabled) || Boolean(busy);
 
   const titleColor = inactive
@@ -77,6 +81,19 @@ export function LinkRow({
     disabled !== undefined || busy !== undefined
       ? { busy: Boolean(busy), disabled: inactive }
       : undefined;
+
+  const valueText =
+    value === undefined ? null : (
+      <Text
+        style={[
+          type.headline,
+          styles.value,
+          { color: inactive ? palette.secondary : palette.label },
+        ]}
+      >
+        {value}
+      </Text>
+    );
 
   return (
     <PressableScale
@@ -97,7 +114,9 @@ export function LinkRow({
             {summary}
           </Text>
         )}
+        {stacked ? valueText : null}
       </View>
+      {stacked ? null : valueText}
       {busy ? <ActivityIndicator color={palette.accent} /> : <Chevron />}
     </PressableScale>
   );
@@ -126,4 +145,5 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, minWidth: 0, gap: space.xxs },
   title: { fontWeight: '600' },
+  value: { fontVariant: numberVariant },
 });

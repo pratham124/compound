@@ -694,3 +694,59 @@ it('shows no PRs, not older ones, when reading them again fails', async () => {
     native.close();
   }
 });
+
+function PastDriver() {
+  const { past, reload } = useWorkouts();
+
+  return (
+    <View>
+      <Text>{past.kind === 'ready' ? `${past.workouts.length} past` : `Past ${past.kind}`}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reload" onPress={reload}>
+        <Text>Reload</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+it('says past workouts failed, not the older list, when reading them again fails, and recovers on reload', async () => {
+  const { db, native } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const store = createWorkoutStore(db, person);
+    let unreadable = false;
+
+    await store.save(finishedPushups({ id: '90', weight: '20' }));
+
+    const open = async () => ({
+      ...store,
+      past: async () => {
+        if (unreadable) {
+          throw new Error('database is locked');
+        }
+
+        return store.past();
+      },
+    });
+
+    await render(
+      <WorkoutStoreContext value={open}>
+        <AccountWorkouts userId={person}>
+          <PastDriver />
+        </AccountWorkouts>
+      </WorkoutStoreContext>,
+    );
+    expect(await screen.findByText('1 past')).toBeOnTheScreen();
+
+    unreadable = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('Past failed')).toBeOnTheScreen();
+
+    unreadable = false;
+    await store.save(finishedPushups({ id: '91', weight: '25' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reload' }));
+    expect(await screen.findByText('2 past')).toBeOnTheScreen();
+  } finally {
+    native.close();
+  }
+});

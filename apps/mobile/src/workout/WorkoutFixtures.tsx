@@ -13,9 +13,15 @@ import { RestPill } from './RestPill.tsx';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { ExerciseRecords } from './ExerciseRecords.tsx';
 import { PersonalRecordList } from './PersonalRecordList.tsx';
-import { noPersonalRecords, personalRecords, type RecordSet } from './personalRecords.ts';
+import { PastWorkoutFixture, usePastWorkoutFixture } from './PastWorkoutFixtures.tsx';
+import {
+  noPersonalRecords,
+  personalRecords,
+  type PersonalRecords,
+  type RecordSet,
+} from './personalRecords.ts';
 import type { LastTimes } from './lastTime.ts';
-import { Workout, WorkoutSet } from './workout.ts';
+import { Workout, WorkoutSet, type WeightUnit } from './workout.ts';
 import { TrainHome } from './TrainHome.tsx';
 import { applyWorkoutEdit } from './workoutEdit.ts';
 import { removeWorkoutItem } from './workoutRemoval.ts';
@@ -194,6 +200,39 @@ function RestFixture() {
   );
 }
 
+function HomeFixture({
+  selected,
+  records,
+  unit,
+}: {
+  selected: string;
+  records: PersonalRecords;
+  unit: WeightUnit;
+}) {
+  const { past } = usePastWorkoutFixture(selected);
+
+  return (
+    <TabScreen title="Train">
+      <TrainHome
+        disabled={false}
+        starting={false}
+        onStart={() => {}}
+        past={past}
+        onOpenPast={() => {}}
+        onRetryPast={() => {}}
+        records={records}
+        unit={unit}
+        onOpenRecord={() => {}}
+        onSeeAllRecords={() => {}}
+        routines={{ kind: 'ready', routines: [] }}
+        onNewRoutine={() => {}}
+        onOpenRoutine={() => {}}
+        onRetryRoutines={() => {}}
+      />
+    </TabScreen>
+  );
+}
+
 export function WorkoutFixtures() {
   const { workoutData, workoutView, exercise } = useLocalSearchParams<{
     workoutData?: string;
@@ -216,23 +255,11 @@ export function WorkoutFixtures() {
   const recordsUnit = selected === 'Worst' ? 'lb' : 'kg';
 
   if (workoutView === 'home') {
-    return (
-      <TabScreen title="Train">
-        <TrainHome
-          disabled={false}
-          starting={false}
-          onStart={() => {}}
-          records={records}
-          unit={recordsUnit}
-          onOpenRecord={() => {}}
-          onSeeAllRecords={() => {}}
-          routines={{ kind: 'ready', routines: [] }}
-          onNewRoutine={() => {}}
-          onOpenRoutine={() => {}}
-          onRetryRoutines={() => {}}
-        />
-      </TabScreen>
-    );
+    return <HomeFixture selected={selected} records={records} unit={recordsUnit} />;
+  }
+
+  if (workoutView === 'past') {
+    return <PastWorkoutFixture selected={selected} />;
   }
 
   if (workoutView === 'rest') {

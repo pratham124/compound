@@ -20,13 +20,17 @@ import { useWorkouts } from '../../src/workout/WorkoutProvider.tsx';
 import type { WorkoutState } from '../../src/workout/useWorkoutStore.ts';
 import { WorkoutLogger } from '../../src/workout/WorkoutLogger.tsx';
 import { TrainHome } from '../../src/workout/TrainHome.tsx';
-import type { WeightUnit, Workout } from '../../src/workout/workout.ts';
+import type { Arrival } from '../../src/workout/trainSections/WorkoutDot.tsx';
+import type { WeightUnit, Workout, WorkoutId } from '../../src/workout/workout.ts';
 
 export default function TrainScreen() {
   const { palette } = useAppearance();
   const { state, reload } = useWorkouts();
   const { reload: reloadRoutines } = useRoutines();
   const held = useFinishedWorkoutHold();
+  const isFocused = useIsFocused();
+  const [justFinished, setJustFinished] = useState<WorkoutId | null>(null);
+  const clearJustFinished = useCallback(() => setJustFinished(null), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -51,9 +55,20 @@ export default function TrainScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: palette.bg }]}>
       {shown !== null ? (
-        <ActiveWorkout workout={shown.workout} unit={shown.unit} held={shown.held} />
+        <ActiveWorkout
+          workout={shown.workout}
+          unit={shown.unit}
+          held={shown.held}
+          onFinished={setJustFinished}
+        />
       ) : (
-        <NoActiveWorkout />
+        <NoActiveWorkout
+          arrival={
+            justFinished === null
+              ? null
+              : { id: justFinished, visible: isFocused, onShown: clearJustFinished }
+          }
+        />
       )}
     </View>
   );
@@ -76,7 +91,9 @@ function shownWorkout(
   return null;
 }
 
-function ActiveWorkout({ workout, unit, held }: ShownWorkout) {
+type ActiveWorkoutProps = ShownWorkout & { onFinished: (id: WorkoutId) => void };
+
+function ActiveWorkout({ workout, unit, held, onFinished }: ActiveWorkoutProps) {
   const router = useRouter();
   const isFocused = useIsFocused();
   const workouts = useWorkouts();
@@ -96,6 +113,7 @@ function ActiveWorkout({ workout, unit, held }: ShownWorkout) {
         return;
       }
 
+      onFinished(id);
       router.push({ pathname: '/train/workout-finished', params: { id } });
     } catch (caught) {
       releaseFinishedWorkoutHold();
@@ -128,10 +146,10 @@ function ActiveWorkout({ workout, unit, held }: ShownWorkout) {
   );
 }
 
-function NoActiveWorkout() {
+function NoActiveWorkout({ arrival }: { arrival: Arrival | null }) {
   const { palette } = useAppearance();
   const router = useRouter();
-  const { state, error, saving, reload, start, records } = useWorkouts();
+  const { state, error, saving, reload, start, past, records } = useWorkouts();
   const routines = useRoutines();
 
   const openRecord = useCallback(
@@ -174,6 +192,12 @@ function NoActiveWorkout() {
             router.push({ pathname: '/train/routine', params: { id: routine.id } })
           }
           onRetryRoutines={routines.reload}
+          past={past}
+          onOpenPast={(day) =>
+            router.push({ pathname: '/train/workouts', params: day === null ? {} : { day } })
+          }
+          onRetryPast={reload}
+          arrival={arrival}
           records={records}
           unit={state.kind === 'ready' ? state.unit : 'kg'}
           onOpenRecord={openRecord}

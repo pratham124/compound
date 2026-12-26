@@ -15,6 +15,9 @@ it('shows Start workout on its own straight below the Next day card, then the ot
       onNewRoutine={noop}
       onOpenRoutine={noop}
       onRetryRoutines={noop}
+      past={{ kind: 'ready', workouts: [] }}
+      onOpenPast={noop}
+      onRetryPast={noop}
       records={noPersonalRecords}
       unit="kg"
       onOpenRecord={() => {}}
@@ -48,6 +51,9 @@ it('disables Start workout while loading or starting and reports busy while star
       onNewRoutine={noop}
       onOpenRoutine={noop}
       onRetryRoutines={noop}
+      past={{ kind: 'ready', workouts: [] }}
+      onOpenPast={noop}
+      onRetryPast={noop}
       records={noPersonalRecords}
       unit="kg"
       onOpenRecord={noop}
@@ -70,6 +76,9 @@ it('disables Start workout while loading or starting and reports busy while star
       onNewRoutine={noop}
       onOpenRoutine={noop}
       onRetryRoutines={noop}
+      past={{ kind: 'ready', workouts: [] }}
+      onOpenPast={noop}
+      onRetryPast={noop}
       records={noPersonalRecords}
       unit="kg"
       onOpenRecord={noop}

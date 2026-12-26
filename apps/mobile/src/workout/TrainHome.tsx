@@ -9,6 +9,8 @@ import { PastWorkoutsSection } from './trainSections/PastWorkoutsSection.tsx';
 import { PersonalRecordsSection } from './trainSections/PersonalRecordsSection.tsx';
 import { RoutinesSection } from './trainSections/RoutinesSection.tsx';
 import { StartWorkoutRow } from './trainSections/StartWorkoutRow.tsx';
+import type { Arrival } from './trainSections/WorkoutDot.tsx';
+import type { DayKey, PastWorkoutsState } from './pastWorkouts.ts';
 import type { PersonalRecords } from './personalRecords.ts';
 import type { WeightUnit } from './workout.ts';
 
@@ -16,6 +18,10 @@ type TrainHomeProps = {
   starting: boolean;
   disabled: boolean;
   onStart: () => void;
+  past: PastWorkoutsState;
+  onOpenPast: (day: DayKey | null) => void;
+  onRetryPast: () => void;
+  arrival?: Arrival | null;
   records: PersonalRecords;
   unit: WeightUnit;
   onOpenRecord: (id: Exercise['id']) => void;
@@ -30,6 +36,10 @@ export function TrainHome({
   starting,
   disabled,
   onStart,
+  past,
+  onOpenPast,
+  onRetryPast,
+  arrival = null,
   records,
   unit,
   onOpenRecord,
@@ -46,7 +56,12 @@ export function TrainHome({
     <View style={styles.sections}>
       {noRoutines ? <NextDaySection onNewRoutine={onNewRoutine} /> : null}
       <StartWorkoutRow starting={starting} disabled={disabled} onStart={onStart} />
-      <PastWorkoutsSection />
+      <PastWorkoutsSection
+        past={past}
+        onOpen={onOpenPast}
+        onRetry={onRetryPast}
+        arrival={arrival}
+      />
       <RoutinesSection
         routines={routines}
         onNewRoutine={onNewRoutine}
