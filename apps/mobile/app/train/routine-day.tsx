@@ -2,9 +2,9 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { MissingRoutine } from '../../src/routines/MissingRoutine.tsx';
-import type { RoutineDay } from '../../src/routines/routine.ts';
 import { DayPage } from '../../src/routines/RoutinePages.tsx';
 import { useRoutines } from '../../src/routines/RoutinesProvider.tsx';
+import type { DayToStart } from '../../src/workout/workoutFromDay.ts';
 import { useWorkouts } from '../../src/workout/WorkoutProvider.tsx';
 
 export default function RoutineDayScreen() {
@@ -33,7 +33,7 @@ export default function RoutineDayScreen() {
         ? null
         : 'Finish the workout in progress first.';
 
-  async function start(chosen: RoutineDay) {
+  async function start(chosen: DayToStart) {
     setStarting(true);
     setFailed(false);
     const started = await workouts.start(chosen);
@@ -58,7 +58,7 @@ export default function RoutineDayScreen() {
         onOpenExercise={(id) =>
           router.push({ pathname: '/exercises/[id]', params: { id, from: 'routine-day' } })
         }
-        onStart={() => void start(day)}
+        onStart={() => void start({ routine, day })}
       />
     </>
   );

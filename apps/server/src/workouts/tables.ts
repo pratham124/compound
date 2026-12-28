@@ -1,4 +1,4 @@
-// Written by hand to match migrations/0004_workouts.sql, 0006_routines.sql and 0007_custom_exercises.sql. A migration that changes a column changes this file in the same commit.
+// Written by hand to match migrations/0004_workouts.sql, 0006_routines.sql, 0007_custom_exercises.sql, 0008_current_routine.sql and 0009_workout_routine_day.sql. A migration that changes a column changes this file in the same commit.
 
 import type { Equipment, PrimaryMuscle } from '@compound/contracts';
 
@@ -7,6 +7,11 @@ export type WorkoutsTable = {
   id: string;
   started_at: Date;
   finished_at: Date;
+  /** The routine day it was started from, named as it was then. All four are null for an empty workout. */
+  routine_id: string | null;
+  routine_day_id: string | null;
+  routine_name: string | null;
+  routine_day_name: string | null;
 };
 
 export type WorkoutExercisesTable = {
@@ -32,6 +37,8 @@ export type RoutinesTable = {
   user_id: string;
   id: string;
   name: string;
+  /** The person's current routine is the one with the latest; with none set, their oldest routine. */
+  current_since: Date | null;
 };
 
 export type RoutineDaysTable = {

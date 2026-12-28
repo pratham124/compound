@@ -165,6 +165,31 @@ it("lists only this week's workouts, newest first, with their count", async () =
   expect(screen.getByText('48 mins')).toBeOnTheScreen();
 });
 
+it('names a workout started from a routine day by that day, with its weekday and routine, and leaves an empty one as it was', async () => {
+  const fromRoutine = PastWorkout.parse({
+    ...workoutAt(new Date(2026, 10, 6, 18), ['Pullups'], 48),
+    routineDay: {
+      routineId: '01930000-0000-7000-8000-000000000001',
+      dayId: '01930000-0000-7000-8000-000000000002',
+      routineName: 'Upper/lower',
+      dayName: 'Upper B',
+    },
+  });
+
+  const empty = workoutAt(new Date(2026, 10, 2, 7), ['Pushups'], 30);
+
+  await renderSection({ past: { kind: 'ready', workouts: [fromRoutine, empty] } });
+
+  expect(rows()).toEqual([
+    'Upper B, Friday, Upper/lower, 48 mins',
+    'Monday, 1 exercise, 30 mins',
+    'See all workouts',
+  ]);
+  expect(screen.getByText('Upper B')).toBeOnTheScreen();
+  expect(screen.getByText('Fri, Upper/lower')).toBeOnTheScreen();
+  expect(screen.getByText('Pushups')).toBeOnTheScreen();
+});
+
 it("names the person's own exercises, and one this phone doesn't have without its id", async () => {
   const missing = '01930000-0000-7000-8000-0000000000ff';
   const friday = workoutAt(new Date(2026, 10, 6, 18), [ownExercise.id, missing, 'Pushups'], 48);

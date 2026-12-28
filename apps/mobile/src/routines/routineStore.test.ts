@@ -54,6 +54,29 @@ it('keeps a saved routine on the phone across a reopen, listed for its owner onl
   }
 });
 
+it('still lists a routine saved before one could be made current', async () => {
+  const disk = temporaryWorkoutDatabase();
+  const { db, native } = disk.open();
+
+  try {
+    await migrateLocalDatabase(db);
+    const saved = routine('00000000-0000-7000-8000-000000000011', 'Upper/lower');
+    const { currentSince: _added, ...before } = saved;
+
+    await db.runAsync(
+      'INSERT INTO routines (id, user_id, body) VALUES (?, ?, ?)',
+      saved.id,
+      ada,
+      JSON.stringify(before),
+    );
+
+    expect(await createRoutineStore(db, ada).list()).toEqual([{ ...before, currentSince: null }]);
+  } finally {
+    native.close();
+    disk.remove();
+  }
+});
+
 it('replaces a routine saved again under the same id, and never one belonging to someone else', async () => {
   const disk = temporaryWorkoutDatabase();
   const { db, native } = disk.open();

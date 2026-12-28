@@ -15,6 +15,7 @@ import { useSyncKick } from '../sync/OutboxSync.tsx';
 import {
   applyRoutineEdit,
   emptyRoutine,
+  madeCurrent,
   routinesEqual,
   routineToSave,
   RoutineDayId,
@@ -38,6 +39,10 @@ type RoutinesActions = {
   reload: () => void;
   /** Saves a day into a routine, once however often it's called with that day; false when the routine is full or gone, or the database refused it. */
   saveDay: (day: RoutineDay, to: DayDestination) => Promise<boolean>;
+  /** Makes a saved routine the one Train follows; false when it's gone or the database refused it. */
+  makeCurrent: (id: RoutineId) => Promise<boolean>;
+  /** Moves a saved routine's day to another place in the order, shown at once; false when the database refused it, which puts it back. */
+  moveDay: (id: RoutineId, dayId: RoutineDayId, to: number) => Promise<boolean>;
   /** The routine being built in the editor, kept here so the exercise picker can add to it. */
   draft: Routine | null;
   /** True once the draft differs from what the editor opened with. */
@@ -90,6 +95,8 @@ export function AccountRoutines({
   const kickSync = useSyncKick();
   const store = useRef<RoutineStore | null>(null);
   const stateVersion = useRef(0);
+  const lastChange = useRef<Promise<unknown>>(Promise.resolve());
+  const pendingChanges = useRef(0);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<RoutinesState>({ kind: 'loading' });
   const [draft, setDraft] = useState<Routine | null>(null);
@@ -108,7 +115,7 @@ export function AccountRoutines({
         if (!cancelled) {
           store.current = opened;
 
-          if (stateVersion.current === version) {
+          if (stateVersion.current === version && pendingChanges.current === 0) {
             setState({ kind: 'ready', routines });
           }
         }
@@ -227,7 +234,7 @@ export function AccountRoutines({
 
         const target =
           to.kind === 'new'
-            ? { id: RoutineId.parse(uuidv7()), name: to.name, days: [] }
+            ? { id: RoutineId.parse(uuidv7()), name: to.name, currentSince: null, days: [] }
             : routines.find((routine) => routine.id === to.id);
 
         if (target === undefined) {
@@ -254,6 +261,87 @@ export function AccountRoutines({
     [kickSync],
   );
 
+  const changeRoutine = useCallback(
+    (id: RoutineId, change: (routine: Routine, all: readonly Routine[]) => Routine) => {
+      const changed = (routines: Routine[]) =>
+        routines.map((routine) => (routine.id === id ? change(routine, routines) : routine));
+
+      async function save() {
+        const opened = store.current;
+
+        if (opened === null) {
+          return null;
+        }
+
+        try {
+          // Read from the database, because a download may have changed the routine since the list was drawn.
+          const routines = changed(await opened.list());
+          const routine = routines.find((candidate) => candidate.id === id);
+
+          if (routine === undefined) {
+            return null;
+          }
+
+          await opened.save(routine);
+          kickSync();
+
+          return routines;
+        } catch {
+          return null;
+        }
+      }
+
+      async function saveInTurn(earlier: Promise<unknown>) {
+        await earlier;
+        const saved = await save();
+
+        pendingChanges.current -= 1;
+
+        // An earlier change's list doesn't have the later ones in it yet, so only the last one to finish is shown.
+        if (pendingChanges.current === 0) {
+          if (saved === null) {
+            reload();
+          } else {
+            stateVersion.current += 1;
+            setState({ kind: 'ready', routines: saved });
+          }
+        }
+
+        return saved !== null;
+      }
+
+      // Shown at once: a dragged row would jump back to its old place while the database saves.
+      setState((previous) =>
+        previous.kind === 'ready'
+          ? { kind: 'ready', routines: changed(previous.routines) }
+          : previous,
+      );
+
+      pendingChanges.current += 1;
+      const result = saveInTurn(lastChange.current);
+
+      lastChange.current = result;
+
+      return result;
+    },
+    [kickSync, reload],
+  );
+
+  const makeCurrent = useCallback(
+    (id: RoutineId) => {
+      const now = Date.now();
+
+      return changeRoutine(id, (routine, all) => madeCurrent(routine, all, now));
+    },
+    [changeRoutine],
+  );
+
+  const moveDay = useCallback(
+    (id: RoutineId, dayId: RoutineDayId, to: number) =>
+      changeRoutine(id, (routine) => applyRoutineEdit(routine, { kind: 'move-day', dayId, to })),
+    [changeRoutine],
+  );
+
   const draftDirty =
     draft !== null && openedDraft.current !== null && !routinesEqual(draft, openedDraft.current);
 
@@ -262,6 +350,8 @@ export function AccountRoutines({
       state,
       reload,
       saveDay,
+      makeCurrent,
+      moveDay,
       draft,
       draftDirty,
       openDraft,
@@ -269,7 +359,19 @@ export function AccountRoutines({
       saveDraft,
       closeDraft,
     }),
-    [state, reload, saveDay, draft, draftDirty, openDraft, editDraft, saveDraft, closeDraft],
+    [
+      state,
+      reload,
+      saveDay,
+      makeCurrent,
+      moveDay,
+      draft,
+      draftDirty,
+      openDraft,
+      editDraft,
+      saveDraft,
+      closeDraft,
+    ],
   );
 
   return <RoutinesContext value={actions}>{children}</RoutinesContext>;

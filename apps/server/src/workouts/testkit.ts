@@ -30,6 +30,7 @@ export function finishedWorkout(
   return {
     startedAt: Date.UTC(2026, 10, 20, 17, 0),
     finishedAt: Date.UTC(2026, 10, 20, 18, 0),
+    routineDay: null,
     exercises: [
       {
         id: uuidv7(),
@@ -65,6 +66,7 @@ export function routine(
 ): RoutineBody {
   return {
     name,
+    currentSince: null,
     days: days.map((day) => ({
       id: uuidv7(),
       name: day.name,

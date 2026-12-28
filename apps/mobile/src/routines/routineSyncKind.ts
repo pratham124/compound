@@ -46,7 +46,11 @@ export const routineSyncKind: SyncKind = {
       return { status: 'invalid', reason: 'invalid-body' };
     }
 
-    const body = RoutineBody.safeParse({ name: routine.name, days: routine.days });
+    const body = RoutineBody.safeParse({
+      name: routine.name,
+      currentSince: routine.currentSince,
+      days: routine.days,
+    });
 
     return body.success
       ? { status: 'ready', body: body.data }

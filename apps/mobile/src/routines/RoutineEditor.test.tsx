@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { AccessibilityInfo, BackHandler, ScrollView, StyleSheet, View } from 'react-native';
@@ -544,6 +544,7 @@ describe('the days step', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Pushups, 2 sets of 20 reps' }));
     expect(screen.queryByRole('header', { name: 'How to do it' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Close menu' }));
+    await waitFor(() => expect(screen.queryByTestId('hold-menu')).toBeNull());
 
     // A fresh tap opens Pushups details and Android hardware back closes it.
     const pushups = screen.getByRole('button', { name: 'Pushups, 2 sets of 20 reps' });

@@ -1,10 +1,12 @@
 import type { Exercise } from '@compound/contracts';
 import { StyleSheet, View } from 'react-native';
 
-import type { Routine } from '../routines/routine.ts';
+import { currentRoutine, type Routine, type RoutineDayId } from '../routines/routine.ts';
 import type { RoutinesState } from '../routines/RoutinesProvider.tsx';
 import { layout } from '../theme/tokens.ts';
-import { NextDaySection } from './trainSections/NextDaySection.tsx';
+import { useNow } from '../today/useNow.ts';
+import { DoneTodaySection, NextDaySection } from './trainSections/NextDaySection.tsx';
+import { NoRoutinesSection } from './trainSections/NoRoutinesSection.tsx';
 import { PastWorkoutsSection } from './trainSections/PastWorkoutsSection.tsx';
 import { PersonalRecordsSection } from './trainSections/PersonalRecordsSection.tsx';
 import { RoutinesSection } from './trainSections/RoutinesSection.tsx';
@@ -12,12 +14,20 @@ import { StartWorkoutRow } from './trainSections/StartWorkoutRow.tsx';
 import type { Arrival } from './trainSections/WorkoutDot.tsx';
 import type { DayKey, PastWorkoutsState } from './pastWorkouts.ts';
 import type { PersonalRecords } from './personalRecords.ts';
+import { nextWorkoutDay, workoutFinishedToday } from './nextDay.ts';
 import type { WeightUnit } from './workout.ts';
+import type { DayToStart } from './workoutFromDay.ts';
 
 type TrainHomeProps = {
+  /** Whether Train is showing, not under another tab or screen. */
+  onScreen?: boolean;
+  /** An empty workout is starting. */
   starting: boolean;
+  /** The routine day that is starting. */
+  startingDay: RoutineDayId | null;
   disabled: boolean;
   onStart: () => void;
+  onStartDay: (from: DayToStart) => void;
   past: PastWorkoutsState;
   onOpenPast: (day: DayKey | null) => void;
   onRetryPast: () => void;
@@ -33,9 +43,12 @@ type TrainHomeProps = {
 };
 
 export function TrainHome({
+  onScreen = true,
   starting,
+  startingDay,
   disabled,
   onStart,
+  onStartDay,
   past,
   onOpenPast,
   onRetryPast,
@@ -49,13 +62,36 @@ export function TrainHome({
   onOpenRoutine,
   onRetryRoutines,
 }: TrainHomeProps) {
-  // Which day is next comes with the current routine (#59); until then the card only invites a first routine.
+  const now = useNow();
   const noRoutines = routines.kind === 'ready' && routines.routines.length === 0;
+  const current = routines.kind === 'ready' ? currentRoutine(routines.routines) : null;
+
+  const next =
+    current !== null && past.kind === 'ready' ? nextWorkoutDay(current, past.workouts) : null;
+
+  const finished =
+    current !== null && past.kind === 'ready'
+      ? workoutFinishedToday(current, past.workouts, now)
+      : null;
+
+  // A second start would be refused, but the screen would show it as the one starting and Retry would start it.
+  const cannotStart = disabled || starting || startingDay !== null;
 
   return (
     <View style={styles.sections}>
-      {noRoutines ? <NextDaySection onNewRoutine={onNewRoutine} /> : null}
-      <StartWorkoutRow starting={starting} disabled={disabled} onStart={onStart} />
+      {noRoutines ? <NoRoutinesSection onNewRoutine={onNewRoutine} /> : null}
+      {finished === null ? null : <DoneTodaySection finished={finished} next={next?.day ?? null} />}
+      {current === null || next === null || finished !== null ? null : (
+        <NextDaySection
+          routine={current}
+          day={next.day}
+          number={next.number}
+          starting={startingDay === next.day.id}
+          disabled={cannotStart}
+          onStart={() => onStartDay({ routine: current, day: next.day })}
+        />
+      )}
+      <StartWorkoutRow starting={starting} disabled={cannotStart} onStart={onStart} />
       <PastWorkoutsSection
         past={past}
         onOpen={onOpenPast}
@@ -64,6 +100,9 @@ export function TrainHome({
       />
       <RoutinesSection
         routines={routines}
+        current={current}
+        nextDay={next?.day ?? null}
+        onScreen={onScreen}
         onNewRoutine={onNewRoutine}
         onOpenRoutine={onOpenRoutine}
         onRetry={onRetryRoutines}

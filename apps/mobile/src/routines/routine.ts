@@ -54,10 +54,31 @@ export type RoutineDay = z.infer<typeof RoutineDay>;
 export const Routine = z.object({
   id: RoutineId,
   name: z.string().max(NAME_MAX),
+  /** When it was last made current; null when it never was, including routines saved before one could be. */
+  currentSince: z.number().int().nonnegative().nullable().default(null),
   days: z.array(RoutineDay).max(MAX_DAYS),
 });
 
 export type Routine = z.infer<typeof Routine>;
+
+/** The routine Train follows: the one made current last. Until one has been, it's the oldest, so the first routine made is current without asking. The screens call it the active routine; the code doesn't, because an active workout is one in progress. */
+export function currentRoutine(routines: readonly Routine[]): Routine | null {
+  const [current] = [...routines].sort(
+    (a, b) =>
+      (b.currentSince ?? -1) - (a.currentSince ?? -1) ||
+      // Ids are UUIDv7, so the lower one was made first.
+      a.id.localeCompare(b.id),
+  );
+
+  return current ?? null;
+}
+
+/** The routine made current at `now`, or just after the latest one when another phone's clock was ahead. */
+export function madeCurrent(routine: Routine, all: readonly Routine[], now: number): Routine {
+  const latest = Math.max(-1, ...all.map(({ currentSince }) => currentSince ?? -1));
+
+  return { ...routine, currentSince: Math.max(now, latest + 1) };
+}
 
 export type RoutineEdit =
   | { kind: 'name'; name: string }
@@ -80,7 +101,12 @@ export type RoutineEdit =
 export const dayNumberName = (index: number) => `Day ${index + 1}`;
 
 export function emptyRoutine({ id, firstDay }: { id: RoutineId; firstDay: RoutineDayId }): Routine {
-  return { id, name: '', days: [{ id: firstDay, name: dayNumberName(0), exercises: [] }] };
+  return {
+    id,
+    name: '',
+    currentSince: null,
+    days: [{ id: firstDay, name: dayNumberName(0), exercises: [] }],
+  };
 }
 
 const clamp = (value: number, { min, max }: { min: number; max: number }) =>

@@ -22,11 +22,17 @@ export const routineKind = defineSyncKind({
       query,
       queries
         .insertInto('routines')
-        .values({ user_id: userId, id: itemId, name: body.name })
+        .values({
+          user_id: userId,
+          id: itemId,
+          name: body.name,
+          current_since: body.currentSince === null ? null : new Date(body.currentSince),
+        })
         .onConflict((conflict) =>
-          conflict
-            .columns(['user_id', 'id'])
-            .doUpdateSet((eb) => ({ name: eb.ref('excluded.name') })),
+          conflict.columns(['user_id', 'id']).doUpdateSet((eb) => ({
+            name: eb.ref('excluded.name'),
+            current_since: eb.ref('excluded.current_since'),
+          })),
         )
         .compile(),
     );
@@ -78,6 +84,7 @@ export const routineKind = defineSyncKind({
   },
   storedBody: `(select json_build_object(
       'name', r.name,
+      'currentSince', (extract(epoch from r.current_since) * 1000)::bigint,
       'days', coalesce((
         select json_agg(json_build_object(
           'id', d.id,

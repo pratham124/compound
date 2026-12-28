@@ -77,6 +77,27 @@ test('an uploaded routine is stored with its days and targets in order, and down
   );
 });
 
+test('when a routine was made current is stored, comes back down, and is null for a phone that never says', async (t) => {
+  const identity = await startIdentity(t);
+  const person = await signedInPerson(identity);
+  const currentId = uuidv7();
+  const silentId = uuidv7();
+  const madeCurrent = { ...pushPull(), currentSince: Date.UTC(2026, 11, 27, 9, 30, 15, 250) };
+  const { currentSince: _unsent, ...silent } = pushPull();
+
+  await upload(identity, person.headers, [
+    routineChange(currentId, pushPull(), 1000),
+    { ...routineChange(silentId, pushPull(), 1000), body: silent },
+  ]);
+  await upload(identity, person.headers, [routineChange(currentId, madeCurrent, 2000)]);
+
+  const { items } = await pullAll(identity, person.headers, { kind: SYNC_KIND_ROUTINE });
+  const byId = new Map(items.map((item) => [item.itemId, item.body]));
+
+  assert.deepEqual(byId.get(currentId), madeCurrent);
+  assert.deepEqual(byId.get(silentId), { ...silent, currentSince: null });
+});
+
 test('a day with no exercises yet is stored and comes back down empty', async (t) => {
   const identity = await startIdentity(t);
   const person = await signedInPerson(identity);
@@ -127,6 +148,7 @@ test('a later edit replaces the whole routine, dropping a removed day with its e
 
   const edited: RoutineBody = {
     name: 'Push only',
+    currentSince: null,
     days: [
       {
         ...push,

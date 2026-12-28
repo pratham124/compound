@@ -97,7 +97,11 @@ it(
         { initialUrl: '/train', wrapper: Wrapper },
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Upper/lower, 2 days' }));
+      await fireEvent.press(
+        await screen.findByRole('button', {
+          name: 'Upper/lower, active routine, Upper next, 2 days',
+        }),
+      );
       await fireEvent.press(await screen.findByRole('button', { name: 'Lower, 2 exercises' }));
       await screen.findByLabelText('Barbell Squat, 2 sets of 5 reps');
       await fireEvent.press(screen.getByRole('button', { name: 'Start Lower' }));

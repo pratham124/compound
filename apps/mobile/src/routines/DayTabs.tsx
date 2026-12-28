@@ -120,7 +120,7 @@ function dayAccessibilityActions(position: number, count: number): HoldAction<Da
 }
 
 function dayMenu(count: number): HoldAction<'remove'>[] {
-  return count > 1 ? [{ id: 'remove', title: 'Remove day', destructive: true }] : [];
+  return count > 1 ? [{ id: 'remove', title: 'Remove day', tone: 'danger' }] : [];
 }
 
 function dayEdit(dayId: RoutineDayId, position: number, action: DayAction): RoutineEdit {

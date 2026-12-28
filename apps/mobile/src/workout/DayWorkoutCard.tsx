@@ -36,7 +36,7 @@ const vanish = FadeOut.duration(FOLD_FADE_MS).easing(easeOut).reduceMotion(Reduc
 
 type DayWorkoutCardProps = { workout: Workout; unit: WeightUnit };
 
-/** One workout of a day: a summary that opens to its exercises and their ticked sets. */
+/** One workout of a day, named by its routine day or else its time: a summary that opens to its exercises and their ticked sets. */
 export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
   const { palette } = useAppearance();
   const reduceMotion = useReduceMotion();
@@ -45,6 +45,7 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   const moving = reduceMotion ? {} : { layout: unfold };
+  const from = workout.routineDay;
   const isEmpty = workout.exercises.length === 0;
   const time = clockText(new Date(workout.startedAt));
   const duration = durationText(workout);
@@ -57,7 +58,14 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
   const summary = (
     <Animated.View {...moving} style={[styles.main, stacked ? styles.mainStacked : null]}>
       <Animated.View {...moving} style={stacked ? null : styles.what}>
-        <Text style={[type.headline, styles.number, { color: palette.label }]}>{time}</Text>
+        <Text numberOfLines={2} style={[type.headline, styles.number, { color: palette.label }]}>
+          {from === null ? time : from.dayName}
+        </Text>
+        {from === null ? null : (
+          <Text style={[type.footnote, styles.number, { color: palette.secondary }]}>
+            {`${time}, ${from.routineName}`}
+          </Text>
+        )}
         {expanded ? null : (
           <Animated.Text
             entering={appear}
@@ -76,7 +84,11 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
     </Animated.View>
   );
 
-  const spoken = [time, duration, sets, plural(workout.exercises.length, 'exercise')].join(', ');
+  const spokenName = from === null ? time : `${from.dayName}, ${from.routineName}, ${time}`;
+
+  const spoken = [spokenName, duration, sets, plural(workout.exercises.length, 'exercise')].join(
+    ', ',
+  );
 
   return (
     <Animated.View {...moving} style={[styles.card, { backgroundColor: palette.card }]}>
@@ -84,7 +96,7 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
         {isEmpty ? (
           <View
             accessible
-            accessibilityLabel={`${time}, ${duration}, ${preview}`}
+            accessibilityLabel={`${spokenName}, ${duration}, ${preview}`}
             style={styles.summary}
           >
             {summary}

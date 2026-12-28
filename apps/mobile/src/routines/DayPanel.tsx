@@ -234,7 +234,7 @@ type ExerciseAction = 'move-up' | 'move-down' | 'swap' | 'remove';
 
 const EXERCISE_MENU: HoldAction<'swap' | 'remove'>[] = [
   { id: 'swap', title: 'Swap exercise' },
-  { id: 'remove', title: 'Remove', destructive: true },
+  { id: 'remove', title: 'Remove', tone: 'danger' },
 ];
 
 /** VoiceOver's list for an exercise; the held menu leaves out the moves, because sliding the card moves it. */

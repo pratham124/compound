@@ -109,7 +109,7 @@ it('a second kind queues, uploads and downloads beside workouts, by describing o
       {
         kind: 'workout',
         itemId: '01930000-0000-7000-8000-000000000001',
-        body: { startedAt: 0, finishedAt: 60_000, exercises: [] },
+        body: { startedAt: 0, finishedAt: 60_000, routineDay: null, exercises: [] },
       },
     ]);
     expect(native.prepare('SELECT key FROM sync_outbox').all()).toEqual([]);

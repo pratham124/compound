@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ownExercise, WithOwnExercise } from '../exercises/OwnExerciseTestProvider.tsx';
@@ -39,13 +39,63 @@ it("sums up a day whose custom exercise hasn't downloaded yet without showing it
   await render(
     <RoutinePage
       routine={routine}
+      nextDayId={null}
       onOpenDay={() => {}}
+      onMoveDay={() => {}}
       onAddDay={() => {}}
       addDayDisabled={false}
     />,
   );
 
   expect(screen.getByText('Barbell Squat, Exercise unavailable')).toBeOnTheScreen();
+});
+
+it('has no handle or moves on the only day there is, which still opens', async () => {
+  const onOpenDay = jest.fn();
+
+  await render(
+    <RoutinePage
+      routine={routine}
+      nextDayId={null}
+      onOpenDay={onOpenDay}
+      onMoveDay={() => {}}
+      onAddDay={() => {}}
+      addDayDisabled={false}
+    />,
+  );
+  const only = screen.getByRole('button', { name: 'Push, 2 exercises' });
+
+  expect(screen.queryByTestId('day-handle')).toBeNull();
+  expect(only.props.accessibilityActions ?? []).toEqual([]);
+  await fireEvent.press(only);
+  expect(onOpenDay).toHaveBeenCalledWith(routine.days[0]);
+});
+
+it('marks only the next day, in its label too', async () => {
+  const twoDays = Routine.parse({
+    ...routine,
+    days: [...routine.days, { id: '01930000-0000-7000-8000-000000000005', name: 'Pull' }].map(
+      (day) => ({ exercises: [], ...day }),
+    ),
+  });
+
+  await render(
+    <RoutinePage
+      routine={twoDays}
+      nextDayId={twoDays.days[1]?.id ?? null}
+      onOpenDay={() => {}}
+      onMoveDay={() => {}}
+      onAddDay={() => {}}
+      addDayDisabled={false}
+    />,
+  );
+
+  expect(screen.getByRole('header', { name: 'Days' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Push, 2 exercises' })).toBeOnTheScreen();
+  expect(
+    within(screen.getByRole('button', { name: 'Pull, next, 0 exercises' })).getByText('Next'),
+  ).toBeOnTheScreen();
+  expect(screen.getAllByText('Next')).toHaveLength(1);
 });
 
 it("says a bundled exercise opens instructions and pictures, and a person's own opens its details", async () => {

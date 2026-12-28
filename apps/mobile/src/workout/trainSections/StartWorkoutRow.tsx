@@ -6,7 +6,7 @@ type StartWorkoutRowProps = {
   onStart: () => void;
 };
 
-// Deliberately its own row under Next day, not under Other routines as the mock has it.
+// Deliberately its own row under Next day, not under the routines as the mock has it.
 export function StartWorkoutRow({ starting, disabled, onStart }: StartWorkoutRowProps) {
   return (
     <RowCard>

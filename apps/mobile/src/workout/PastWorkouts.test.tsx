@@ -18,7 +18,7 @@ import {
   type PastWorkoutsState,
 } from './pastWorkouts.ts';
 import { PastWorkouts } from './PastWorkouts.tsx';
-import { Workout, type WorkoutId } from './workout.ts';
+import { Workout, WorkoutRoutineDay, type WorkoutId } from './workout.ts';
 
 // Saturday 7 November 2026, as in the mockup.
 const now = new Date(2026, 10, 7, 9);
@@ -619,8 +619,10 @@ describe('flipping the calendar', () => {
     expect(sheets()).toContain(`month-sheet-${JULY}`);
 
     while (angle(JULY) > 1) {
+      const mounted = sheets();
+
       const flatUnderneath = [OCTOBER, SEPTEMBER, AUGUST].filter(
-        (month) => sheets().includes(`month-sheet-${month}`) && isDrawn(month),
+        (month) => mounted.includes(`month-sheet-${month}`) && isDrawn(month),
       );
 
       expect(flatUnderneath).not.toEqual([]);
@@ -897,6 +899,41 @@ it('opens one workout to its exercises and ticked sets in the display unit, and 
   expect(workoutRow(EVENING)).toBeCollapsed();
   expect(screen.getByText('Pushups, Barbell Squat')).toBeOnTheScreen();
   expect(screen.queryByLabelText(/^Pushups, set/)).toBeNull();
+});
+
+it('names a workout started from a routine day by that day, keeping its time and routine in sight while it is open', async () => {
+  const routineDay = WorkoutRoutineDay.parse({
+    routineId: '01930000-0000-7000-8000-000000000001',
+    dayId: '01930000-0000-7000-8000-000000000002',
+    routineName: 'Upper/lower',
+    dayName: 'Lower A',
+  });
+
+  const squats = {
+    ...logged(new Date(2026, 10, 6, 18, 5), { Barbell_Squat: [{ weight: '100', reps: '5' }] }),
+    routineDay,
+  };
+
+  const nothing = { ...logged(new Date(2026, 10, 6, 7), {}), routineDay };
+  const all = [squats, nothing];
+
+  await renderCalendar({
+    past: pastOf(all),
+    find: async (id) => all.find((workout) => workout.id === id) ?? null,
+  });
+
+  const card = await screen.findByRole('button', {
+    name: 'Lower A, Upper/lower, 6:05 PM, 45 mins, 1 set, 1 exercise',
+  });
+
+  expect(screen.getAllByText('Lower A')).toHaveLength(2);
+  expect(screen.getByText('Barbell Squat')).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText('Lower A, Upper/lower, 7:00 AM, 45 mins, No exercises logged.'),
+  ).toBeOnTheScreen();
+
+  await fireEvent.press(card);
+  expect(screen.getByText('6:05 PM, Upper/lower')).toBeOnTheScreen();
 });
 
 it('closes every workout again when another day is picked and this one comes back', async () => {

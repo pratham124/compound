@@ -81,18 +81,18 @@ appId: com.pratham124.compound
       - takeScreenshot: routines-new-two-days
       - tapOn: "Save"
       - extendedWaitUntil:
-          visible: "Push pull, 2 days"
+          visible: "Push pull, active routine, Push next, 2 days"
           timeout: 10000
       - assertNotVisible: "No routines yet"
       - takeScreenshot: routines-train-saved
 
       # Step 4: Open the routine and its first day, start it, and the logger holds the day's 5 sets.
-      - tapOn: "Push pull, 2 days"
+      - tapOn: "Push pull, active routine, Push next, 2 days"
       - extendedWaitUntil:
-          visible: "Push, 1 exercise"
+          visible: "Push, next, 1 exercise"
           timeout: 10000
       - takeScreenshot: routines-routine
-      - tapOn: "Push, 1 exercise"
+      - tapOn: "Push, next, 1 exercise"
       - extendedWaitUntil:
           visible: "Start Push"
           timeout: 10000

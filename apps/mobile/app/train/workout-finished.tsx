@@ -80,7 +80,9 @@ export default function WorkoutFinishedScreen() {
         ) : (
           <Summary workout={workout} />
         )}
-        {workout === null || workout.exercises.length === 0 ? null : (
+        {workout === null ||
+        workout.exercises.length === 0 ||
+        workout.routineDay !== null ? null : (
           <SaveAsDay workout={workout} />
         )}
         <View style={styles.actions}>

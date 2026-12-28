@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { Exercise } from './exercises.ts';
+import { RoutineName } from './routineName.ts';
 import { UuidV7 } from './sync.ts';
 
 export const SYNC_KIND_WORKOUT = 'workout';
@@ -9,7 +10,7 @@ export const MAX_EXERCISES_PER_WORKOUT = 50;
 export const MAX_SETS_PER_EXERCISE = 50;
 export const MAX_REPS_PER_SET = 999;
 
-const Timestamp = z.number().int().min(0).max(8_640_000_000_000_000);
+export const Timestamp = z.number().int().min(0).max(8_640_000_000_000_000);
 
 export const ServerWorkoutSet = z.object({
   id: UuidV7,
@@ -27,9 +28,19 @@ export const ServerWorkoutExercise = z.object({
   sets: z.array(ServerWorkoutSet).max(MAX_SETS_PER_EXERCISE),
 });
 
+/** The routine day a workout was started from, named as it was then, so renaming or removing the day later doesn't change the workout. */
+export const WorkoutRoutineDay = z.object({
+  routineId: UuidV7,
+  dayId: UuidV7,
+  routineName: RoutineName,
+  dayName: RoutineName,
+});
+
 const WorkoutFields = z.object({
   startedAt: Timestamp,
   finishedAt: Timestamp,
+  /** Null for an empty workout, and for one finished before this was kept. */
+  routineDay: WorkoutRoutineDay.nullable().default(null),
   exercises: z.array(ServerWorkoutExercise).max(MAX_EXERCISES_PER_WORKOUT),
 });
 

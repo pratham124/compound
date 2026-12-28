@@ -164,8 +164,10 @@ it('recovers when opening routines fails, hiding No routines yet and disabling N
     return (
       <TrainHome
         starting={false}
+        startingDay={null}
         disabled={false}
         onStart={() => {}}
+        onStartDay={() => {}}
         routines={routines.state}
         onNewRoutine={() => {}}
         onOpenRoutine={() => {}}
@@ -198,7 +200,7 @@ it('recovers when opening routines fails, hiding No routines yet and disabling N
     fail = false;
     await fireEvent.press(retry);
 
-    await screen.findByRole('button', { name: 'Ada push, 1 day' });
+    await screen.findByRole('button', { name: /^Ada push, active/ });
     expect(screen.getByRole('button', { name: 'New routine' })).not.toBeDisabled();
   } finally {
     await rendered.unmount();

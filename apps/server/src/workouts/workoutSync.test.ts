@@ -134,6 +134,27 @@ test('a workout that finishes before it starts is rejected invalid-body and stor
   );
 });
 
+test('the database itself refuses a routine day with a blank name, or with only some of its four parts', async (t) => {
+  const identity = await startIdentity(t);
+  const person = await signedInPerson(identity);
+
+  const insert = (routineName: string, dayName: string | null) =>
+    withUser(identity.connections.apiPool, person.userId, (query) =>
+      query(
+        `insert into workouts (user_id, id, started_at, finished_at, routine_id, routine_day_id, routine_name, routine_day_name)
+           values ($1, $2, now(), now(), $3, $4, $5, $6)`,
+        [person.userId, uuidv7(), uuidv7(), uuidv7(), routineName, dayName],
+      ),
+    );
+
+  await assert.rejects(insert('   ', 'Upper'), { constraint: 'workouts_routine_name_check' });
+  await assert.rejects(insert('Upper/lower', '   '), {
+    constraint: 'workouts_routine_day_name_check',
+  });
+  await assert.rejects(insert('Upper/lower', null), { constraint: 'workouts_routine_day_whole' });
+  await insert('Upper/lower', 'Upper');
+});
+
 test('the database itself refuses a workout row that finishes before it starts', async (t) => {
   const identity = await startIdentity(t);
   const person = await signedInPerson(identity);

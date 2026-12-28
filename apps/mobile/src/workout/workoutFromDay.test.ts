@@ -1,4 +1,4 @@
-import { RoutineDay, TARGET_REPS } from '../routines/routine.ts';
+import { RoutineDay, RoutineId, TARGET_REPS } from '../routines/routine.ts';
 import { validSet, WorkoutId } from './workout.ts';
 import { workoutFromDay } from './workoutFromDay.ts';
 
@@ -16,22 +16,37 @@ const day = RoutineDay.parse({
   ],
 });
 
+const routine = {
+  id: RoutineId.parse('00000000-0000-7000-8000-000000000009'),
+  name: 'Push pull legs',
+};
+
 function counter() {
   let n = 100;
 
   return () => `00000000-0000-7000-8000-000000000${n++}`;
 }
 
-it("fills a new workout with the day's exercises in order, one unticked set per target set with the target reps and no weight", () => {
+it("fills a new workout with the day's names and its exercises in order, one unticked set per target set with the target reps and no weight", () => {
   const workout = workoutFromDay({
     id: WorkoutId.parse('00000000-0000-7000-8000-000000000099'),
     startedAt: 5000,
+    routine,
     day,
     unit: 'lb',
     newId: counter(),
   });
 
-  expect(workout).toMatchObject({ startedAt: 5000, finishedAt: null });
+  expect(workout).toMatchObject({
+    startedAt: 5000,
+    finishedAt: null,
+    routineDay: {
+      routineId: '00000000-0000-7000-8000-000000000009',
+      dayId: '00000000-0000-7000-8000-000000000001',
+      routineName: 'Push pull legs',
+      dayName: 'Push',
+    },
+  });
   expect(
     workout.exercises.map((exercise) => [
       exercise.exerciseId,
@@ -73,6 +88,7 @@ it("pre-fills sets the logger accepts at the highest target, and a day can't hol
   const workout = workoutFromDay({
     id: WorkoutId.parse('00000000-0000-7000-8000-000000000099'),
     startedAt: 5000,
+    routine,
     day: highest,
     unit: 'kg',
     newId: counter(),

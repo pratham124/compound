@@ -240,7 +240,7 @@ it(
         await screen.findByRole('button', { name: 'Two weeks, Full at 14 days' }),
       ).toBeDisabled();
       await waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Push pull, Adds Day 3' })).toBeEnabled(),
+        expect(screen.getByRole('button', { name: 'Push pull, Active, adds Day 3' })).toBeEnabled(),
       );
     });
   },
@@ -500,7 +500,10 @@ it(
     return onWorkoutFinished({ saved: [upperLower, pushPull], wrapStore }, async ({ routines }) => {
       await openSheet();
       await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, Adds Day 3' }));
-      expect(screen.getByRole('button', { name: 'Upper/lower, Adds Day 2' })).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: 'Upper/lower, Active, adds Day 2' }),
+      ).toBeDisabled();
+      expect(screen.getByText('Active, adds Day 2')).toBeOnTheScreen();
       expect(screen.getByRole('button', { name: 'New routine' })).toBeDisabled();
 
       await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
@@ -534,6 +537,27 @@ it(
 
       release();
       expect(await screen.findByText('Saved to Leg blast')).toBeTruthy();
+    });
+  },
+  LONG_FLOW_MS,
+);
+
+it(
+  "doesn't offer to save a workout started from a routine day",
+  () => {
+    const workout = Workout.parse({
+      ...legDay,
+      routineDay: {
+        routineId: upperLower.id,
+        dayId: id(2),
+        routineName: 'Upper/lower',
+        dayName: 'Upper',
+      },
+    });
+
+    return onWorkoutFinished({ workout, saved: [upperLower] }, async () => {
+      expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^Save as a day/ })).toBeNull();
     });
   },
   LONG_FLOW_MS,

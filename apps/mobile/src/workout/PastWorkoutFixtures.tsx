@@ -20,7 +20,13 @@ type FixtureExercise = { exerciseId: string; sets: FixtureSet[] };
 
 type FixtureTime = { daysAgo: number; hour: number; minutes: number };
 
-function finished({ daysAgo, hour, minutes }: FixtureTime, logged: FixtureExercise[]) {
+type FixtureNames = { routineName: string; dayName: string };
+
+function finished(
+  { daysAgo, hour, minutes }: FixtureTime,
+  logged: FixtureExercise[],
+  names: FixtureNames | null = null,
+) {
   const now = new Date();
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour);
   const startedAt = Math.min(day.getTime(), now.getTime());
@@ -29,6 +35,14 @@ function finished({ daysAgo, hour, minutes }: FixtureTime, logged: FixtureExerci
     id: fixtureId(),
     startedAt,
     finishedAt: startedAt + minutes * 60_000,
+    routineDay:
+      names === null
+        ? null
+        : {
+            routineId: '00000000-0000-7000-8000-000000000001',
+            dayId: '00000000-0000-7000-8000-000000000002',
+            ...names,
+          },
     exercises: logged.map(({ exerciseId, sets }) => ({
       id: fixtureId(),
       exerciseId,
@@ -55,6 +69,10 @@ function demoWorkouts() {
     finished(
       { daysAgo, hour: 18, minutes: 44 + ((index * 7) % 12) },
       index % 2 === 0 ? upper : lower,
+      // Every third was an empty workout.
+      index % 3 === 2
+        ? null
+        : { routineName: 'Upper/lower', dayName: index % 2 === 0 ? 'Upper' : 'Lower' },
     ),
   );
 }
@@ -71,12 +89,19 @@ function worstWorkouts() {
 
   const today = { daysAgo: 0, hour: 0 };
 
+  const longest = {
+    routineName: 'Push/pull/legs-Hypertrophieblock-mit-zwölf-Wochen-Laufzeit✨',
+    dayName: 'Oberkörper-Hypertrophie mit Schwerpunkt Rücken und Schultern',
+  };
+
   return [
     finished(
       { ...today, minutes: 100 * 60 + 59 },
       longestNames.map(({ id }) => ({ exerciseId: id, sets: twentySets })),
+      longest,
     ),
     finished({ ...today, minutes: 0 }, []),
+    finished({ ...today, minutes: 0 }, [], longest),
     finished({ ...today, minutes: 1 }, [
       { exerciseId: 'Pushups', sets: [{ weight: '', reps: '12', done: false }] },
     ]),

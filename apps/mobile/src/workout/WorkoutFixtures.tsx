@@ -216,7 +216,9 @@ function HomeFixture({
       <TrainHome
         disabled={false}
         starting={false}
+        startingDay={null}
         onStart={() => {}}
+        onStartDay={() => {}}
         past={past}
         onOpenPast={() => {}}
         onRetryPast={() => {}}

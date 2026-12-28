@@ -1,18 +1,16 @@
 import { z } from 'zod';
 
 import { Exercise } from './exercises.ts';
+import { RoutineName } from './routineName.ts';
 import { UuidV7 } from './sync.ts';
-import { MAX_REPS_PER_SET } from './workouts.ts';
+import { MAX_REPS_PER_SET, Timestamp } from './workouts.ts';
 
 export const SYNC_KIND_ROUTINE = 'routine';
 
-export const ROUTINE_NAME_MAX = 60;
 export const MAX_DAYS_PER_ROUTINE = 14;
 export const MAX_EXERCISES_PER_DAY = 50;
 export const TARGET_SETS = { min: 1, max: 10 } as const;
 export const TARGET_REPS = { min: 1, max: MAX_REPS_PER_SET } as const;
-
-const Name = z.string().trim().min(1, 'A name must not be blank').max(ROUTINE_NAME_MAX);
 
 export const RoutineDayExercise = z.object({
   id: UuidV7,
@@ -23,14 +21,16 @@ export const RoutineDayExercise = z.object({
 
 export const RoutineDay = z.object({
   id: UuidV7,
-  name: Name,
+  name: RoutineName,
   exercises: z.array(RoutineDayExercise).max(MAX_EXERCISES_PER_DAY),
 });
 
 /** A routine as the phone uploads it and the server sends it down: its name, then its days in order. */
 export const RoutineBody = z
   .object({
-    name: Name,
+    name: RoutineName,
+    /** When it was last made current. The latest one a person has is their current routine; with none, it's their oldest routine. */
+    currentSince: Timestamp.nullable().default(null),
     days: z.array(RoutineDay).min(1).max(MAX_DAYS_PER_ROUTINE),
   })
   .superRefine((routine, context) => {

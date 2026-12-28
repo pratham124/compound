@@ -29,4 +29,5 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 - [Offline workout logger](./workouts.md) (`flows/workouts.yaml`) covers Train sections, account-scoped local drafts, sets, units, swipe-delete, the rest timer, restart recovery, workout completion, personal records and the logger's Best yet mark, hidden chat, and the workout upload and history download.
 - [Past workouts](./past-workouts.md) (no flow yet) covers This week on Train and the month calendar with each day's workouts, all with no connection.
 - [Routines built by hand](./routines.md) (`flows/routines.yaml`) covers New routine, its days and targets, the routine and day pages, starting a day, and saving a finished workout as a day, all with no connection.
+- [Current routine and next day](./current-routine.md) (no flow yet) covers the Next day card and the current routine in Train's Routines list, making a routine current from its options menu, and dragging any routine's days into order, all with no connection.
 - [Chat button and quick chat](./chat-button.md) (`flows/chat-button.yaml`) covers the draggable button and the Ask Compound sheet it opens.

@@ -9,6 +9,7 @@ export function workoutBody(workout: Workout & { finishedAt: number }) {
   return WorkoutBody.safeParse({
     startedAt: workout.startedAt,
     finishedAt: workout.finishedAt,
+    routineDay: workout.routineDay,
     exercises: workout.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseId: exercise.exerciseId,
@@ -42,6 +43,7 @@ export function downloadedWorkout(itemId: string, body: WorkoutBody) {
     id: itemId,
     startedAt: body.startedAt,
     finishedAt: body.finishedAt,
+    routineDay: body.routineDay,
     exercises: body.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseId: exercise.exerciseId,

@@ -19,6 +19,7 @@ import { Routine } from './routine.ts';
 import { RoutineStoreContext } from './RoutineStoreContext.ts';
 import { useRoutines } from './RoutinesProvider.tsx';
 import { createRoutineStore } from './routineStore.ts';
+import { chooseOption } from './trainTestApp.tsx';
 
 // Each step waits on the router and the database, and the suite runs beside the server's in CI.
 const LONG_FLOW_MS = 30_000;
@@ -107,7 +108,7 @@ it(
 
       await fireEvent.press(screen.getByRole('button', { name: 'Save routine' }));
       await waitFor(() => expect(screen).toHavePathname('/train'));
-      await screen.findByLabelText('Push pull, 2 days');
+      await screen.findByText('Push pull, day 1 of 2');
       expect(screen.queryByRole('header', { name: 'No routines yet' })).toBeNull();
 
       const [saved] = await routines.list();
@@ -192,7 +193,7 @@ it(
       failSave = false;
       await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(screen).toHavePathname('/train'));
-      await screen.findByLabelText('Upper lower, 1 day');
+      await screen.findByText('Upper lower, day 1 of 1');
       expect((await backing.list()).map((routine) => routine.name)).toEqual(['Upper lower']);
     } finally {
       await app?.unmount();
@@ -276,9 +277,9 @@ it(
         { initialUrl: '/train', wrapper: Wrapper },
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await fireEvent.press(await screen.findByRole('button', { name: /^Push pull, active/ }));
       await waitFor(() => expect(screen).toHavePathname('/train/routine'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Edit routine' }));
+      await chooseOption('Edit routine');
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
       await fireEvent.changeText(await screen.findByLabelText('Day 1 name'), 'Chest');
       await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -370,9 +371,9 @@ it(
         { initialUrl: '/train', wrapper: Wrapper },
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await fireEvent.press(await screen.findByRole('button', { name: /^Push pull, active/ }));
       await waitFor(() => expect(screen).toHavePathname('/train/routine'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Edit routine' }));
+      await chooseOption('Edit routine');
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
       await fireEvent.press(await screen.findByRole('button', { name: 'Save' }));
       await waitFor(() => expect(saveStarted).toBe(true));
@@ -477,7 +478,7 @@ it(
         { initialUrl: '/train', wrapper: Wrapper },
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await fireEvent.press(await screen.findByRole('button', { name: /^Push pull, active/ }));
       await waitFor(() => expect(screen).toHavePathname('/train/routine'));
       await screen.findByRole('header', { name: 'Push pull' });
       await fireEvent.press(screen.getByRole('button', { name: 'Add a day' }));
@@ -494,7 +495,7 @@ it(
       expect(alerts).toEqual([]);
       expect((await routines.list())[0]?.days).toHaveLength(1);
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Edit routine' }));
+      await chooseOption('Edit routine');
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
       expect(await screen.findByRole('button', { name: 'Close' })).toBeTruthy();
       expect(screen.queryByLabelText('Routine name')).toBeNull();
@@ -528,7 +529,7 @@ it(
         days: [{ name: 'Push', exercises: [{ exerciseId: 'Pushups' }] }],
       });
 
-      await fireEvent.press(screen.getByRole('button', { name: 'Edit routine' }));
+      await chooseOption('Edit routine');
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
       await fireEvent.changeText(await screen.findByLabelText('Day 1 name'), 'Chest');
       await act(async () => {
@@ -566,9 +567,8 @@ it(
         router.back();
       });
       await waitFor(() => expect(screen).toHavePathname('/train'));
-      await screen.findByRole('button', { name: 'Push focus, 1 day' });
-      expect(screen.queryByRole('button', { name: 'Push pull, 1 day' })).toBeNull();
-      expect(screen.getAllByRole('button', { name: /Push focus, 1 day/ })).toHaveLength(1);
+      await screen.findByRole('button', { name: /^Push focus, active/ });
+      expect(screen.queryByText('Push pull')).toBeNull();
 
       await act(async () => {
         router.push('/train/new-routine');
@@ -824,9 +824,9 @@ it(
         { initialUrl: '/train', wrapper: Wrapper },
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await fireEvent.press(await screen.findByRole('button', { name: /^Push pull, active/ }));
       await waitFor(() => expect(screen).toHavePathname('/train/routine'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Edit routine' }));
+      await chooseOption('Edit routine');
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
 
       const squat = await screen.findByLabelText('Barbell Squat, 5 sets of 5 reps');
@@ -907,9 +907,9 @@ it(
         { initialUrl: '/train', wrapper: Wrapper },
       );
 
-      await fireEvent.press(await screen.findByRole('button', { name: 'Push pull, 1 day' }));
+      await fireEvent.press(await screen.findByRole('button', { name: /^Push pull, active/ }));
       await waitFor(() => expect(screen).toHavePathname('/train/routine'));
-      await fireEvent.press(await screen.findByRole('button', { name: 'Edit routine' }));
+      await chooseOption('Edit routine');
       await waitFor(() => expect(screen).toHavePathname('/train/new-routine'));
 
       await fireEvent.changeText(screen.getByLabelText('Day 1 name'), 'Heavy Push');

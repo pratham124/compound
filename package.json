@@ -15,7 +15,7 @@
     "stack:down": "docker compose down",
     "db:worktree": "node scripts/worktree-db.mjs",
     "test:non-superuser": "node --env-file=.env.example --env-file-if-exists=.env scripts/test-as-non-superuser.mjs",
-    "test": "pnpm -r test && node --test \"infra/local/*.test.ts\" \"scripts/*.test.mjs\" \"scripts/verification/*.test.mjs\" \".claude/hooks/*.test.mjs\" \".claude/skills/verify-compound/scripts/*.test.mjs\""
+    "test": "pnpm -r --workspace-concurrency=1 test && node --test \"infra/local/*.test.ts\" \"scripts/*.test.mjs\" \"scripts/verification/*.test.mjs\" \".claude/hooks/*.test.mjs\" \".claude/skills/verify-compound/scripts/*.test.mjs\""
   },
   "devDependencies": {
     "@oxlint/plugins": "1.93.0",

@@ -10,11 +10,19 @@ const ids = {
   unticked: '01930000-0000-7000-8000-000000000006',
 };
 
-it('uploads every exercise but only the sets that are ticked and still valid', () => {
+const routineDay = {
+  routineId: '01930000-0000-7000-8000-000000000011',
+  dayId: '01930000-0000-7000-8000-000000000012',
+  routineName: 'Upper/lower',
+  dayName: 'Lower',
+};
+
+it('uploads the routine day and every exercise, but only the sets that are ticked and still valid', () => {
   const workout = Workout.parse({
     id: ids.workout,
     startedAt: 0,
     finishedAt: 60_000,
+    routineDay,
     exercises: [
       {
         id: ids.squat,
@@ -36,6 +44,7 @@ it('uploads every exercise but only the sets that are ticked and still valid', (
   expect(workoutBody({ ...workout, finishedAt: 60_000 }).data).toEqual({
     startedAt: 0,
     finishedAt: 60_000,
+    routineDay,
     exercises: [
       {
         id: ids.squat,

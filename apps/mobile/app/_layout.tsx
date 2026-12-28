@@ -99,6 +99,8 @@ export default function RootLayout() {
                     <Stack.Screen
                       name="train/routine"
                       options={{
+                        // iOS 26 goes back on a swipe from anywhere, which a sideways drift while dragging a day would set off.
+                        fullScreenGestureEnabled: false,
                         headerShown: true,
                         headerTitle: '',
                         headerBackTitle: 'Train',
