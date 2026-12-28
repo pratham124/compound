@@ -159,6 +159,7 @@ it('a workout finished offline uploads by itself when the phone comes back onlin
         body: {
           startedAt: 1_000_000,
           finishedAt: 4_600_000,
+          routineDay: null,
           exercises: [
             {
               id: '01930000-0000-7000-8000-000000000002',

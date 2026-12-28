@@ -1,6 +1,8 @@
 import { Exercise, MAX_REPS_PER_SET } from '@compound/contracts';
 import { z } from 'zod';
 
+import { RoutineDayId, RoutineId } from '../routines/routine.ts';
+
 export const WeightUnit = z.enum(['kg', 'lb']);
 
 export type WeightUnit = z.infer<typeof WeightUnit>;
@@ -35,10 +37,22 @@ export const WorkoutExercise = z.object({
 
 export type WorkoutExercise = z.infer<typeof WorkoutExercise>;
 
+/** The routine day a workout was started from, named as it was then, so renaming or removing the day later doesn't change the workout. */
+export const WorkoutRoutineDay = z.object({
+  routineId: RoutineId,
+  dayId: RoutineDayId,
+  routineName: z.string(),
+  dayName: z.string(),
+});
+
+export type WorkoutRoutineDay = z.infer<typeof WorkoutRoutineDay>;
+
 export const Workout = z.object({
   id: WorkoutId,
   startedAt: z.number().int().nonnegative(),
   finishedAt: z.number().int().nonnegative().nullable(),
+  /** Null for an empty workout, and for one saved before this was kept. */
+  routineDay: WorkoutRoutineDay.nullable().default(null),
   exercises: z.array(WorkoutExercise),
 });
 

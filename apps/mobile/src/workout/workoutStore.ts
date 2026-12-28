@@ -20,7 +20,10 @@ const RecordRow = z.object({
   finishedAt: z.number(),
 });
 
-const PastWorkoutRow = z.looseObject({ exerciseIds: z.string() });
+const PastWorkoutRow = z.looseObject({
+  exerciseIds: z.string(),
+  routineDay: z.string().nullable(),
+});
 
 export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function active() {
@@ -103,6 +106,7 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
   async function past(): Promise<PastWorkout[]> {
     const rows = await db.getAllAsync(
       `SELECT w.id AS id, json_extract(w.body, '$.startedAt') AS startedAt, w.finished_at AS finishedAt,
+        json_extract(w.body, '$.routineDay') AS routineDay,
         (SELECT json_group_array(json_extract(e.value, '$.exerciseId')) FROM json_each(w.body, '$.exercises') AS e) AS exerciseIds
       FROM workouts AS w WHERE w.user_id = ? AND w.finished_at IS NOT NULL ORDER BY startedAt DESC, w.id DESC`,
       userId,
@@ -111,7 +115,13 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     return z
       .array(PastWorkoutRow)
       .parse(rows)
-      .map((row) => PastWorkout.parse({ ...row, exerciseIds: JSON.parse(row.exerciseIds) }));
+      .map((row) =>
+        PastWorkout.parse({
+          ...row,
+          routineDay: row.routineDay === null ? null : JSON.parse(row.routineDay),
+          exerciseIds: JSON.parse(row.exerciseIds),
+        }),
+      );
   }
 
   async function unit() {

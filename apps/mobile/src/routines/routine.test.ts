@@ -2,7 +2,9 @@ import { Exercise } from '@compound/contracts';
 
 import {
   applyRoutineEdit,
+  currentRoutine,
   emptyRoutine,
+  madeCurrent,
   MAX_DAYS,
   MAX_EXERCISES,
   NAME_MAX,
@@ -15,6 +17,7 @@ import {
 } from './routine.ts';
 
 const routineId = RoutineId.parse('00000000-0000-7000-8000-000000000001');
+const secondRoutineId = RoutineId.parse('00000000-0000-7000-8000-000000000009');
 const firstDay = RoutineDayId.parse('00000000-0000-7000-8000-000000000002');
 const secondDay = RoutineDayId.parse('00000000-0000-7000-8000-000000000003');
 const benchRow = RoutineExerciseId.parse('00000000-0000-7000-8000-000000000004');
@@ -26,11 +29,39 @@ function apply(routine: Routine, ...edits: Parameters<typeof applyRoutineEdit>[1
   return edits.reduce((current, edit) => applyRoutineEdit(current, edit), routine);
 }
 
+describe('which routine is current', () => {
+  const oldest = { ...emptyRoutine({ id: routineId, firstDay }), name: 'Oldest' };
+  const newer = { ...oldest, id: secondRoutineId, name: 'Newer' };
+
+  it('is the first one made until another is made current, whatever order they are listed in', () => {
+    expect(currentRoutine([])).toBeNull();
+    expect(currentRoutine([oldest, newer])?.name).toBe('Oldest');
+    expect(currentRoutine([newer, oldest])?.name).toBe('Oldest');
+  });
+
+  it('is the one made current last, and an earlier one can be made current again', () => {
+    const switched = { ...newer, currentSince: 1000 };
+
+    expect(currentRoutine([oldest, switched])?.name).toBe('Newer');
+    expect(currentRoutine([madeCurrent(oldest, [oldest, switched], 2000), switched])?.name).toBe(
+      'Oldest',
+    );
+  });
+
+  it("follows the routine just picked even when another phone's clock was ahead", () => {
+    const fromFastClock = { ...newer, currentSince: 9000 };
+    const all = [oldest, fromFastClock];
+
+    expect(currentRoutine([madeCurrent(oldest, all, 2000), fromFastClock])?.name).toBe('Oldest');
+  });
+});
+
 describe('building a routine by hand', () => {
   it('starts unnamed with one day, Day 1, ready for exercises', () => {
     expect(emptyRoutine({ id: routineId, firstDay })).toEqual({
       id: routineId,
       name: '',
+      currentSince: null,
       days: [{ id: firstDay, name: 'Day 1', exercises: [] }],
     });
   });

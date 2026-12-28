@@ -22,6 +22,7 @@ import { WorkoutLogger } from '../../src/workout/WorkoutLogger.tsx';
 import { TrainHome } from '../../src/workout/TrainHome.tsx';
 import type { Arrival } from '../../src/workout/trainSections/WorkoutDot.tsx';
 import type { WeightUnit, Workout, WorkoutId } from '../../src/workout/workout.ts';
+import type { DayToStart } from '../../src/workout/workoutFromDay.ts';
 
 export default function TrainScreen() {
   const { palette } = useAppearance();
@@ -63,6 +64,7 @@ export default function TrainScreen() {
         />
       ) : (
         <NoActiveWorkout
+          onScreen={isFocused}
           arrival={
             justFinished === null
               ? null
@@ -146,11 +148,15 @@ function ActiveWorkout({ workout, unit, held, onFinished }: ActiveWorkoutProps) 
   );
 }
 
-function NoActiveWorkout({ arrival }: { arrival: Arrival | null }) {
+type NoActiveWorkoutProps = { onScreen: boolean; arrival: Arrival | null };
+
+function NoActiveWorkout({ onScreen, arrival }: NoActiveWorkoutProps) {
   const { palette } = useAppearance();
   const router = useRouter();
   const { state, error, saving, reload, start, past, records } = useWorkouts();
   const routines = useRoutines();
+  // What was last started from here, so its own button shows it's busy and Retry starts the same thing. Null is an empty workout.
+  const [chosen, setChosen] = useState<DayToStart | null>(null);
 
   const openRecord = useCallback(
     (id: Exercise['id']) => router.push({ pathname: '/train/records/[id]', params: { id } }),
@@ -159,8 +165,9 @@ function NoActiveWorkout({ arrival }: { arrival: Arrival | null }) {
 
   const seeAllRecords = useCallback(() => router.push('/train/records'), [router]);
 
-  function startWorkout() {
-    void start();
+  function startWorkout(from: DayToStart | null) {
+    setChosen(from);
+    void start(from ?? undefined);
   }
 
   function newRoutine() {
@@ -179,13 +186,16 @@ function NoActiveWorkout({ arrival }: { arrival: Arrival | null }) {
             palette={palette}
             label="Could not save the workout. Retry"
             variant="quiet"
-            onPress={startWorkout}
+            onPress={() => startWorkout(chosen)}
           />
         ) : null}
         <TrainHome
-          starting={saving}
+          onScreen={onScreen}
+          starting={saving && chosen === null}
+          startingDay={saving && chosen !== null ? chosen.day.id : null}
           disabled={state.kind !== 'ready'}
-          onStart={startWorkout}
+          onStart={() => startWorkout(null)}
+          onStartDay={startWorkout}
           routines={routines.state}
           onNewRoutine={newRoutine}
           onOpenRoutine={(routine) =>

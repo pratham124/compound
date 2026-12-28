@@ -42,10 +42,11 @@ export {
   bodyRejection,
 } from './sync.ts';
 
+export { ROUTINE_NAME_MAX } from './routineName.ts';
+
 export {
   MAX_DAYS_PER_ROUTINE,
   MAX_EXERCISES_PER_DAY,
-  ROUTINE_NAME_MAX,
   RoutineBody,
   RoutineDay,
   RoutineDayExercise,
@@ -65,4 +66,5 @@ export {
   WorkoutBody,
   WorkoutNotFound,
   WorkoutParams,
+  WorkoutRoutineDay,
 } from './workouts.ts';

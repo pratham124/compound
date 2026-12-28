@@ -1,80 +1,107 @@
 import type { Exercise } from '@compound/contracts';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useAnimatedRef } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ClayButton } from '../components/ClayButton.tsx';
 import { DashedAddTile } from '../components/DashedAddTile.tsx';
-import { LinkRow, ROW_INSET, RowCard } from '../components/LinkRow.tsx';
+import { ROW_INSET, RowCard } from '../components/LinkRow.tsx';
+import { PageTitle } from '../components/PageTitle.tsx';
 import { PressableScale } from '../components/PressableScale.tsx';
-import type { Catalogue } from '../exercises/catalogue.ts';
 import { openHint } from '../exercises/customExercise.ts';
 import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { noticeMotion, slideLayout } from '../motion/layoutAnimations.ts';
 import { plural } from '../text/plural.ts';
-import { layout, space, titleFit, type } from '../theme/tokens.ts';
+import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import type { Routine, RoutineDay } from './routine.ts';
+import { DayRow } from './DayRow.tsx';
+import type { Routine, RoutineDay, RoutineDayId } from './routine.ts';
 import { TargetRowText } from './routineRows.tsx';
+import { SortableDays } from './SortableDays.tsx';
 
-function PageTitle({ title, subtitle }: { title: string; subtitle: string }) {
-  const { palette } = useAppearance();
+const REFUSED = {
+  'set-active': 'Could not make this the active routine. Try again.',
+  move: 'Could not save the new order. Try again.',
+} as const;
 
-  return (
-    <View style={styles.heading}>
-      <Text
-        accessibilityRole="header"
-        adjustsFontSizeToFit
-        minimumFontScale={titleFit.minimumFontScale}
-        numberOfLines={2}
-        style={[type.largeTitle, { color: palette.label }]}
-      >
-        {title}
-      </Text>
-      <Text style={[type.subheadline, { color: palette.secondary }]}>{subtitle}</Text>
-    </View>
-  );
-}
-
-/** A day's exercises on one line, for the row that opens it. */
-function daySummary(day: RoutineDay, catalogue: Catalogue): string {
-  return day.exercises.length === 0
-    ? 'No exercises yet'
-    : day.exercises.map(({ exerciseId }) => catalogue.nameOf(exerciseId)).join(', ');
-}
+/** A change made on a routine's page that the database wouldn't save. */
+export type RefusedChange = keyof typeof REFUSED;
 
 type RoutinePageProps = {
   routine: Routine;
+  /** The day Train shows first. Null when this isn't the current routine, or past workouts haven't been read. */
+  nextDayId: RoutineDayId | null;
+  refused?: RefusedChange | null;
   onOpenDay: (day: RoutineDay) => void;
+  onMoveDay: (dayId: RoutineDayId, to: number) => void;
   onAddDay: () => void;
   addDayDisabled: boolean;
 };
 
-/** A routine (`routine` in the mockup): its days in rotation order, each opening its own page. */
-export function RoutinePage({ routine, onOpenDay, onAddDay, addDayDisabled }: RoutinePageProps) {
+/** A routine (`routine` in the mockup): its days in rotation order, each opening its own page and dragged by its handle. */
+export function RoutinePage({
+  routine,
+  nextDayId,
+  refused = null,
+  onOpenDay,
+  onMoveDay,
+  onAddDay,
+  addDayDisabled,
+}: RoutinePageProps) {
   const { palette } = useAppearance();
-  const catalogue = useCatalogue();
+  const scroll = useAnimatedRef<Animated.ScrollView>();
 
   return (
-    <ScrollView
+    <Animated.ScrollView
+      ref={scroll}
       style={{ backgroundColor: palette.bg }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
     >
       <PageTitle title={routine.name} subtitle={plural(routine.days.length, 'day')} />
-      <RowCard>
-        {routine.days.map((day) => (
-          <LinkRow
-            key={day.id}
-            title={day.name}
-            summary={daySummary(day, catalogue)}
-            accessibilityLabel={`${day.name}, ${plural(day.exercises.length, 'exercise')}`}
-            onPress={() => onOpenDay(day)}
-          />
-        ))}
-      </RowCard>
-      <DashedAddTile label="Add a day" disabled={addDayDisabled} onPress={onAddDay} />
-    </ScrollView>
+      <LayoutAnimationConfig skipEntering>
+        {refused === null ? null : (
+          <Animated.Text
+            {...noticeMotion()}
+            accessibilityRole="alert"
+            style={[type.subheadline, { color: palette.danger }]}
+          >
+            {REFUSED[refused]}
+          </Animated.Text>
+        )}
+        <Animated.View layout={slideLayout} style={styles.days}>
+          <View style={styles.section}>
+            <Text
+              accessibilityRole="header"
+              style={[type.subheadline, styles.heading, { color: palette.secondary }]}
+            >
+              Days
+            </Text>
+            {routine.days.length > 1 ? (
+              <SortableDays
+                days={routine.days}
+                nextDayId={nextDayId}
+                scroll={scroll}
+                onOpenDay={onOpenDay}
+                onMoveDay={onMoveDay}
+              />
+            ) : (
+              <RowCard>
+                {routine.days.map((day) => (
+                  <DayRow
+                    key={day.id}
+                    day={day}
+                    next={day.id === nextDayId}
+                    onPress={() => onOpenDay(day)}
+                  />
+                ))}
+              </RowCard>
+            )}
+          </View>
+          <DashedAddTile label="Add a day" disabled={addDayDisabled} onPress={onAddDay} />
+        </Animated.View>
+      </LayoutAnimationConfig>
+    </Animated.ScrollView>
   );
 }
 
@@ -191,7 +218,9 @@ export function DayPage({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: layout.screenMargin, gap: layout.cardGap, paddingBottom: space.xxl },
-  heading: { gap: space.xxs, marginBottom: space.xs },
+  days: { gap: layout.cardGap },
+  section: { gap: space.sm },
+  heading: { paddingHorizontal: space.xs, fontWeight: '600' },
   empty: { paddingHorizontal: ROW_INSET, paddingVertical: space.md },
   exercise: {
     minHeight: 56,

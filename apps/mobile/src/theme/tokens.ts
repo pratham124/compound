@@ -35,6 +35,14 @@ export type PageFlipColours = {
   shadeOpacity: number;
 };
 
+/** The active routine's tile on Train, beaded like a cold gym bottle. The beads themselves are `accent`. */
+export type CondensationColours = {
+  /** The curve of light on each bead. */
+  glint: string;
+  /** The highlight along the tile's top edge, a fainter version of the one on `ClayButton`. */
+  rim: string;
+};
+
 /** The rings along the top of the past workouts calendar, and the holes they go through. */
 export type BindingColours = { ring: string; shine: string; hole: string };
 
@@ -70,6 +78,8 @@ export type Palette = {
   blush: string;
   /** Mochi eyes and mouth. Dark in both modes because they sit on the pink body. */
   eyes: string;
+  /** The cream mochi on Done for today, outlined in `accent`. Its face is dark in both modes, like `eyes`. Never text. */
+  calmMochi: { body: string; face: string };
   /** Recovery note card. A barely-there pink, so the note reads as warm, not alarming. */
   charTint: string;
   /** The tint of a list row's blob (`.blob.bc`): the mochi pink mixed into the card, 50% in light and 30% in dark. */
@@ -102,6 +112,8 @@ export type Palette = {
   proteinBar: ProteinBarColours;
   /** A month flipping over in the past workouts calendar. Decorative, never text. */
   pageFlip: PageFlipColours;
+  /** On the active routine's tile, over `accentSoft`. Decorative, never text. */
+  condensation: CondensationColours;
   /** The calendar's rings and their holes. Decorative, never text. */
   binding: BindingColours;
   /** The days of the months either side on a calendar sheet. Well under text contrast on purpose: they can't be tapped, and only fill the grid out. */
@@ -128,6 +140,7 @@ export const colors: ColorSchemes = {
     sweatEdge: '#8DBBD0',
     blush: '#EE8FA6',
     eyes: '#3A2A2E',
+    calmMochi: { body: '#FFFFFF', face: '#1E2B27' },
     charTint: '#FFF5F7',
     charBlob: '#FDEAEE',
     dangerTint: '#F4E5E3',
@@ -155,6 +168,7 @@ export const colors: ColorSchemes = {
       groove: '#3E2418',
     },
     pageFlip: { shadow: '#1E2B27', castOpacity: 0.22, shadeOpacity: 0.12 },
+    condensation: { glint: 'rgba(255,255,255,0.72)', rim: 'rgba(255,255,255,0.52)' },
     binding: { ring: '#A8A299', shine: '#CFCAC2', hole: '#D3DDD8' },
     outsideDay: '#A9B6B0',
   },
@@ -175,6 +189,7 @@ export const colors: ColorSchemes = {
     sweatEdge: '#6F9FB4',
     blush: '#E07D96',
     eyes: '#3A2A2E',
+    calmMochi: { body: '#F5EFEA', face: '#191614' },
     charTint: '#2E2225',
     charBlob: '#614F50',
     dangerTint: '#41322D',
@@ -202,6 +217,7 @@ export const colors: ColorSchemes = {
       groove: '#3A2216',
     },
     pageFlip: { shadow: '#000000', castOpacity: 0.42, shadeOpacity: 0.24 },
+    condensation: { glint: 'rgba(255,255,255,0.55)', rim: 'rgba(143,211,189,0.14)' },
     binding: { ring: '#7D6A5A', shine: '#A08B78', hole: '#0F0D0B' },
     outsideDay: '#6B615A',
   },
@@ -454,7 +470,7 @@ export const press = {
     search: { rotateDeg: -12, scale: 1.12 },
     close: { rotateDeg: 90, scale: 1 },
     back: { rotateDeg: 0, scale: 0.88 },
-    edit: { rotateDeg: -10, scale: 1 },
+    menu: { rotateDeg: 0, scale: 0.88 },
     profile: { rotateDeg: -8, scale: 1 },
   },
 } as const;

@@ -14,6 +14,7 @@ const never = { sql: '0', params: [] };
 const pushPull = Routine.parse({
   id: '01930000-0000-7000-8000-000000000001',
   name: 'Push pull',
+  currentSince: 1_798_000_000_000,
   days: [
     {
       id: '01930000-0000-7000-8000-000000000002',
@@ -28,6 +29,7 @@ const pushPull = Routine.parse({
 
 const wireBody = {
   name: 'Push pull',
+  currentSince: 1_798_000_000_000,
   days: [
     {
       id: '01930000-0000-7000-8000-000000000002',
@@ -51,7 +53,7 @@ async function migrated() {
 const queued = (native: ReturnType<typeof openTestDatabase>['native']) =>
   native.prepare("SELECT kind, item_id FROM sync_outbox WHERE kind = 'routine'").all();
 
-it('saving a routine queues it to upload in the same write, and it uploads as its name and days without the local id', async () => {
+it('saving a routine queues it to upload in the same write, and it uploads as its name, when it was made current and its days, without the local id', async () => {
   const { db, native } = await migrated();
 
   try {

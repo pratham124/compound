@@ -11,7 +11,7 @@ export const SHEET_BUTTON_SIZE = 36;
 const GLYPH_SIZE = 14;
 const SLOP = (layout.minTouch - SHEET_BUTTON_SIZE) / 2;
 
-function SheetGlyph({ path }: { path: string }) {
+function SheetGlyph({ path, weight = 1.8 }: { path: string; weight?: number | undefined }) {
   const { palette } = useAppearance();
 
   return (
@@ -20,7 +20,7 @@ function SheetGlyph({ path }: { path: string }) {
         d={path}
         fill="none"
         stroke={palette.label}
-        strokeWidth={1.8}
+        strokeWidth={weight}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -87,11 +87,13 @@ export function SheetBackButton({ label, onPress }: { label: string; onPress: ()
 function NativeHeaderButton({
   label,
   path,
+  weight,
   glyphPress,
   onPress,
 }: {
   label: string;
   path: string;
+  weight?: number;
   glyphPress: GlyphPress;
   onPress: () => void;
 }) {
@@ -111,17 +113,19 @@ function NativeHeaderButton({
         liquid ? null : { backgroundColor: palette.glass, boxShadow: glassEdge(palette) },
       ]}
     >
-      <SheetGlyph path={path} />
+      <SheetGlyph path={path} weight={weight} />
     </PressableScale>
   );
 }
 
-export function SheetEditButton({ label, onPress }: { label: string; onPress: () => void }) {
+/** Three dots in a native stack header, opening a menu of what can be done with the page. */
+export function HeaderMenuButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <NativeHeaderButton
       label={label}
-      path="M2 10l.6-2.6L8.2 1.8l2 2-5.6 5.6z"
-      glyphPress={press.glyph.edit}
+      path="M1.6 6h.01M6 6h.01M10.4 6h.01"
+      weight={2.6}
+      glyphPress={press.glyph.menu}
       onPress={onPress}
     />
   );

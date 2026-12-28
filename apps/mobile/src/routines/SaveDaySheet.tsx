@@ -15,7 +15,7 @@ import { useAppearance } from '../theme/useAppearance.ts';
 import { chrome } from './editorChrome.ts';
 import { stepSlide } from './editorMotion.ts';
 import { RoutineNameForm } from './NameStep.tsx';
-import { dayNumberName, MAX_DAYS, NAME_MAX, type Routine } from './routine.ts';
+import { currentRoutine, dayNumberName, MAX_DAYS, NAME_MAX, type Routine } from './routine.ts';
 import type { DayDestination, RoutinesState } from './RoutinesProvider.tsx';
 
 type SaveDaySheetProps = {
@@ -124,6 +124,12 @@ function ChooseStep({
   const [naming, setNaming] = useState(false);
   const heading = [type.subheadline, styles.heading, { color: palette.secondary }];
 
+  // Marked only to tell routines apart, so not when there is just one.
+  const activeId =
+    routines.kind === 'ready' && routines.routines.length > 1
+      ? currentRoutine(routines.routines)?.id
+      : undefined;
+
   return (
     <SafeAreaView style={chrome.fill}>
       <SheetBar title="Save as a day" onClose={onClose} />
@@ -172,7 +178,7 @@ function ChooseStep({
           {routines.kind === 'ready' && routines.routines.length > 0 ? (
             <RowCard>
               {routines.routines.map((routine) => {
-                const summary = additionText(routine, dayName);
+                const summary = additionText(routine, dayName, routine.id === activeId);
 
                 return (
                   <LinkRow
@@ -199,17 +205,18 @@ function ChooseStep({
   );
 }
 
-/** What tapping a routine will do: "Adds Day 4", or "Adds Legs as day 4". */
-function additionText(routine: Routine, dayName: string): string {
+/** What tapping a routine will do: "Adds Day 4", "Adds Legs as day 4", or "Active, adds Day 4" on the active one. */
+function additionText(routine: Routine, dayName: string, active: boolean): string {
   const count = routine.days.length;
 
   if (count >= MAX_DAYS) {
-    return `Full at ${MAX_DAYS} days`;
+    return `${active ? 'Active, full' : 'Full'} at ${MAX_DAYS} days`;
   }
 
   const name = dayName.trim();
+  const day = name === '' ? dayNumberName(count) : `${name} as day ${count + 1}`;
 
-  return name === '' ? `Adds ${dayNumberName(count)}` : `Adds ${name} as day ${count + 1}`;
+  return `${active ? 'Active, adds' : 'Adds'} ${day}`;
 }
 
 const styles = StyleSheet.create({

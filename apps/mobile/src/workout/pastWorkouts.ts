@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Workout } from './workout.ts';
 
 /** A finished workout without its sets: enough for the calendar's dots and counts and the This week rows. */
-export const PastWorkout = Workout.pick({ id: true, startedAt: true }).extend({
+export const PastWorkout = Workout.pick({ id: true, startedAt: true, routineDay: true }).extend({
   finishedAt: z.number().int().nonnegative(),
   exerciseIds: z.array(Exercise.shape.id),
 });

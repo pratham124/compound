@@ -15,11 +15,10 @@ import { fetchProfile } from '../profile/profileApi.ts';
 import { refreshWorkoutUnits } from '../profile/refreshWorkoutUnits.ts';
 import { useSyncKick } from '../sync/OutboxSync.tsx';
 import { uuidv7 } from '../localDatabase/uuidv7.ts';
-import type { RoutineDay } from '../routines/routine.ts';
 import type { LastTimes } from './lastTime.ts';
 import type { PastWorkoutsState } from './pastWorkouts.ts';
 import type { PersonalRecords } from './personalRecords.ts';
-import { workoutFromDay } from './workoutFromDay.ts';
+import { workoutFromDay, type DayToStart } from './workoutFromDay.ts';
 import { pickExercise } from './pickExercise.ts';
 import { useLastTimes } from './useLastTimes.ts';
 import { useLatest } from './useLatest.ts';
@@ -44,7 +43,7 @@ type WorkoutActions = {
   clearFocus: () => void;
   reload: () => void;
   /** Starts an empty workout, or one filled in from a routine's day; false when the database refused it or a workout is already open. */
-  start: (day?: RoutineDay) => Promise<boolean>;
+  start: (from?: DayToStart) => Promise<boolean>;
   edit: (edit: WorkoutEdit) => void;
   remove: (removal: WorkoutRemoval) => void;
   addExercise: (exerciseId: Exercise['id']) => void;
@@ -167,7 +166,7 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
   const clearFocus = useCallback(() => setFocus(null), []);
 
   const start = useCallback(
-    async (day?: RoutineDay) => {
+    async (from?: DayToStart) => {
       const current = latestState.current;
 
       if (
@@ -183,9 +182,9 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       const startedAt = Date.now();
 
       const workout: Workout =
-        day === undefined
-          ? { id, startedAt, finishedAt: null, exercises: [] }
-          : workoutFromDay({ id, startedAt, day, unit: current.unit, newId: uuidv7 });
+        from === undefined
+          ? { id, startedAt, finishedAt: null, routineDay: null, exercises: [] }
+          : workoutFromDay({ id, startedAt, ...from, unit: current.unit, newId: uuidv7 });
 
       return holdLock(async () => {
         try {

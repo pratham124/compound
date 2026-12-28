@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 
-import { Exercise } from '@compound/contracts';
+import { Exercise, SYNC_KIND_WORKOUT } from '@compound/contracts';
 
 import { withUser } from '../identity/profileStore.ts';
 import { startIdentity } from '../identity/testkit.ts';
 import { uuidv7 } from '../identity/uuidv7.ts';
-import { finishedWorkout, signedInPerson, upload, workoutChange } from './testkit.ts';
+import { finishedWorkout, pullAll, signedInPerson, upload, workoutChange } from './testkit.ts';
 import { readWorkout } from './workoutStore.ts';
 
 test('a workout uploaded from the phone reads back from the server as it was sent, exercises and sets in order', async (t) => {
@@ -34,6 +34,37 @@ test('a workout uploaded from the phone reads back from the server as it was sen
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json(), { id: workoutId, ...sent });
+});
+
+test("the routine day a workout was started from reads back and downloads with the newest upload's names, and is null for a phone that never says", async (t) => {
+  const identity = await startIdentity(t);
+  const person = await signedInPerson(identity);
+  const workoutId = uuidv7();
+  const silentId = uuidv7();
+  const day = { routineId: uuidv7(), dayId: uuidv7(), routineName: 'Upper/lower' };
+  const first = { ...finishedWorkout(), routineDay: { ...day, dayName: 'Upper' } };
+  const renamed = { ...first, routineDay: { ...day, dayName: 'Upper A' } };
+  const { routineDay: _unsent, ...silent } = finishedWorkout();
+
+  await upload(identity, person.headers, [
+    workoutChange(workoutId, first, 1000),
+    { ...workoutChange(silentId, finishedWorkout(), 1000), body: silent },
+  ]);
+  await upload(identity, person.headers, [workoutChange(workoutId, renamed, 2000)]);
+
+  const response = await identity.client.inject({
+    method: 'GET',
+    url: `/workouts/${workoutId}`,
+    headers: person.headers,
+  });
+
+  assert.deepEqual(response.json(), { id: workoutId, ...renamed });
+
+  const { items } = await pullAll(identity, person.headers, { kind: SYNC_KIND_WORKOUT });
+  const byId = new Map(items.map((item) => [item.itemId, item.body]));
+
+  assert.deepEqual(byId.get(workoutId), renamed);
+  assert.deepEqual(byId.get(silentId), { ...silent, routineDay: null });
 });
 
 test('a workout id the server has never stored reads back as not found', async (t) => {

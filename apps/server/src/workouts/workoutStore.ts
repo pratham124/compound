@@ -1,4 +1,10 @@
-import { SYNC_KIND_WORKOUT, ServerWorkout, WorkoutBody, type UserId } from '@compound/contracts';
+import {
+  SYNC_KIND_WORKOUT,
+  ServerWorkout,
+  WorkoutBody,
+  WorkoutRoutineDay,
+  type UserId,
+} from '@compound/contracts';
 import type { CompiledQuery } from 'kysely';
 import type pg from 'pg';
 import { z } from 'zod';
@@ -14,6 +20,11 @@ function send(query: UserQuery, compiled: CompiledQuery): Promise<pg.QueryResult
   return query(compiled.sql, compiled.parameters);
 }
 
+/** The routine day of a `workouts` row aliased `w`, in the upload's shape, or null. */
+const ROUTINE_DAY = `case when w.routine_id is not null then json_build_object(
+      'routineId', w.routine_id, 'dayId', w.routine_day_id, 'routineName', w.routine_name, 'dayName', w.routine_day_name
+    ) end`;
+
 /** A finished workout replaces whatever was stored under its id, so the stored sets are exactly the winning upload's. */
 export const workoutKind = defineSyncKind({
   kind: SYNC_KIND_WORKOUT,
@@ -28,11 +39,19 @@ export const workoutKind = defineSyncKind({
           id: itemId,
           started_at: new Date(body.startedAt),
           finished_at: new Date(body.finishedAt),
+          routine_id: body.routineDay?.routineId ?? null,
+          routine_day_id: body.routineDay?.dayId ?? null,
+          routine_name: body.routineDay?.routineName ?? null,
+          routine_day_name: body.routineDay?.dayName ?? null,
         })
         .onConflict((conflict) =>
           conflict.columns(['user_id', 'id']).doUpdateSet((eb) => ({
             started_at: eb.ref('excluded.started_at'),
             finished_at: eb.ref('excluded.finished_at'),
+            routine_id: eb.ref('excluded.routine_id'),
+            routine_day_id: eb.ref('excluded.routine_day_id'),
+            routine_name: eb.ref('excluded.routine_name'),
+            routine_day_name: eb.ref('excluded.routine_day_name'),
           })),
         )
         .compile(),
@@ -86,6 +105,7 @@ export const workoutKind = defineSyncKind({
   storedBody: `(select json_build_object(
       'startedAt', (extract(epoch from w.started_at) * 1000)::bigint,
       'finishedAt', (extract(epoch from w.finished_at) * 1000)::bigint,
+      'routineDay', ${ROUTINE_DAY},
       'exercises', coalesce((
         select json_agg(json_build_object(
           'id', e.id,
@@ -106,6 +126,7 @@ export const workoutKind = defineSyncKind({
 const StoredWorkout = z.object({
   started_at: z.date(),
   finished_at: z.date(),
+  routine_day: WorkoutRoutineDay.nullable(),
   exercises: z.array(
     z.object({
       id: z.string(),
@@ -124,7 +145,7 @@ const StoredWorkout = z.object({
 
 // One statement, so the whole workout comes from one snapshot: under read committed, separate reads of the workout,
 // its exercises and its sets could each see a different upload of it.
-const READ_WORKOUT = `select w.started_at, w.finished_at,
+const READ_WORKOUT = `select w.started_at, w.finished_at, ${ROUTINE_DAY} as routine_day,
     coalesce((
       select json_agg(json_build_object(
         'id', e.id,
@@ -158,6 +179,7 @@ export async function readWorkout(
     id: workoutId,
     startedAt: workout.started_at.getTime(),
     finishedAt: workout.finished_at.getTime(),
+    routineDay: workout.routine_day,
     exercises: workout.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseId: exercise.exercise_id,

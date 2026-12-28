@@ -3,12 +3,12 @@ import Svg, { Circle, Ellipse, G, Path, type EllipseProps } from 'react-native-s
 
 import { motion, type Palette } from '../theme/tokens.ts';
 
+/** `brand` is the pink mochi that means Ask Compound. `calm` is cream and sage with its eyes happily shut, so it doesn't look like that button. */
 export type MochiProps = {
   palette: Palette;
   width: number;
   height: number;
-  blinking: boolean;
-};
+} & ({ variant?: 'brand'; blinking: boolean } | { variant: 'calm' });
 
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
 
@@ -29,12 +29,66 @@ const BODY =
 const SHADE =
   'M3.2 34 C5.5 42 13 46 27 46 C41 46 48.5 42 50.8 34 C47 40.5 39 43 27 43 C15 43 7 40.5 3.2 34 Z';
 
-export function Mochi({ palette, width, height, blinking }: MochiProps) {
+function OpenEyes({ palette, blinking }: { palette: Palette; blinking: boolean }) {
   const blink = {
     animationName: blinking ? BLINK : 'none',
     animationDuration: motion.mochiBlinkLoopMs,
     animationIterationCount: 'infinite',
   } as const;
+
+  return (
+    <G>
+      <AnimatedEllipse
+        cx={20.5}
+        cy={28.5}
+        rx={EYE_RADIUS}
+        ry={EYE_RADIUS}
+        fill={palette.eyes}
+        animatedProps={blink}
+      />
+      <AnimatedEllipse
+        cx={33.5}
+        cy={28.5}
+        rx={EYE_RADIUS}
+        ry={EYE_RADIUS}
+        fill={palette.eyes}
+        animatedProps={blink}
+      />
+    </G>
+  );
+}
+
+const HAPPY_EYES = 'M17.6 29.4 Q20.5 25.4 23.4 29.4 M30.6 29.4 Q33.5 25.4 36.4 29.4';
+const SMILE = 'M25.2 32.3 Q27 34.1 28.8 32.3';
+const WARM_SMILE = 'M24.2 32 Q27 35.2 29.8 32';
+
+function looksOf(palette: Palette, calm: boolean) {
+  return calm
+    ? {
+        body: palette.calmMochi.body,
+        outline: palette.accent,
+        outlineWidth: 1.5,
+        shade: palette.accent,
+        shadeOpacity: 0.16,
+        face: palette.calmMochi.face,
+        smile: WARM_SMILE,
+        cheekOpacity: 0.5,
+      }
+    : {
+        body: palette.char,
+        outline: palette.charEdge,
+        outlineWidth: 1,
+        shade: palette.charEdge,
+        shadeOpacity: 0.35,
+        face: palette.eyes,
+        smile: SMILE,
+        cheekOpacity: 0.55,
+      };
+}
+
+export function Mochi(props: MochiProps) {
+  const { palette, width, height } = props;
+  const looks = looksOf(palette, props.variant === 'calm');
 
   return (
     <Svg
@@ -44,8 +98,14 @@ export function Mochi({ palette, width, height, blinking }: MochiProps) {
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <Path d={BODY} fill={palette.char} stroke={palette.charEdge} strokeWidth={1} />
-      <Path d={SHADE} fill={palette.charEdge} opacity={0.35} />
+      <Path
+        testID="mochi-body"
+        d={BODY}
+        fill={looks.body}
+        stroke={looks.outline}
+        strokeWidth={looks.outlineWidth}
+      />
+      <Path d={SHADE} fill={looks.shade} opacity={looks.shadeOpacity} />
       <Ellipse
         cx={17}
         cy={16.5}
@@ -59,29 +119,37 @@ export function Mochi({ palette, width, height, blinking }: MochiProps) {
       <Circle cx={31} cy={11.5} r={0.9} fill="#fff" opacity={0.6} />
       <Circle cx={36} cy={13.8} r={0.7} fill="#fff" opacity={0.55} />
       <Circle cx={27.5} cy={13.6} r={0.6} fill="#fff" opacity={0.5} />
-      <G>
-        <AnimatedEllipse
-          cx={20.5}
-          cy={28.5}
-          rx={EYE_RADIUS}
-          ry={EYE_RADIUS}
-          fill={palette.eyes}
-          animatedProps={blink}
+      {props.variant === 'calm' ? (
+        <Path
+          testID="mochi-happy-eyes"
+          d={HAPPY_EYES}
+          stroke={looks.face}
+          strokeWidth={1.7}
+          fill="none"
+          strokeLinecap="round"
         />
-        <AnimatedEllipse
-          cx={33.5}
-          cy={28.5}
-          rx={EYE_RADIUS}
-          ry={EYE_RADIUS}
-          fill={palette.eyes}
-          animatedProps={blink}
-        />
-      </G>
-      <Ellipse cx={14.5} cy={32.5} rx={3.6} ry={2.1} fill={palette.blush} opacity={0.55} />
-      <Ellipse cx={39.5} cy={32.5} rx={3.6} ry={2.1} fill={palette.blush} opacity={0.55} />
+      ) : (
+        <OpenEyes palette={palette} blinking={props.blinking} />
+      )}
+      <Ellipse
+        cx={14.5}
+        cy={32.5}
+        rx={3.6}
+        ry={2.1}
+        fill={palette.blush}
+        opacity={looks.cheekOpacity}
+      />
+      <Ellipse
+        cx={39.5}
+        cy={32.5}
+        rx={3.6}
+        ry={2.1}
+        fill={palette.blush}
+        opacity={looks.cheekOpacity}
+      />
       <Path
-        d="M25.2 32.3 Q27 34.1 28.8 32.3"
-        stroke={palette.eyes}
+        d={looks.smile}
+        stroke={looks.face}
         strokeWidth={1.5}
         fill="none"
         strokeLinecap="round"

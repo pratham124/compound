@@ -326,6 +326,7 @@ it('shows a downloaded routine in the routines list without restarting', async (
 
   const downloadedBody: RoutineBody = {
     name: 'Upper lower',
+    currentSince: null,
     days: [{ id: '01930000-0000-7000-8000-000000000022', name: 'Upper', exercises: [] }],
   };
 

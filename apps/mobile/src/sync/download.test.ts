@@ -35,6 +35,7 @@ function serverWorkout(
     body: {
       startedAt: 1_000_000,
       finishedAt: 4_600_000,
+      routineDay: null,
       exercises: [
         {
           id: `01930000-${hex}-7000-8000-000000000002`,
@@ -148,7 +149,15 @@ it('a fresh install downloads every page of past workouts into the local databas
     { id: '01930000-0002-7000-8000-000000000003', reps: 5, weight: 102.5, unit: 'lb' },
   ]);
 
-  const server = servingHistory([bodyweight, loaded]);
+  const routineDay = {
+    routineId: '01930000-0000-7000-8000-000000000021',
+    dayId: '01930000-0000-7000-8000-000000000022',
+    routineName: 'Upper/lower',
+    dayName: 'Lower',
+  };
+
+  const fromRoutine = { ...bodyweight, body: { ...bodyweight.body, routineDay } };
+  const server = servingHistory([fromRoutine, loaded]);
 
   const runner = createSyncRunner({
     db,
@@ -170,6 +179,7 @@ it('a fresh install downloads every page of past workouts into the local databas
       id: bodyweight.itemId,
       startedAt: 1_000_000,
       finishedAt: 4_600_000,
+      routineDay,
       exercises: [
         {
           id: '01930000-0001-7000-8000-000000000002',
@@ -190,6 +200,7 @@ it('a fresh install downloads every page of past workouts into the local databas
       id: loaded.itemId,
       startedAt: 1_000_000,
       finishedAt: 4_600_000,
+      routineDay: null,
       exercises: [
         {
           id: '01930000-0002-7000-8000-000000000002',

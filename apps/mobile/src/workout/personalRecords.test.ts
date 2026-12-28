@@ -9,7 +9,7 @@ import {
   weightsOf,
   type RecordSet,
 } from './personalRecords.ts';
-import { RoutineDay } from '../routines/routine.ts';
+import { RoutineDay, RoutineId } from '../routines/routine.ts';
 import { Workout, WorkoutId } from './workout.ts';
 import { workoutFromDay } from './workoutFromDay.ts';
 
@@ -294,6 +294,7 @@ describe('a logged set that beats a PR', () => {
     const started = workoutFromDay({
       id: WorkoutId.parse('00000000-0000-7000-8000-000000000599'),
       startedAt: 1000,
+      routine: { id: RoutineId.parse('00000000-0000-7000-8000-000000000500'), name: 'Push pull' },
       day,
       unit: 'kg',
       newId: () => `00000000-0000-7000-8000-000000000${n++}`,

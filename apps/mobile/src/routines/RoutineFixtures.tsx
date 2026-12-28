@@ -6,7 +6,9 @@ import { Button } from '../components/Button.tsx';
 import { TabScreen } from '../components/TabScreen.tsx';
 import { bundledCatalogue } from '../exercises/catalogue.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
+import { PastWorkout } from '../workout/pastWorkouts.ts';
 import { noPersonalRecords } from '../workout/personalRecords.ts';
+import { nextWorkoutDay } from '../workout/nextDay.ts';
 import { TrainHome } from '../workout/TrainHome.tsx';
 import {
   applyRoutineEdit,
@@ -18,6 +20,7 @@ import {
   type RoutineEdit,
 } from './routine.ts';
 import { RoutineEditor, type EditorStep } from './RoutineEditor.tsx';
+import { RoutineMenu } from './RoutineMenu.tsx';
 import { DayPage, RoutinePage } from './RoutinePages.tsx';
 import { SaveDaySheet } from './SaveDaySheet.tsx';
 
@@ -95,7 +98,41 @@ const SAVE_DAY_ROUTINES: Record<keyof typeof DATA, Routine[]> = {
   Empty: [],
 };
 
-const VIEWS = ['home', 'editor', 'routine', 'day', 'save-day'] as const;
+/** A workout finished from one day of a routine. */
+function finishedDay(routine: Routine, dayIndex: number, startedAt: Date) {
+  const done = routine.days[dayIndex];
+
+  return PastWorkout.parse({
+    id: id(9000),
+    startedAt: startedAt.getTime(),
+    finishedAt: startedAt.getTime() + 48 * 60_000,
+    exerciseIds: done?.exercises.map((exercise) => exercise.exerciseId) ?? [],
+    routineDay: {
+      routineId: routine.id,
+      dayId: done?.id,
+      routineName: routine.name,
+      dayName: done?.name,
+    },
+  });
+}
+
+/** When a 48-minute workout that has just finished started. */
+const JUST_NOW = new Date(Date.now() - 48 * 60_000);
+
+/** Demo did its first day last week, and Worst its last day in another year, so the long first day is next again. */
+const FINISHED: Record<keyof typeof DATA, PastWorkout[]> = {
+  Demo: [finishedDay(demo, 0, new Date(Date.now() - 7 * 24 * 3_600_000))],
+  Worst: [finishedDay(worst, MAX_DAYS - 1, new Date(2025, 8, 24, 18))],
+  Empty: [],
+};
+
+const HOME_ROUTINES: Record<keyof typeof DATA, Routine[]> = {
+  Demo: [demo, lone],
+  Worst: [{ ...worst, currentSince: 1 }, demo],
+  Empty: [lone],
+};
+
+const VIEWS = ['home', 'done', 'editor', 'routine', 'day', 'save-day'] as const;
 
 /** Dev only: compound://dev-fixtures?fixture=routines&routineView=<view>&routineData=<Demo|Worst|Empty>. */
 export function RoutineFixtures() {
@@ -112,6 +149,8 @@ export function RoutineFixtures() {
   const day = routine.days[0];
   const [step, setStep] = useState<EditorStep>('days');
   const [editorDay, setEditorDay] = useState<RoutineDayId | null>(null);
+  const [active, setActive] = useState(data === 'Empty');
+  const [menuOpen, setMenuOpen] = useState(false);
   const shownDay = draft.days.find((candidate) => candidate.id === editorDay) ?? draft.days[0];
   const edit = (change: RoutineEdit) => setDraft((current) => applyRoutineEdit(current, change));
 
@@ -127,6 +166,7 @@ export function RoutineFixtures() {
             onPress={() => {
               router.setParams({ routineData: label });
               setDraft(DATA[label]);
+              setActive(label === 'Empty');
             }}
           />
         ))}
@@ -143,17 +183,22 @@ export function RoutineFixtures() {
           onClose={() => {}}
         />
       ) : null}
-      {view === 'home' ? (
+      {view === 'home' || view === 'done' ? (
         <TabScreen title="Train">
           <TrainHome
             disabled={false}
             starting={false}
+            startingDay={null}
             onStart={() => {}}
-            routines={{ kind: 'ready', routines: routine === demo ? [demo] : [routine, demo] }}
+            onStartDay={() => {}}
+            routines={{ kind: 'ready', routines: HOME_ROUTINES[data] }}
             onNewRoutine={() => {}}
             onOpenRoutine={() => {}}
             onRetryRoutines={() => {}}
-            past={{ kind: 'ready', workouts: [] }}
+            past={{
+              kind: 'ready',
+              workouts: view === 'done' ? [finishedDay(DATA[data], 0, JUST_NOW)] : FINISHED[data],
+            }}
             onOpenPast={() => {}}
             onRetryPast={() => {}}
             records={noPersonalRecords}
@@ -182,12 +227,35 @@ export function RoutineFixtures() {
         />
       ) : null}
       {view === 'routine' ? (
-        <RoutinePage
-          routine={routine}
-          addDayDisabled={routine.days.length >= MAX_DAYS}
-          onOpenDay={() => {}}
-          onAddDay={() => {}}
-        />
+        <View style={{ flex: 1 }}>
+          <Button
+            palette={palette}
+            label="Routine options"
+            variant="quiet"
+            onPress={() => setMenuOpen(true)}
+          />
+          <RoutinePage
+            routine={draft}
+            key={data}
+            nextDayId={active ? (nextWorkoutDay(draft, FINISHED[data])?.day.id ?? null) : null}
+            refused={data === 'Worst' ? 'move' : null}
+            addDayDisabled={draft.days.length >= MAX_DAYS}
+            onOpenDay={() => {}}
+            onMoveDay={(dayId, to) => edit({ kind: 'move-day', dayId, to })}
+            onAddDay={() => {}}
+          />
+          <RoutineMenu
+            active={active}
+            visible={menuOpen}
+            top={0}
+            onAction={(action) => {
+              if (action === 'set-active') {
+                setActive(true);
+              }
+            }}
+            onDismiss={() => setMenuOpen(false)}
+          />
+        </View>
       ) : null}
       {view === 'day' && day !== undefined ? (
         <DayPage

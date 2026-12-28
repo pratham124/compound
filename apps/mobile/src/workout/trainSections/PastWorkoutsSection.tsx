@@ -24,6 +24,7 @@ import { sectionStyles } from './sectionStyles.ts';
 import { WorkoutDot, type Arrival } from './WorkoutDot.tsx';
 
 const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
+const shortWeekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
 
 type PastWorkoutsSectionProps = {
   past: PastWorkoutsState;
@@ -127,18 +128,33 @@ export function PastWorkoutsSection({
   );
 }
 
+/** Named by the routine day it was started from, or by its weekday when it was an empty workout. */
 function WeekWorkout({ workout, onOpen }: { workout: PastWorkout; onOpen: (day: DayKey) => void }) {
   const started = new Date(workout.startedAt);
-  const name = weekday.format(started);
+  const day = weekday.format(started);
   const time = durationText(workout);
   const exercises = workout.exerciseIds.map(useCatalogue().nameOf);
+  const from = workout.routineDay;
+
+  const { title, summary, spoken } =
+    from === null
+      ? {
+          title: day,
+          summary: exercises.length === 0 ? 'No exercises' : exercises.join(', '),
+          spoken: `${day}, ${plural(exercises.length, 'exercise')}`,
+        }
+      : {
+          title: from.dayName,
+          summary: `${shortWeekday.format(started)}, ${from.routineName}`,
+          spoken: `${from.dayName}, ${day}, ${from.routineName}`,
+        };
 
   return (
     <LinkRow
-      title={name}
-      summary={exercises.length === 0 ? 'No exercises' : exercises.join(', ')}
+      title={title}
+      summary={summary}
       value={time}
-      accessibilityLabel={`${name}, ${plural(exercises.length, 'exercise')}, ${time}`}
+      accessibilityLabel={`${spoken}, ${time}`}
       onPress={() => onOpen(dayOf(started))}
     />
   );

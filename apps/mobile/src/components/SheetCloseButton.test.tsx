@@ -3,22 +3,22 @@ import { AccessibilityInfo } from 'react-native';
 
 import { colors, glassEdge, press } from '../theme/tokens.ts';
 import { liquidGlassSupport } from './GlassIconButton.tsx';
-import { HeaderBackButton, SheetEditButton } from './SheetCloseButton.tsx';
+import { HeaderBackButton, HeaderMenuButton } from './SheetCloseButton.tsx';
 
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('SheetEditButton', () => {
+describe('HeaderMenuButton', () => {
   it('omits inner simulated glass when iOS Liquid Glass is available so the native header does not double-glass', async () => {
     jest.spyOn(liquidGlassSupport, 'isLiquidGlassAvailable').mockReturnValue(true);
     jest.spyOn(liquidGlassSupport, 'isGlassEffectAPIAvailable').mockReturnValue(true);
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 
-    await render(<SheetEditButton label="Edit routine" onPress={jest.fn()} />);
+    await render(<HeaderMenuButton label="Routine options" onPress={jest.fn()} />);
     await act(async () => undefined);
 
-    const button = screen.getByRole('button', { name: 'Edit routine' });
+    const button = screen.getByRole('button', { name: 'Routine options' });
 
     await fireEvent(button, 'pressIn');
     const shell = button.children[0];
@@ -32,9 +32,9 @@ describe('SheetEditButton', () => {
     jest.spyOn(liquidGlassSupport, 'isLiquidGlassAvailable').mockReturnValue(false);
     jest.spyOn(liquidGlassSupport, 'isGlassEffectAPIAvailable').mockReturnValue(false);
 
-    await render(<SheetEditButton label="Edit routine" onPress={jest.fn()} />);
+    await render(<HeaderMenuButton label="Routine options" onPress={jest.fn()} />);
 
-    const button = screen.getByRole('button', { name: 'Edit routine' });
+    const button = screen.getByRole('button', { name: 'Routine options' });
     const shell = button.children[0];
 
     expect(shell).toHaveStyle({

@@ -1,8 +1,8 @@
 import { Exercise, UserId } from '@compound/contracts';
 
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
-import { RoutineDay } from '../routines/routine.ts';
-import { Workout, WorkoutId } from './workout.ts';
+import { RoutineDay, RoutineId } from '../routines/routine.ts';
+import { Workout, WorkoutId, WorkoutRoutineDay } from './workout.ts';
 import { workoutFromDay } from './workoutFromDay.ts';
 import { mostRepsOf, weightsOf } from './personalRecords.ts';
 import { createWorkoutStore } from './workoutStore.ts';
@@ -354,7 +354,14 @@ it("lists this person's finished workouts by when they started, newest first, wi
     await migrateLocalDatabase(db);
     const store = createWorkoutStore(db, person);
 
-    await store.save(logged('20', { startedAt: 1000, finishedAt: 9000 }));
+    const routineDay = WorkoutRoutineDay.parse({
+      routineId: '00000000-0000-7000-8000-000000000031',
+      dayId: '00000000-0000-7000-8000-000000000032',
+      routineName: 'Upper/lower',
+      dayName: 'Upper',
+    });
+
+    await store.save({ ...logged('20', { startedAt: 1000, finishedAt: 9000 }), routineDay });
     await store.save({ ...logged('21', { startedAt: 3000, finishedAt: 4000 }), exercises: [] });
     await store.save(logged('22', { startedAt: 5000, finishedAt: null }));
     await createWorkoutStore(db, other).save(logged('23', { startedAt: 2000, finishedAt: 2500 }));
@@ -364,15 +371,41 @@ it("lists this person's finished workouts by when they started, newest first, wi
         id: '00000000-0000-4000-8000-000000000021',
         startedAt: 3000,
         finishedAt: 4000,
+        routineDay: null,
         exerciseIds: [],
       },
       {
         id: '00000000-0000-4000-8000-000000000020',
         startedAt: 1000,
         finishedAt: 9000,
+        routineDay,
         exerciseIds: ['Pushups', 'Pullups'],
       },
     ]);
+  } finally {
+    native.close();
+  }
+});
+
+it('still reads a workout saved before its routine day was kept, as one with none', async () => {
+  const { native, db } = openTestDatabase();
+
+  try {
+    await migrateLocalDatabase(db);
+    const finished = { ...workout, finishedAt: 6000 };
+    const { routineDay: _added, ...before } = finished;
+
+    await db.runAsync(
+      'INSERT INTO workouts (id, user_id, finished_at, body) VALUES (?, ?, ?, ?)',
+      workout.id,
+      person,
+      6000,
+      JSON.stringify(before),
+    );
+    const store = createWorkoutStore(db, person);
+
+    expect((await store.past()).map((past) => past.routineDay)).toEqual([null]);
+    expect(await store.byId(workout.id)).toEqual({ ...before, routineDay: null });
   } finally {
     native.close();
   }
@@ -398,6 +431,7 @@ it('counts only the ticked sets of a workout started from a routine day, never i
     const started = workoutFromDay({
       id: WorkoutId.parse('00000000-0000-7000-8000-000000000399'),
       startedAt: 1000,
+      routine: { id: RoutineId.parse('00000000-0000-7000-8000-000000000300'), name: 'Push pull' },
       day,
       unit: 'kg',
       newId: () => `00000000-0000-7000-8000-000000000${n++}`,
