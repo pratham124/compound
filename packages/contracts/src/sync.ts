@@ -22,6 +22,7 @@ export const SyncChange = z.object({
   kind: z.string().min(1).max(40),
   itemId: z.string().max(64),
   changedAt: z.number(),
+  /** Null deletes the item, for good: a delete wins over every edit, even a later one. */
   body: z.unknown(),
 });
 
@@ -88,6 +89,7 @@ export const SyncPulledItem = z.object({
   itemId: UuidV7,
   changedAt: z.number().int(),
   key: SyncKey,
+  /** Null when that change deleted the item. */
   body: z.unknown(),
 });
 

@@ -17,6 +17,11 @@ export type SyncKind<Body> = {
   body: z.ZodType<Body>;
   write: (query: UserQuery, item: SyncTarget & { body: Body }) => Promise<void>;
   /**
+   * Deletes the stored item, which may never have arrived. Runs like `write`, for a delete that has already won; no
+   * `write` follows it. Left out by a kind whose items can't be deleted, whose deletes are refused as `invalid-body`.
+   */
+  remove?: SyncWrite;
+  /**
    * A SQL expression giving the stored item as one json value shaped like `body`, for the `sync_versions` row `v`
    * (`v.user_id`, `v.item_id`). It runs inside the download's single statement, so the item and the change that won it
    * come from one snapshot.
@@ -28,6 +33,7 @@ export type SyncKind<Body> = {
 export type RegisteredKind = {
   kind: string;
   change: z.ZodType<SyncWrite>;
+  remove: SyncWrite | null;
   storedBody: string;
   stored: z.ZodType<unknown>;
 };
@@ -36,6 +42,7 @@ export function defineSyncKind<Body>({
   kind,
   body,
   write,
+  remove,
   storedBody,
 }: SyncKind<Body>): RegisteredKind {
   return {
@@ -45,6 +52,7 @@ export function defineSyncKind<Body>({
         (query, target) =>
           write(query, { ...target, body: parsed }),
     ),
+    remove: remove ?? null,
     storedBody,
     stored: body,
   };

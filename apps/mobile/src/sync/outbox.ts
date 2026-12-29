@@ -5,12 +5,20 @@ import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import type { NoNewerChangeHere } from './kinds.ts';
 
 const OutboxRow = z
-  .object({ key: SyncKey, kind: z.string(), item_id: z.string(), changed_at: z.number().int() })
-  .transform(({ key, kind, item_id, changed_at }) => ({
+  .object({
+    key: SyncKey,
+    kind: z.string(),
+    item_id: z.string(),
+    changed_at: z.number().int(),
+    deleted: z.number(),
+  })
+  .transform(({ key, kind, item_id, changed_at, deleted }) => ({
     key,
     kind,
     itemId: item_id,
     changedAt: changed_at,
+    /** The item has been deleted, so the row uploads the delete. */
+    deleted: deleted === 1,
   }));
 
 export type OutboxRow = z.infer<typeof OutboxRow>;
@@ -20,7 +28,9 @@ export function createOutbox(db: LocalDatabase, userId: UserId) {
   return {
     async pending(limit: number): Promise<OutboxRow[]> {
       const rows = await db.getAllAsync(
-        'SELECT key, kind, item_id, changed_at FROM sync_outbox WHERE user_id = ? AND rejected_reason IS NULL ORDER BY key LIMIT ?',
+        `SELECT key, kind, item_id, changed_at,
+          EXISTS (SELECT 1 FROM sync_deleted AS d WHERE d.user_id = o.user_id AND d.kind = o.kind AND d.item_id = o.item_id) AS deleted
+        FROM sync_outbox AS o WHERE user_id = ? AND rejected_reason IS NULL ORDER BY key LIMIT ?`,
         userId,
         limit,
       );

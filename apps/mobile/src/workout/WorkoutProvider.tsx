@@ -3,6 +3,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +19,7 @@ import { uuidv7 } from '../localDatabase/uuidv7.ts';
 import type { LastTimes } from './lastTime.ts';
 import type { PastWorkoutsState } from './pastWorkouts.ts';
 import type { PersonalRecords } from './personalRecords.ts';
+import { PastWorkoutDraftProvider } from './PastWorkoutDraftProvider.tsx';
 import { workoutFromDay, type DayToStart } from './workoutFromDay.ts';
 import { pickExercise } from './pickExercise.ts';
 import { useLastTimes } from './useLastTimes.ts';
@@ -31,6 +33,7 @@ import { applyWorkoutEdit, type WorkoutEdit } from './workoutEdit.ts';
 import { removeWorkoutItem, type WorkoutRemoval } from './workoutRemoval.ts';
 import { WorkoutStatusContext, type WorkoutStatus } from './workoutStatus.ts';
 import type { WorkoutStore } from './workoutStore.ts';
+import { onWorkoutsDownloaded } from './workoutSyncKind.ts';
 
 type WorkoutActions = {
   state: WorkoutState;
@@ -50,7 +53,14 @@ type WorkoutActions = {
   retry: () => void;
   finish: () => Promise<WorkoutId | null>;
   findWorkout: (id: WorkoutId) => Promise<Workout | null>;
+  /** Saves an edited finished workout and refreshes the calendar, PRs and last time. */
+  savePast: (workout: Workout) => Promise<PastSave>;
+  /** Deletes a finished workout for good, with the same refresh; false when the database refused it. */
+  deletePast: (id: WorkoutId) => Promise<boolean>;
 };
+
+/** `gone`: this phone no longer has the workout, because it was deleted here or on another device. */
+export type PastSave = 'saved' | 'gone' | 'not-saved';
 
 const WorkoutContext = createContext<WorkoutActions | null>(null);
 
@@ -117,6 +127,8 @@ type AccountWorkoutsProps = {
 export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorkoutsProps) {
   const kickSync = useSyncKick();
   const [attempt, setAttempt] = useState(0);
+  /** Bumped when a finished workout changes, so only what is worked out from them is read again. */
+  const [pastChanges, setPastChanges] = useState(0);
   const [focus, setFocus] = useState<WorkoutExerciseId | null>(null);
   // The workout lives in three places: latestWorkout (newest; actions read it so a fast second edit builds on the first),
   // state.active (what is rendered) and the database (what survives a restart). The save queue's version counters track the gap between memory and the database.
@@ -133,17 +145,20 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     refreshUnits,
   });
 
+  // Both only go up, so the sum changes whenever either does.
+  const historyAttempt = attempt + pastChanges;
+
   const lastTimes = useLastTimes({
     store,
     active: state.kind === 'ready' ? state.active : null,
-    attempt,
+    attempt: historyAttempt,
   });
 
   const history = {
     store,
     ready: state.kind === 'ready',
     idle: state.kind === 'ready' && state.active === null,
-    attempt,
+    attempt: historyAttempt,
   };
 
   const records = useRecords(history);
@@ -314,6 +329,63 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
     [],
   );
 
+  useEffect(
+    () =>
+      onWorkoutsDownloaded((downloadedUserId) => {
+        if (downloadedUserId === userId) {
+          setPastChanges((n) => n + 1);
+        }
+      }),
+    [userId],
+  );
+
+  const pastChanged = useCallback(() => {
+    latestKickSync.current();
+    setPastChanges((n) => n + 1);
+  }, [latestKickSync]);
+
+  const savePast = useCallback(
+    async (workout: Workout): Promise<PastSave> => {
+      const opened = store.current;
+      const { finishedAt } = workout;
+
+      if (opened === null || finishedAt === null) {
+        return 'not-saved';
+      }
+
+      try {
+        const saved = await opened.replaceFinished({ ...workout, finishedAt });
+
+        pastChanged();
+
+        return saved ? 'saved' : 'gone';
+      } catch {
+        return 'not-saved';
+      }
+    },
+    [pastChanged],
+  );
+
+  const deletePast = useCallback(
+    async (id: WorkoutId) => {
+      const opened = store.current;
+
+      if (opened === null) {
+        return false;
+      }
+
+      try {
+        await opened.removeFinished(id);
+        pastChanged();
+
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [pastChanged],
+  );
+
   const { saving, error } = saves;
 
   const actions = useMemo<WorkoutActions>(
@@ -334,6 +406,8 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       retry,
       finish,
       findWorkout,
+      savePast,
+      deletePast,
     }),
     [
       state,
@@ -352,6 +426,8 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
       retry,
       finish,
       findWorkout,
+      savePast,
+      deletePast,
     ],
   );
 
@@ -362,7 +438,9 @@ export function AccountWorkouts({ children, userId, refreshUnits }: AccountWorko
 
   return (
     <WorkoutContext value={actions}>
-      <WorkoutStatusContext value={status}>{children}</WorkoutStatusContext>
+      <WorkoutStatusContext value={status}>
+        <PastWorkoutDraftProvider>{children}</PastWorkoutDraftProvider>
+      </WorkoutStatusContext>
     </WorkoutContext>
   );
 }

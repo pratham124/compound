@@ -1,4 +1,4 @@
-import { bodyRejection, SYNC_KIND_WORKOUT, WorkoutBody } from '@compound/contracts';
+import { bodyRejection, SYNC_KIND_WORKOUT, WorkoutBody, type UserId } from '@compound/contracts';
 import { z } from 'zod';
 
 import type { SyncKind } from '../sync/kinds.ts';
@@ -66,8 +66,24 @@ function receiveUnless(condition: string) {
       WHERE workouts.user_id = excluded.user_id AND workouts.finished_at IS NOT NULL`;
 }
 
+const downloadedListeners = new Set<(userId: UserId) => void>();
+
+/** Calls `listener` whenever a download has stored or deleted workouts for an account. Returns its unsubscribe. */
+export function onWorkoutsDownloaded(listener: (userId: UserId) => void) {
+  downloadedListeners.add(listener);
+
+  return () => {
+    downloadedListeners.delete(listener);
+  };
+}
+
 export const workoutSyncKind: SyncKind = {
   kind: SYNC_KIND_WORKOUT,
+  onDownloaded: (userId) => {
+    for (const listener of downloadedListeners) {
+      listener(userId);
+    }
+  },
   load: async (db, { userId, itemId }) => {
     const rows = await db.getAllAsync(
       'SELECT body FROM workouts WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL',

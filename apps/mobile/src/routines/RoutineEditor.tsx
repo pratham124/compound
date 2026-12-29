@@ -22,6 +22,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { CircleButton, ClayButton } from '../components/ClayButton.tsx';
+import { chrome } from '../components/editorChrome.ts';
 import {
   SheetBackButton,
   SheetButtonSpacer,
@@ -35,7 +36,6 @@ import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
 import { DayPanel, SCROLL_BAND_HEIGHT } from './DayPanel.tsx';
 import { DayTabs, didExistingOrderChange } from './DayTabs.tsx';
-import { chrome } from './editorChrome.ts';
 import { stepSlide } from './editorMotion.ts';
 import { NameStep, RenameButton, StepDots } from './NameStep.tsx';
 import {

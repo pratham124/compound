@@ -9,6 +9,7 @@ import { workoutsFinishedIndexMigration } from './migrations/0008-workouts-finis
 import { routinesMigration } from './migrations/0009-routines.ts';
 import { routineSyncMigration } from './migrations/0010-routine-sync.ts';
 import { customExercisesMigration } from './migrations/0011-custom-exercises.ts';
+import { syncDeletedMigration } from './migrations/0012-sync-deleted.ts';
 
 export type LocalDatabase = {
   execAsync: (sql: string) => Promise<void>;
@@ -30,6 +31,7 @@ export const migrations: readonly LocalMigration[] = [
   routinesMigration,
   routineSyncMigration,
   customExercisesMigration,
+  syncDeletedMigration,
 ];
 
 export async function migrateLocalDatabase(db: LocalDatabase, steps = migrations) {

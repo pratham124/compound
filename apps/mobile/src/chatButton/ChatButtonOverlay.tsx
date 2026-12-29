@@ -4,6 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
+import { usePastWorkoutDraft } from '../workout/PastWorkoutDraftProvider.tsx';
 import { useWorkoutStatus } from '../workout/workoutStatus.ts';
 import { ChatButton } from './ChatButton.tsx';
 import { chatSourceFromScreen } from './chatSource.ts';
@@ -20,6 +21,7 @@ export function ChatButtonOverlay() {
   const { width, height } = useWindowDimensions();
   const keyboardVisible = useKeyboardVisible();
   const workout = useWorkoutStatus();
+  const editingPast = usePastWorkoutDraft().draft !== null;
   const reduceMotion = useReduceMotion();
   const [position, setPosition] = useState<ButtonPosition | null>(null);
   const [entranceSpent, setEntranceSpent] = useState(false);
@@ -46,7 +48,7 @@ export function ChatButtonOverlay() {
 
   const screen = screenFromPathname(pathname);
 
-  const presence = chatButtonPresence({ screen, keyboardVisible, workout });
+  const presence = chatButtonPresence({ screen, keyboardVisible, workout, editingPast });
 
   if (position === null || presence === 'removed') {
     return null;

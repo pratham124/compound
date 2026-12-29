@@ -61,13 +61,15 @@ const failures = [];
 
 await ensureJar();
 
-const main = tlc('OfflineReplay.cfg');
+for (const config of ['OfflineReplay.cfg', 'Deletes.cfg']) {
+  const output = tlc(config);
 
-if (main.includes('Model checking completed. No error has been found.')) {
-  console.log('PASS model: OfflineReplay.cfg (the code as it is)');
-} else {
-  failures.push('model');
-  console.log(`FAIL model: OfflineReplay.cfg\n${main.split('\n').slice(-60).join('\n')}`);
+  if (output.includes('Model checking completed. No error has been found.')) {
+    console.log(`PASS model: ${config} (the code as it is)`);
+  } else {
+    failures.push(config);
+    console.log(`FAIL model: ${config}\n${output.split('\n').slice(-60).join('\n')}`);
+  }
 }
 
 for (const name of readdirSync(join(here, 'broken')).filter((file) => file.endsWith('.cfg')).sort()) {
@@ -84,24 +86,24 @@ for (const name of readdirSync(join(here, 'broken')).filter((file) => file.endsW
 }
 
 if (!process.argv.includes('--model-only')) {
-  const test = spawnSync(process.execPath, ['--env-file=../../.env.example', '--env-file-if-exists=../../.env', '--test', 'src/workouts/lastWriteWins.test.ts'], { cwd: join(repo, 'apps', 'server'), encoding: 'utf8' });
+  const test = spawnSync(process.execPath, ['--env-file=../../.env.example', '--env-file-if-exists=../../.env', '--test', 'src/workouts/lastWriteWins.test.ts', 'src/workouts/deleteWorkout.test.ts'], { cwd: join(repo, 'apps', 'server'), encoding: 'utf8' });
 
   if (test.status === 0) {
-    console.log('PASS real code: apps/server/src/workouts/lastWriteWins.test.ts (generated replays against Postgres)');
+    console.log('PASS real code: lastWriteWins.test.ts and deleteWorkout.test.ts in apps/server/src/workouts/ (generated replays and deletes against Postgres)');
   } else {
     failures.push('real code');
-    console.log(`FAIL real code: apps/server/src/workouts/lastWriteWins.test.ts\n${`${test.stdout}${test.stderr}`.split('\n').slice(-40).join('\n')}`);
+    console.log(`FAIL real code: lastWriteWins.test.ts or deleteWorkout.test.ts in apps/server/src/workouts/\n${`${test.stdout}${test.stderr}`.split('\n').slice(-40).join('\n')}`);
   }
 }
 
 // Through pnpm, so jest resolves the app's own babel-jest; a shell, because pnpm is a .cmd on Windows.
-const download = spawnSync('pnpm exec jest src/sync/download.test.ts', { cwd: join(repo, 'apps', 'mobile'), encoding: 'utf8', shell: true });
+const download = spawnSync('pnpm exec jest src/sync/download.test.ts src/sync/deletedItems.test.ts', { cwd: join(repo, 'apps', 'mobile'), encoding: 'utf8', shell: true });
 
 if (download.status === 0) {
-  console.log('PASS real code: apps/mobile/src/sync/download.test.ts (generated downloads into the phone database)');
+  console.log('PASS real code: download.test.ts and deletedItems.test.ts in apps/mobile/src/sync/ (generated downloads and deletes on phone databases)');
 } else {
   failures.push('real code: download');
-  console.log(`FAIL real code: apps/mobile/src/sync/download.test.ts\n${`${download.stdout}${download.stderr}`.split('\n').slice(-40).join('\n')}`);
+  console.log(`FAIL real code: download.test.ts or deletedItems.test.ts in apps/mobile/src/sync/\n${`${download.stdout}${download.stderr}`.split('\n').slice(-40).join('\n')}`);
 }
 
 process.exit(failures.length === 0 ? 0 : 1);

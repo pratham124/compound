@@ -159,6 +159,7 @@ All evidence lives in `$EVIDENCE_DIR` (`$HOME/compound-verify-evidence/<run id>/
   docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select u.email, p.units, p.time_zone, p.time_zone_is_fallback from users u left join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/<feature>-db.txt"
   ```
   The profile row is created lazily on the first `GET /me/profile` when Settings opens, so right after sign-in the `left join` shows null profile columns until Settings loads.
+- **Deleted workouts:** neither the server nor the phone keeps a `workouts` row for one. The proof that it was deleted, not just missing, is its `sync_versions` row on the server with `deleted = true`, and its `sync_deleted` row on the phone.
 - **Local SQLite check (workouts):** Copy `compound.db`, `compound.db-wal`, and `compound.db-shm` via `adb exec-out run-as com.pratham124.compound cat files/SQLite/<file>` into `$EVIDENCE_DIR` and query the copy read-only. Never modify database rows or call APIs with `curl` to fabricate state.
 - **iPhone checks:** Explicitly list every unchecked item from the driven feature files' Gotchas section as an iPhone-only check.
 

@@ -6,12 +6,13 @@ const lifting: WorkoutStatus = { kind: 'in-progress' };
 
 function presence(
   screen: Screen,
-  overrides: { keyboardVisible?: boolean; workout?: WorkoutStatus } = {},
+  overrides: { keyboardVisible?: boolean; workout?: WorkoutStatus; editingPast?: boolean } = {},
 ) {
   return chatButtonPresence({
     screen,
     keyboardVisible: overrides.keyboardVisible ?? false,
     workout: overrides.workout ?? idle,
+    editingPast: overrides.editingPast ?? false,
   });
 }
 
@@ -48,6 +49,14 @@ describe('screenFromPathname', () => {
       kind: 'task',
       task: 'workout-finished',
     });
+    expect(screenFromPathname('/train/edit-workout')).toEqual({
+      kind: 'task',
+      task: 'edit-workout',
+    });
+    expect(screenFromPathname('/train/add-exercise')).toEqual({
+      kind: 'task',
+      task: 'edit-workout',
+    });
   });
 
   it('treats any other route as a plain screen', () => {
@@ -76,7 +85,13 @@ describe('chatButtonPresence', () => {
     );
   });
 
-  it.each(['set-up-budgets', 'new-routine', 'workout-finished'] as const)(
+  it('removes it while a past workout is being edited, on an exercise page opened from there too', () => {
+    expect(presence(screenFromPathname('/exercises/Barbell_Squat'), { editingPast: true })).toBe(
+      'removed',
+    );
+  });
+
+  it.each(['set-up-budgets', 'new-routine', 'workout-finished', 'edit-workout'] as const)(
     'removes it on the %s task screen',
     (task) => {
       expect(presence({ kind: 'task', task })).toBe('removed');

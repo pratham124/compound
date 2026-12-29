@@ -6,6 +6,7 @@ export const TASK_SCREENS = [
   'new-routine',
   'new-exercise',
   'workout-finished',
+  'edit-workout',
 ] as const;
 
 export type TaskScreen = (typeof TASK_SCREENS)[number];
@@ -23,6 +24,7 @@ const TASK_PATHS: Record<TaskScreen, readonly string[]> = {
   'new-routine': ['/train/new-routine', '/train/routine-exercise'],
   'new-exercise': ['/exercises/new'],
   'workout-finished': ['/train/workout-finished', '/train/save-day'],
+  'edit-workout': ['/train/edit-workout', '/train/add-exercise'],
 };
 
 export function screenFromPathname(pathname: string): Screen {
@@ -81,8 +83,10 @@ export function chatButtonPresence(state: {
   screen: Screen;
   keyboardVisible: boolean;
   workout: WorkoutStatus;
+  /** A finished workout is open in the editor, perhaps under an exercise's page, which has the same path wherever it's opened from. */
+  editingPast: boolean;
 }): ChatButtonPresence {
-  if (state.workout.kind === 'in-progress') {
+  if (state.workout.kind === 'in-progress' || state.editingPast) {
     return 'removed';
   }
 

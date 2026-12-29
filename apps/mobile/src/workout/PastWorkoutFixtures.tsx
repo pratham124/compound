@@ -1,10 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { bundledCatalogue } from '../exercises/catalogue.ts';
 import { useNow } from '../today/useNow.ts';
+import { EditWorkout } from './EditWorkout.tsx';
+import { applyPastWorkoutEdit } from './pastWorkoutEdit.ts';
 import { PastWorkout, type PastWorkoutsState } from './pastWorkouts.ts';
 import { PastWorkouts } from './PastWorkouts.tsx';
 import { Workout } from './workout.ts';
+import { removeWorkoutItem } from './workoutRemoval.ts';
 
 let nextId = 0;
 
@@ -149,6 +152,54 @@ export function usePastWorkoutFixture(selected: string) {
   return { past, find };
 }
 
+/** The first workout of each: Worst has the longest names, 20 sets each and one ticked with no reps, just refused. */
+function editFixture(selected: string): Workout {
+  const none = finished({ daysAgo: 0, hour: 7, minutes: 0 }, []);
+
+  if (selected === 'Empty') {
+    return none;
+  }
+
+  const [workout = none] = selected === 'Worst' ? worstWorkouts() : demoWorkouts();
+  const [first, ...others] = workout.exercises;
+  const blank = first?.sets[0];
+
+  return selected === 'Worst' && first !== undefined && blank !== undefined
+    ? {
+        ...workout,
+        exercises: [
+          { ...first, sets: [{ ...blank, reps: '' }, ...first.sets.slice(1)] },
+          ...others,
+        ],
+      }
+    : workout;
+}
+
+/** Dev only: `compound://dev-fixtures?fixture=workout&workoutView=edit&workoutData=<Demo|Worst|Empty>` */
+export function EditWorkoutFixture({ selected }: { selected: string }) {
+  const [workout, setWorkout] = useState(() => editFixture(selected));
+
+  return (
+    <EditWorkout
+      workout={workout}
+      unit={selected === 'Worst' ? 'lb' : 'kg'}
+      dirty={selected !== 'Empty'}
+      busy={false}
+      refusal={selected === 'Worst' ? 'incomplete' : null}
+      onEdit={(edit) => setWorkout((current) => applyPastWorkoutEdit(current, edit) ?? current)}
+      onRemove={(removal) =>
+        setWorkout((current) => removeWorkoutItem(current, removal) ?? current)
+      }
+      onAddExercise={() => {}}
+      focus={null}
+      onFocusHandled={() => {}}
+      onSave={() => {}}
+      onDelete={() => {}}
+      onClose={() => {}}
+    />
+  );
+}
+
 /** Dev only: `compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Worst` */
 export function PastWorkoutFixture({ selected }: { selected: string }) {
   const { past, find } = usePastWorkoutFixture(selected);
@@ -162,6 +213,7 @@ export function PastWorkoutFixture({ selected }: { selected: string }) {
       initialDay={null}
       find={find}
       onRetry={() => {}}
+      onEdit={() => {}}
     />
   );
 }

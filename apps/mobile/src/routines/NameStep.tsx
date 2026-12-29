@@ -9,19 +9,19 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
 import { ClayButton } from '../components/ClayButton.tsx';
 import { GlassButton } from '../components/GlassIconButton.tsx';
+import { PencilIcon } from '../components/PencilIcon.tsx';
 import {
   SHEET_BUTTON_SIZE,
   SheetBackButton,
   SheetButtonSpacer,
   SheetCloseButton,
 } from '../components/SheetCloseButton.tsx';
+import { chrome } from '../components/editorChrome.ts';
 import { layout, space, type } from '../theme/tokens.ts';
 import { useAppearance } from '../theme/useAppearance.ts';
-import { chrome } from './editorChrome.ts';
 import { NAME_MAX } from './routine.ts';
 import type { EditorStep } from './RoutineEditor.tsx';
 
@@ -180,15 +180,7 @@ export function RenameButton({ name, onPress }: { name: string; onPress: () => v
       <Text numberOfLines={1} style={[type.body, styles.renameLabel, { color: palette.label }]}>
         {name.trim() || 'Untitled'}
       </Text>
-      <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
-        <Path
-          d="M4 20h4L19 9l-4-4L4 16z"
-          fill="none"
-          stroke={palette.secondary}
-          strokeWidth={2}
-          strokeLinejoin="round"
-        />
-      </Svg>
+      <PencilIcon size={14} />
     </GlassButton>
   );
 }
