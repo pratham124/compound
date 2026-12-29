@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, Text } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -35,10 +36,19 @@ export type HoldToConfirmRowProps = {
   onPressStart: () => void;
 };
 
-const hold = (durationMs: number) => ({ duration: durationMs, easing: Easing.linear });
+// ReduceMotion.Never: the hold duration is the confirmation gate; Reduce Motion swaps the sweep for a fade instead of collapsing the hold to 0 ms.
+const hold = (durationMs: number) => ({
+  duration: durationMs,
+  easing: Easing.linear,
+  reduceMotion: ReduceMotion.Never,
+});
 
 // Slow while the person is deciding, fast when they let go.
-const release = { duration: motion.holdReleaseMs, easing: Easing.bezier(...press.easing) };
+const release = {
+  duration: motion.holdReleaseMs,
+  easing: Easing.bezier(...press.easing),
+  reduceMotion: ReduceMotion.Never,
+};
 
 /**
  * A button row that fills from the left while it is held and confirms when the fill reaches the end. The fill moves

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 type DragStart = { key: string; fromIndex: number };
@@ -69,7 +69,41 @@ function Grid<I>(props: GridProps<I>) {
 }
 
 function Flex(props: SortableCallbacks & { children: ReactNode }) {
-  rendered.flex = props;
+  // Real Sortable.Flex reads child keys via React.Children.toArray, which prefixes explicit keys with ".$".
+  const keys = Children.toArray(props.children).flatMap((child) =>
+    isValidElement(child) && child.key !== null ? [child.key] : [],
+  );
+
+  const resolveKey = (key: string, fromIndex: number) => keys[fromIndex] ?? key;
+
+  const { onDragStart, onDragMove, onOrderChange, onDragEnd, sortEnabled } = props;
+  const callbacks: SortableCallbacks = {};
+
+  if (sortEnabled !== undefined) {
+    callbacks.sortEnabled = sortEnabled;
+  }
+
+  if (onDragStart !== undefined) {
+    callbacks.onDragStart = (params) =>
+      onDragStart({ ...params, key: resolveKey(params.key, params.fromIndex) });
+  }
+
+  if (onDragMove !== undefined) {
+    callbacks.onDragMove = (params) =>
+      onDragMove({ ...params, key: resolveKey(params.key, params.fromIndex) });
+  }
+
+  if (onOrderChange !== undefined) {
+    callbacks.onOrderChange = (params) =>
+      onOrderChange({ ...params, key: resolveKey(params.key, params.fromIndex) });
+  }
+
+  if (onDragEnd !== undefined) {
+    callbacks.onDragEnd = (params) =>
+      onDragEnd({ ...params, key: resolveKey(params.key, params.fromIndex) });
+  }
+
+  rendered.flex = callbacks;
 
   return <View style={{ flexDirection: 'row' }}>{props.children}</View>;
 }

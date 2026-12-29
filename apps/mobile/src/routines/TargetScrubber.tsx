@@ -47,6 +47,16 @@ type TargetScrubberProps = {
 export const SLOT = 46;
 const PILL_HEIGHT = 40;
 const TRACK_HEIGHT = 52;
+const SLOT_MAX_FONT_SCALE = 1.4;
+
+// adjustsFontSizeToFit is iOS-only, so three-digit numbers use a smaller size and tighter cap to fit inside SLOT on Android too.
+const THREE_DIGIT_FONT_SIZE = 16;
+const THREE_DIGIT_LINE_HEIGHT = 20;
+const THREE_DIGIT_MAX_FONT_SCALE = 1.15;
+
+function slotMaxFontSizeMultiplier(number: number): number {
+  return number >= 100 ? THREE_DIGIT_MAX_FONT_SCALE : SLOT_MAX_FONT_SCALE;
+}
 
 /** Numbers drawn either side of the centre while dragging; re-windowing runs once scrolling drifts half a window away. */
 const WINDOW = 16;
@@ -128,8 +138,8 @@ function AnimatedSlotLabel({
       numberOfLines={1}
       adjustsFontSizeToFit={number >= 100}
       minimumFontScale={0.7}
-      maxFontSizeMultiplier={1.4}
-      style={[styles.slotLabel, animatedText]}
+      maxFontSizeMultiplier={slotMaxFontSizeMultiplier(number)}
+      style={[styles.slotLabel, number >= 100 ? styles.threeDigitLabel : null, animatedText]}
     >
       {number}
     </Animated.Text>
@@ -192,8 +202,8 @@ const ScrubberSlot = memo(function ScrubberSlot({
           numberOfLines={1}
           adjustsFontSizeToFit={number >= 100}
           minimumFontScale={0.7}
-          maxFontSizeMultiplier={1.4}
-          style={[styles.slotLabel, staticStyle]}
+          maxFontSizeMultiplier={slotMaxFontSizeMultiplier(number)}
+          style={[styles.slotLabel, number >= 100 ? styles.threeDigitLabel : null, staticStyle]}
         >
           {number}
         </Text>
@@ -272,9 +282,10 @@ function RestingScrubber({
               numberOfLines={1}
               adjustsFontSizeToFit={number >= 100}
               minimumFontScale={0.7}
-              maxFontSizeMultiplier={1.4}
+              maxFontSizeMultiplier={slotMaxFontSizeMultiplier(number)}
               style={[
                 styles.slotLabel,
+                number >= 100 ? styles.threeDigitLabel : null,
                 styles.restingSlot,
                 isSelected
                   ? { color: palette.onAccent, opacity: 1, transform: [{ translateX: offset }] }
@@ -707,6 +718,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   slotLabel: { ...type.title2, fontSize: 20, lineHeight: 24, fontVariant: numberVariant },
+  threeDigitLabel: { fontSize: THREE_DIGIT_FONT_SIZE, lineHeight: THREE_DIGIT_LINE_HEIGHT },
   current: { ...type.title2, fontSize: 20, lineHeight: 24, fontVariant: numberVariant },
   fade: { position: 'absolute', top: 0, bottom: 0, width: '22%' },
   typedWrap: { position: 'absolute', alignSelf: 'center' },
