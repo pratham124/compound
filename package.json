@@ -9,7 +9,8 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "oxlint --deny-warnings . && prettier --check . && node scripts/check-test-placement.mjs",
+    "lint": "oxlint --deny-warnings . && prettier --check . && node scripts/check-test-placement.mjs && node scripts/check-case-collisions.mjs",
+    "lint:fix": "oxlint --fix . && prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "stack:up": "docker compose up -d --wait",
     "stack:down": "docker compose down",

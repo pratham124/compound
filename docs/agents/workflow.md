@@ -10,7 +10,7 @@ The skills that run this workflow (`/implement`, `/review-ticket`, `/ship`) and 
 
 [Open the interactive version](https://pratham124.github.io/compound/architecture/development-workflow.html).
 
-Each ticket goes through three Claude threads in T3 Code. `/implement` builds it and stops at a handback. `/review-ticket` is Pratham's review, and ends with his commit. `/ship` takes the commit to a pull request with green CI. A milestone repeats that loop for each ticket whose blockers are closed.
+Each ticket goes through three T3 Code threads (orchestrator model from `~/.claude/agent-roles.yaml`). `/implement` builds it and stops at a handback. `/review-ticket` is Pratham's review, and ends with his commit. `/ship` takes the commit to a pull request with green CI. A milestone repeats that loop for each ticket whose blockers are closed.
 
 ## Inside `/implement`
 
@@ -18,7 +18,7 @@ Each ticket goes through three Claude threads in T3 Code. `/implement` builds it
 
 [Open the interactive version](https://pratham124.github.io/compound/architecture/ticket-orchestration.html).
 
-`/implement` is an orchestrator. It writes and reviews no code. It starts each role (builder, reviewer, re-checker) as its own T3 thread, passes reports between them, and stops whenever a decision is Pratham's. The orchestrator is always Claude, because a Neon thread with Pratham's skills loaded loses T3's tools for starting other threads.
+`/implement` is an orchestrator. It writes and reviews no code. It starts each role (builder, reviewer, re-checker) as its own T3 thread, passes reports between them, and stops whenever a decision is Pratham's. The orchestrator model and every role's default/backup live in `~/.claude/agent-roles.yaml` (`orchestrator_model` is Gemini 4 Neon by default since 2026-12-22, with Claude Opus as backup).
 
 ## One model writes, another checks
 
@@ -39,9 +39,9 @@ Each role runs as a T3 thread bound to the issue's worktree, with Full access:
 | rechecker | checks the builder's fixes once | Neon | Claude Opus |
 | ship_reviewer | reviews everything changed after `/implement`'s review | Neon | Claude Opus |
 | fixer | `/ship`'s feature files, and check and CI fixes | Claude Opus | Neon |
-| helper | lookups in `/review-ticket` | Gemini Flash | Claude Haiku |
+| helper | lookups in `/review-ticket` | Claude Haiku | Gemini Carbon |
 
-The defaults live in Pratham's `~/.claude/agent-roles.yaml`. A run can override them in plain words, such as `/implement 63 use neon for the builder`, and its first reply names each role's model. When a provider hits its usage limit, the role restarts on its backup and the handback says so. Each run records its threads in `.ticket/threads.json` and its current step in `.ticket/progress.md`, so `/review-ticket` sends changes to the thread that built the ticket and a run cut off by a limit can resume.
+The defaults live in Pratham's `~/.claude/agent-roles.yaml` (the single source of truth for every role's model and backup). A run can override them in plain words, such as `/implement 63 use neon for the builder`, and its first reply names each role's model. When a provider hits its usage limit, the role restarts on its backup and the handback says so. Each run records its threads in `.ticket/threads.json` and its current step in `.ticket/progress.md`, so `/review-ticket` sends changes to the thread that built the ticket and a run cut off by a limit can resume.
 
 Run from a Claude Code terminal instead, the roles become Claude subagents, and a Neon review falls back to one `agy` command that Pratham runs himself. Claude never runs `agy`, because section 6 of Antigravity's terms bars other software from using Pratham's Antigravity sign-in.
 

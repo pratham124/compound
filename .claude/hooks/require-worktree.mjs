@@ -8,8 +8,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
-// Agents that no-mistakes runs inside a pipeline load this repo's hooks too; never block the pipeline itself.
-if (process.env.NO_MISTAKES_GATE) process.exit(0);
 
 const target = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
 if (!target) process.exit(0);

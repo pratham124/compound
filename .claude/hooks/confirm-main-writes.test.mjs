@@ -18,9 +18,8 @@ function repoOn(branch) {
   return repo;
 }
 
-function run(command, cwd, extraEnv = {}) {
-  const env = { ...process.env, NO_MISTAKES_GATE: '', ...extraEnv };
-  return spawnSync('node', [hook], { input: JSON.stringify({ tool_input: { command }, cwd }), encoding: 'utf8', env });
+function run(command, cwd) {
+  return spawnSync('node', [hook], { input: JSON.stringify({ tool_input: { command }, cwd }), encoding: 'utf8' });
 }
 
 function assertAsks(result) {
@@ -81,9 +80,5 @@ describe('confirm-main-writes hook', () => {
     ]) {
       assertSilent(run(command, feature));
     }
-  });
-
-  test('stays silent inside a no-mistakes run', () => {
-    assertSilent(run('git push origin main', feature, { NO_MISTAKES_GATE: '1' }));
   });
 });

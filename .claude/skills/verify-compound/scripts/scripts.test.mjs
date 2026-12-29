@@ -11,6 +11,11 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: here, encoding: 'utf8' }).trim();
 const scriptPath = (name) => join(here, name);
+const gitUsrBin = 'C:\\Program Files\\Git\\usr\\bin';
+const gitBash = join(gitUsrBin, 'bash.exe');
+// Under Windows PowerShell, bare `bash` resolves to WSL, and `Git\bin\bash.exe` prepends `/ucrt64/bin` ahead of PATH (shadowing fake `curl`).
+const useGitBash = process.platform === 'win32' && existsSync(gitBash);
+const bashBin = useGitBash ? gitBash : 'bash';
 const dirs = [];
 
 // A git checkout whose .env holds envText, standing in for a worktree.
@@ -93,7 +98,7 @@ function makeMachine({
 
   const env = {
     ...process.env,
-    PATH: `${slashed(bin)}${delimiter}${process.env.PATH}`,
+    PATH: [slashed(bin), ...(useGitBash ? [slashed(gitUsrBin)] : []), process.env.PATH].join(delimiter),
     ANDROID_HOME: slashed(sdk),
     MAESTRO: slashed(join(bin, 'maestro')),
     VERIFY_EVIDENCE_ROOT: slashed(evidence),
@@ -129,10 +134,10 @@ function makeMachine({
       );
     },
     run(script, ...args) {
-      return spawnSync('bash', [scriptPath(script), ...args], { cwd: repo, env, encoding: 'utf8' });
+      return spawnSync(bashBin, [scriptPath(script), ...args], { cwd: repo, env, encoding: 'utf8' });
     },
     runWithEnv(extraEnv, script, ...args) {
-      return spawnSync('bash', [scriptPath(script), ...args], { cwd: repo, env: { ...env, ...extraEnv }, encoding: 'utf8' });
+      return spawnSync(bashBin, [scriptPath(script), ...args], { cwd: repo, env: { ...env, ...extraEnv }, encoding: 'utf8' });
     },
   };
 }

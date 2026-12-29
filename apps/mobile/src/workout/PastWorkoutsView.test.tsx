@@ -17,7 +17,7 @@ import {
   type Month,
   type PastWorkoutsState,
 } from './pastWorkouts.ts';
-import { PastWorkouts } from './PastWorkouts.tsx';
+import { PastWorkouts } from './PastWorkoutsView.tsx';
 import { Workout, WorkoutRoutineDay, type WorkoutId } from './workout.ts';
 
 // Saturday 7 November 2026, as in the mockup.
