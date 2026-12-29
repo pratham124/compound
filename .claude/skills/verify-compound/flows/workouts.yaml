@@ -430,6 +430,9 @@ appId: com.pratham124.compound
       - takeScreenshot: workout-exercise-records
       - back
       - back
+      - scrollUntilVisible:
+          element: "Start workout"
+          direction: UP
       - extendedWaitUntil:
           visible: "Start workout"
           timeout: 15000

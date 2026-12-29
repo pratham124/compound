@@ -1,0 +1,179 @@
+appId: com.pratham124.compound
+---
+# Mirrors features/current-routine.md steps 1-5 on a fresh Launch (no routines yet).
+# Run via scripts/run-flow.sh current-routine, which drops :3000 reverse and Wi-Fi/data for PHASE=offline,
+# then restores both and waits for Postgres routines + workouts sync.
+# Pixel_5_API_34 has hw.keyboard=yes, so no soft keyboard opens and hideKeyboard would send BACK and close modals.
+
+- runFlow:
+    when:
+      true: ${PHASE == 'offline'}
+    commands:
+      - runFlow: _park-tools.yaml
+      # Step 1: Create Push pull (Push + Day 2) offline and confirm Next day card + ActiveRoutineRow.
+      - tapOn: "Train"
+      - extendedWaitUntil:
+          visible: "Make a routine"
+          timeout: 10000
+      - tapOn: "Make a routine"
+      - extendedWaitUntil:
+          visible: "Routine name"
+          timeout: 10000
+      - tapOn: "Routine name"
+      - inputText: "Push pull"
+      - tapOn: "Next"
+      - extendedWaitUntil:
+          visible: "Day 1 name"
+          timeout: 10000
+      - tapOn: "Day 1 name"
+      - eraseText: 10
+      - inputText: "Push"
+      - tapOn: "Add an exercise"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "barbell squat"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, Barbell"
+          timeout: 10000
+      - tapOn: "Barbell Squat, Barbell"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, 3 sets of 10 reps"
+          timeout: 10000
+      - tapOn: "Add a day"
+      - extendedWaitUntil:
+          visible: "Day 2 name"
+          timeout: 5000
+      - tapOn: "Add an exercise"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "pushups"
+      - extendedWaitUntil:
+          visible: "Pushups, Body only"
+          timeout: 10000
+      - tapOn: "Pushups, Body only"
+      - extendedWaitUntil:
+          visible: "Pushups, 3 sets of 10 reps"
+          timeout: 10000
+      - tapOn: "Save"
+      - extendedWaitUntil:
+          visible: "Next day, Push"
+          timeout: 10000
+      - assertVisible: "Push pull, day 1 of 2"
+      - assertVisible: "1 exercise"
+      - assertNotVisible: "No routines yet"
+      - scrollUntilVisible:
+          element: "Push pull, active routine, Push next, 2 days"
+          direction: DOWN
+      - scrollUntilVisible:
+          element: "Next day, Push"
+          direction: UP
+      - takeScreenshot: current-routine-next
+
+      # Step 2: Start Push from the Next day card, finish it, confirm Done for today and This week row.
+      - tapOn:
+          text: "Start Push"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Set 1 reps"
+          timeout: 10000
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 10000
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 10000
+      - assertVisible: "Push finished, Day 2 is next"
+      - assertNotVisible: "Start Day 2"
+      - assertVisible: "Push, .*, Push pull, .*"
+      - takeScreenshot: current-routine-moved-on
+
+      # Step 3: An empty workout does not move the next day.
+      - tapOn:
+          text: "Start workout"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 10000
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 10000
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 10000
+      - assertVisible: "Push finished, Day 2 is next"
+
+      # Step 4: Inspect Push pull's days and options menu (already active).
+      - scrollUntilVisible:
+          element: "Push pull, active routine, Day 2 next, 2 days"
+          direction: DOWN
+      - tapOn: "Push pull, active routine, Day 2 next, 2 days"
+      - extendedWaitUntil:
+          visible: "Push, 1 exercise"
+          timeout: 10000
+      - assertVisible: "Day 2, next, 1 exercise"
+      - takeScreenshot: current-routine-days
+      - tapOn: "Routine options"
+      - extendedWaitUntil:
+          visible: "Active routine"
+          timeout: 5000
+      - takeScreenshot: current-routine-menu
+      - tapOn: "Close menu"
+      - back
+      - extendedWaitUntil:
+          visible: "New routine"
+          timeout: 10000
+
+      # Step 5: Create Full body (stays inactive), then switch it to active via Routine options.
+      - tapOn: "New routine"
+      - extendedWaitUntil:
+          visible: "Routine name"
+          timeout: 10000
+      - tapOn: "Routine name"
+      - inputText: "Full body"
+      - tapOn: "Next"
+      - extendedWaitUntil:
+          visible: "Day 1 name"
+          timeout: 10000
+      - tapOn: "Save"
+      - scrollUntilVisible:
+          element: "Done for today"
+          direction: UP
+      - assertVisible: "Done for today"
+      - scrollUntilVisible:
+          element: "Full body, 1 day"
+          direction: DOWN
+      - tapOn: "Full body, 1 day"
+      - extendedWaitUntil:
+          visible: "Routine options"
+          timeout: 10000
+      - tapOn: "Routine options"
+      - extendedWaitUntil:
+          visible: "Set as active routine"
+          timeout: 5000
+      - tapOn: "Set as active routine"
+      - extendedWaitUntil:
+          visible: "Day 1, next, .*"
+          timeout: 10000
+      - back
+      - scrollUntilVisible:
+          element: "Next day, Day 1"
+          direction: UP
+      - assertNotVisible: "Done for today"
+      - takeScreenshot: current-routine-switched
+      - tapOn: "Today"

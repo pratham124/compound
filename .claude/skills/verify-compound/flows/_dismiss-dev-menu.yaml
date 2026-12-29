@@ -21,10 +21,27 @@ appId: com.pratham124.compound
           text: "Close"
           waitToSettleTimeoutMs: 250
           retryTapIfNoChange: false
-# Reanimated's dev-only "Reduced motion" LogBox warning can cover the app after a restart; Dismiss closes it.
+# Expo Router's "configured linking" LogBox toast appears when font_scale recreates the Android activity; open and
+# dismiss it, then close every remaining LogBox warning/error (such as Reanimated's dev-only Reduced motion warning).
 - runFlow:
     when:
-      visible: "Console Warning"
+      visible: "Looks like you have configured linking.*"
+    commands:
+      - tapOn:
+          text: "Looks like you have configured linking.*"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Dismiss"
+          timeout: 5000
+      - tapOn:
+          text: "Dismiss"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+- repeat:
+    while:
+      visible: "Console Warning|Console Error"
+    times: 4
     commands:
       - tapOn:
           text: "Dismiss"

@@ -136,18 +136,19 @@ appId: com.pratham124.compound
       - assertVisible: "Last time, .*, 3 sets"
       - assertVisible: "Set 1, best yet"
       - takeScreenshot: workout-fixture-demo-large
-      # Changing the font scale recreates the activity, which makes Expo Router log a dev-only warning. Its toast covers
-      # the bottom of the screen, where the rest timer goes.
-      - runFlow:
-          when:
-            visible: "Looks like you have configured linking.*"
+      # Changing the font scale recreates the activity, which makes Expo Router log a dev-only error. Dismiss all LogBox sheets.
+      - runFlow: _dismiss-dev-menu.yaml
+      # Swipe up the left margin (avoiding weight/reps TextInputs) so Set 1 done clears the bottom-right Ask Compound button.
+      - repeat:
+          times: 2
           commands:
-            - tapOn: "Looks like you have configured linking.*"
-            - tapOn: "Dismiss"
-      # The rest timer over the logger. Set 1 is unticked and ticked again, because Set 2 is the workout's last and starts no rest.
-      - scrollUntilVisible:
-          element: "Set 1 done"
-          direction: DOWN
+            - swipe:
+                start: 2%, 75%
+                end: 2%, 25%
+                duration: 400
+      - extendedWaitUntil:
+          visible: "Set 1 done"
+          timeout: 10000
       - tapOn:
           text: "Set 1 done"
           waitToSettleTimeoutMs: 250

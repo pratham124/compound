@@ -14,6 +14,7 @@ apps/server/src/workouts/workoutStore.ts
 apps/server/migrations/0003_sync.sql
 apps/server/migrations/0004_workouts.sql
 apps/server/migrations/0005_sync_pull.sql
+apps/server/migrations/0009_workout_routine_day.sql
 apps/server/migrations/0010_delete_workouts.sql
 packages/contracts/src/sync.ts
 packages/contracts/src/workouts.ts

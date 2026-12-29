@@ -1,7 +1,7 @@
 appId: com.pratham124.compound
 ---
 # Mirrors features/sign-in.md. Requires Launch with --signed-out.
-# Run via scripts/run-flow.sh sign-in, which runs PHASE=request, reads CODE from server.log, then runs PHASE=verify.
+# Run via scripts/run-flow.sh sign-in, which runs PHASE=request, PHASE=wrong-code and PHASE=verify, reading CODE from server.log.
 
 - runFlow:
     when:

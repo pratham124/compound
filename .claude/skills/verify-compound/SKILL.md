@@ -106,12 +106,12 @@ A feature that fails is rerun once on the same Launch after `_to-today`, with it
 
 `--deep` also runs each feature's `flows/<feature>-deep.yaml` after its base flow. These hold the slow durability steps (app restarts, offline recovery) and exist for `workouts` and `exercises`. Use `--deep` when the diff touches the paths named in that feature file's "Deep flow" line, and at milestone end for every feature.
 
-`<feature>` matches a file under `.claude/skills/verify-compound/flows/<feature>.yaml`: `workouts`, `workouts-fixtures`, `routines`, `routines-fixtures`, `sign-in`, `tab-shell`, `profile`, `chat-button`, `exercises`, or `device-checks`; `workouts` and `exercises` also have `<feature>-deep`. `workouts-fixtures` is the worst-case-data and large-text pass: run it when the diff touches the paths in that line of `features/workouts.md`, and at milestone end.
+`<feature>` matches a file under `.claude/skills/verify-compound/flows/<feature>.yaml`: `workouts`, `workouts-fixtures`, `past-workouts`, `routines`, `routines-fixtures`, `current-routine`, `custom-exercises`, `sign-in`, `tab-shell`, `profile`, `chat-button`, `exercises`, or `device-checks`; `workouts` and `exercises` also have `<feature>-deep`. `workouts-fixtures` and `routines-fixtures` are worst-case-data and large-text passes: run them when the diff touches the paths in those lines of `features/workouts.md` / `features/routines.md`, and at milestone end.
 
 `run-flow.sh`:
 - Writes Maestro's output to `$EVIDENCE_DIR/<feature>-maestro.log` and artifacts to `$EVIDENCE_DIR/maestro-<feature>/`.
 - Copies every explicit `takeScreenshot` PNG directly to `$EVIDENCE_DIR/<name>.png` (excluding Maestro's internal `step-*.png` debug captures).
-- For features with host-side transitions (`workouts`, `routines`, `exercises`, `device-checks`, `sign-in`), orchestrates the phases, toggles `adb reverse --remove tcp:3000`, `svc wifi/data disable`, and `settings put system font_scale 2.0` between phases, and restores all three in an `EXIT` trap even if a phase fails.
+- For features with host-side transitions (`workouts`, `past-workouts`, `routines`, `current-routine`, `custom-exercises`, `exercises`, `device-checks`, `sign-in`), orchestrates the phases, toggles `adb reverse --remove tcp:3000`, `svc wifi/data disable`, and `settings put system font_scale 2.0` between phases, and restores all three in an `EXIT` trap even if a phase fails.
 - Exits non-zero on any failed assertion, missing flow or failing feature.
 
 Every flow starts with `flows/_park-tools.yaml`, which parks expo-dev-client's floating `Tools` gear on the left edge at about y=1400 of 2340, where no screen has controls or titles. Never park `Tools` manually.
@@ -159,7 +159,7 @@ All evidence lives in `$EVIDENCE_DIR` (`$HOME/compound-verify-evidence/<run id>/
   eval "$(bash .claude/skills/verify-compound/scripts/drive.sh env)"
   docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select u.email, p.units, p.time_zone, p.time_zone_is_fallback from users u left join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/<feature>-db.txt"
   ```
-  The profile row is created lazily on the first `GET /me/profile` when Settings opens, so right after sign-in the `left join` shows null profile columns until Settings loads.
+  `WorkoutProvider` requests `GET /me/profile` (without `timeZone`) right after sign-in, lazily creating a fallback `UTC` (`time_zone_is_fallback = t`) row before Settings opens; opening Settings upgrades it with the device's real time zone (`time_zone_is_fallback = f`).
 - **Deleted workouts:** neither the server nor the phone keeps a `workouts` row for one. The proof that it was deleted, not just missing, is its `sync_versions` row on the server with `deleted = true`, and its `sync_deleted` row on the phone.
 - **Local SQLite check (workouts):** Copy `compound.db`, `compound.db-wal`, and `compound.db-shm` via `adb exec-out run-as com.pratham124.compound cat files/SQLite/<file>` into `$EVIDENCE_DIR` and query the copy read-only. Never modify database rows or call APIs with `curl` to fabricate state.
 - **iPhone checks:** Explicitly list every unchecked item from the driven feature files' Gotchas section as an iPhone-only check.

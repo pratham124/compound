@@ -11,11 +11,15 @@ appId: com.pratham124.compound
 - assertVisible: ${EMAIL}
 - takeScreenshot: profile-settings-metric
 
-# Switch to lb.
+# Switch to lb, leave Settings so PUT /me/profile settles before stopApp.
 - tapOn: "lb"
 - waitForAnimationToEnd:
     timeout: 1000
 - takeScreenshot: profile-settings-imperial
+- back
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 10000
 
 # Confirm lb persists across restart.
 - stopApp

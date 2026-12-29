@@ -22,15 +22,21 @@
 
 Open Train and look at This week. Tap one of its workouts to open the calendar on that day, or See all workouts to open it on the newest workout day this month. Tap the arrows to step between months and a day to see its workouts. Tap the pencil on a workout to fix or delete it.
 
-## Driving it with Maestro
+## Driving it with Maestro (`flows/past-workouts.yaml`)
 
-No flow drives this feature yet; the milestone-end `maintain-verification-skill` run adds these steps. They follow `workouts.md` step 6, when one workout has just been finished with no connection:
+Use Launch and Doctor from `../SKILL.md`, then run:
 
-1. On Train, scroll to `This week`. Confirm `1 workout` and a row matching `.*, 1 exercise, .*`, and capture `past-workouts-week`.
-2. Tap `See all workouts`. Confirm `1 workout` beside the month, today's day selected (`<d> <month>, today, 1 workout`) then tap the workout's card (`.*, 1 exercise`), confirm the finished exercise's sets, and capture `past-workouts-calendar`. `Previous month` and `Next month` are both disabled.
-3. Tap an earlier day this month, if there is one, and confirm `No workout on <date>.`
-4. Still offline, go back to today's day, open the workout's card and tap the pencil (`Edit workout, .*`). Change `Set 1 reps`, tap `Add set to <exercise>` and then `Save`. Confirm the red line `<exercise>, set <N> needs its reps. Fill them in, or untick the set.` and capture `past-workouts-edit`. Type the new set's reps, confirm the line goes, and tap `Save`. Confirm the card shows the new reps and the added set.
-5. Tap `Edit workout, .*` again, scroll to `Delete workout` and tap it. Confirm `Hold to delete this workout.`, then hold the row for 2 seconds (Maestro's `longPressOn` may let go too soon; a `swipe` that starts and ends on the row with `duration: 2000` holds longer). Confirm `0 workouts` and `No workout on <date>.`, and capture `past-workouts-deleted`.
+```bash
+bash .claude/skills/verify-compound/scripts/run-flow.sh past-workouts
+```
+
+`run-flow.sh past-workouts` starts with a fresh Launch (no prior workouts), removes the API reverse (`adb reverse --remove tcp:3000`) and disables Wi-Fi and mobile data for `PHASE=offline` (seeding one finished `Pushups` workout, checking This week, calendar, editing and hold-to-delete), restores the network and waits for Postgres `sync_versions.deleted = 't'` with no `workouts` row (`$EVIDENCE_DIR/past-workouts-db.txt`) and confirms phone SQLite has `sync_deleted.from_server = 0` with an empty `sync_outbox`, then runs `PHASE=fixtures` and `PHASE=fixtures-large-text` (`font_scale 2.0`).
+
+1. Offline on Train, start a workout, add `Pushups, Body only`, enter `10` reps, tick `Set 1 done`, tap `Finish` and `Done`. On Train, scroll to `This week`. Confirm `1 workout` and a row matching `.*, 1 exercise, .*`, and capture `past-workouts-week`.
+2. Tap `See all workouts`. Confirm `1 workout` beside the month, today's day selected (`<d> <month>, today, 1 workout`) then tap the workout's card (`.*, 1 exercise`), confirm `Pushups, set 1, bodyweight for 10 reps`, and capture `past-workouts-calendar`. `Previous month` and `Next month` are both disabled.
+3. Tap an earlier day this month, if there is one (day > 1), and confirm `No workout on <date>.`
+4. Still offline, tap today's cell (`<d> <month>, today, 1 workout` — always tapped so `picked` stays set when deleted), open the workout's card and tap the pencil (`Edit workout, .*`). Change `Set 1 reps` to `12`, tap `Add set to Pushups` and then `Save`. Confirm the red line `Pushups, set 2 needs its reps. Fill them in, or untick the set.` and capture `past-workouts-edit`. Type `8` for Set 2 reps, confirm the line goes, and tap `Save`. Confirm the card shows `Pushups, set 1, bodyweight for 12 reps, set 2, bodyweight for 8 reps`.
+5. Tap `Edit workout, .*` again, scroll to `Delete workout` and tap it. Confirm `Hold to delete this workout.`, then hold the row for 2 seconds (`swipe` starting and ending on `Delete workout` with `duration: 2000`). Confirm `0 workouts` and `No workout on <date>.`, and capture `past-workouts-deleted`.
 
 **Database check after step 5, back online:** the server has no `workouts` row for it, and its `sync_versions` row has `deleted` = `t`:
 

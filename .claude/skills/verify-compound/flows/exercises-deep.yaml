@@ -27,6 +27,9 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "How to do it"
           timeout: 10000
+      - extendedWaitUntil:
+          notVisible: "Pictures download on first view."
+          timeout: 20000
       - takeScreenshot: exercises-deep-detail-online
 
 - runFlow:
@@ -111,5 +114,8 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           notVisible: "Retry Ab Roller, picture 1 of 2"
           timeout: 15000
+      - extendedWaitUntil:
+          notVisible: "Pictures download on first view."
+          timeout: 20000
       - assertVisible: "Ab Roller, picture 1 of 2"
       - takeScreenshot: exercises-detail-retried

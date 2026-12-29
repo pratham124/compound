@@ -5,7 +5,7 @@ appId: com.pratham124.compound
 # label, so Maestro cannot select it (see Gotchas in the feature file).
 - runFlow: _park-tools.yaml
 
-# Shown on Today, Train, Money, Trends. The button fades in over 300 ms, so let it settle before each capture.
+# Shown on Today, Train, Money, Trends. First appearance waits 200 ms (splash fade) + 300 ms entrance; return from sheet is 200 ms.
 - waitForAnimationToEnd:
     timeout: 1000
 - takeScreenshot: chat-button-today

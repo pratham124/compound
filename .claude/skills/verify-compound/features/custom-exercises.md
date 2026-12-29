@@ -18,21 +18,29 @@ An exercise Pratham adds because the bundled list doesn't have it: a name (up to
 - **From a routine day:** Add an exercise (or Swap), then Add your own exercise. The form slides in over the list inside the same sheet; the round back button returns to the list as it was.
 - **While browsing:** Train, Search exercises, Add your own exercise. The form is a pushed page (`/exercises/new`) with the native back button, and the chat button is hidden on it.
 
-## Driving it with Maestro (no flow yet)
+## Driving it with Maestro (`flows/custom-exercises.yaml`)
 
-Milestone-end upkeep adds `flows/custom-exercises.yaml`; until then `run-flow.sh custom-exercises` fails. Per ticket, `apps/mobile/src/exercises/customExercises.test.tsx` drives steps 1 to 4 and 6 through the real routes on a real SQLite database, and `customExerciseSync.test.ts` and `customExerciseIsolation.test.ts` in `apps/server/src/workouts/` cover the server's side of step 7.
+Use Launch and Doctor from `../SKILL.md`, then run:
+
+```bash
+bash .claude/skills/verify-compound/scripts/run-flow.sh custom-exercises
+```
+
+`run-flow.sh custom-exercises` removes the API reverse (`adb reverse --remove tcp:3000`) and disables Wi-Fi and mobile data for `PHASE=offline`, restores both and waits for the server to hold both custom exercises and the logged set (`$EVIDENCE_DIR/custom-exercises-server.txt`), then runs `PHASE=fixtures` and `PHASE=fixtures-large-text` (`font_scale 2.0`) and restores the font scale on exit. `apps/mobile/src/exercises/customExercises.test.tsx` also drives steps 1 to 4 and 6 on Jest/SQLite, and `customExerciseSync.test.ts` and `customExerciseIsolation.test.ts` in `apps/server/src/workouts/` cover the server's side of step 7.
 
 ### Handles
 
 | Control | Label |
 |---|---|
+| Form heading | `New exercise` |
 | Open the form | `Add your own exercise` |
 | Shown instead when the phone's database couldn't be read | `Could not open your own exercises. Retry` |
+| Empty search result | `No matching exercises` |
 | Name field | `Exercise name` |
-| Muscles | `Chest`, `Lats`, `Middle back`, `Lower back`, `Traps`, `Neck`, `Quadriceps`, `Hamstrings`, `Calves`, `Glutes`, `Adductors`, `Abductors`, `Shoulders`, `Biceps`, `Triceps`, `Forearms`, `Abdominals` |
-| Equipment | `Barbell`, `Dumbbell`, `Body only`, `Cable`, `Machine`, `Kettlebells`, `Bands`, `E-z curl bar`, `Medicine ball`, `Exercise ball`, `Foam roll`, `Other` |
+| Muscle group heading / choices | `Primary muscle`: `Chest`, `Lats`, `Middle back`, `Lower back`, `Traps`, `Neck`, `Quadriceps`, `Hamstrings`, `Calves`, `Glutes`, `Adductors`, `Abductors`, `Shoulders`, `Biceps`, `Triceps`, `Forearms`, `Abdominals` |
+| Equipment group heading / choices | `Equipment`: `Barbell`, `Dumbbell`, `Body only`, `Cable`, `Machine`, `Kettlebells`, `Bands`, `E-z curl bar`, `Medicine ball`, `Exercise ball`, `Foam roll`, `Other` |
 | Save | `Save exercise` |
-| Back, inside a sheet | `Back to exercises` |
+| Back, inside a sheet / Close sheet | `Back to exercises` / `Close` |
 | Save failed | alert `Could not save the exercise. Try again.` |
 | Name taken | alert `There’s already an exercise with that name.`, with `Save exercise` disabled |
 
@@ -42,7 +50,7 @@ Milestone-end upkeep adds `flows/custom-exercises.yaml`; until then `run-flow.sh
 
 1. Turn the network off. Tap Train, Start workout, Add exercise. Type `landmine twist` and confirm `No matching exercises`.
 2. Tap `Add your own exercise`. Confirm `Exercise name` holds `landmine twist` and `Save exercise` is disabled. Tap `Abdominals`, then `Barbell`, then `Save exercise`.
-3. Confirm the sheet closes and the workout has a `landmine twist` card with Set 1. Tap Add exercise again, search `landmine`, and confirm `landmine twist, Barbell, in workout`.
+3. Confirm the sheet closes and the workout has a `landmine twist` card with Set 1. Enter `10` in `Set 1 reps` and tick `Set 1 done` so the set uploads in step 7. Tap Add exercise again, search `landmine`, confirm `landmine twist, Barbell, in workout`, and close the sheet (`Close`).
 4. Finish the workout. From Train, tap Search exercises, then `Add your own exercise`. Save another exercise and confirm its page shows its name, muscle and equipment, with no How to do it section (a bundled exercise without instructions, such as Iron Cross, still says `No instructions listed.`). Tap Back and find it by name.
 5. Force-close and reopen the app, still offline. Confirm both exercises are still in the list.
 6. In the form, type `BARBELL squat`. Confirm the name-taken alert and that `Save exercise` is disabled.

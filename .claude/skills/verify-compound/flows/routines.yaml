@@ -1,6 +1,6 @@
 appId: com.pratham124.compound
 ---
-# Mirrors features/routines.md steps 1-4. Run via scripts/run-flow.sh routines, which removes the API reverse and
+# Mirrors features/routines.md steps 1-4a. Run via scripts/run-flow.sh routines, which removes the API reverse and
 # turns off Wi-Fi and data before PHASE=offline and restores both afterwards, even on failure.
 # Pixel_5_API_34 has hw.keyboard=yes, so no soft keyboard opens and hideKeyboard would send BACK and close modals.
 
@@ -71,7 +71,10 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Pushups, 3 sets of 10 reps"
           timeout: 10000
-      - longPressOn: "Day 2"
+      # Index 0 hits the Day 2 tab pill above the Day 2 name TextInput.
+      - longPressOn:
+          text: "Day 2"
+          index: 0
       - extendedWaitUntil:
           visible: "Remove day"
           timeout: 5000
@@ -111,10 +114,89 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Workout done"
           timeout: 10000
+      - assertNotVisible: "Save as a day, add to a routine"
       - tapOn: "Done"
       - extendedWaitUntil:
           visible: "Start workout"
           timeout: 10000
+
+      # Step 4a: Ad-hoc workout -> Save as a day -> adds Squat day as day 3 of Push pull.
+      - tapOn:
+          text: "Start workout"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 10000
+      - tapOn:
+          text: "Add exercise"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "barbell squat"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, Barbell"
+          timeout: 10000
+      - tapOn:
+          text: "Barbell Squat, Barbell"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Set 1 reps"
+          timeout: 10000
+      - tapOn:
+          text: "Set 1 reps"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - inputText: "10"
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 10000
+      - tapOn: "Save as a day, add to a routine"
+      - extendedWaitUntil:
+          visible: "Save as a day"
+          timeout: 10000
+      - assertNotVisible: "Ask Compound"
+      - tapOn: "Day name"
+      - inputText: "Squat day"
+      - extendedWaitUntil:
+          visible: "Push pull, Adds Squat day as day 3"
+          timeout: 5000
+      - takeScreenshot: routines-save-day
+      - tapOn: "Push pull, Adds Squat day as day 3"
+      - extendedWaitUntil:
+          visible: "Saved to Push pull"
+          timeout: 10000
+      - assertNotVisible: "Save as a day, add to a routine"
+      - takeScreenshot: routines-save-day-saved
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 10000
+      - scrollUntilVisible:
+          element: "Push pull, active routine, Day 2 next, 3 days"
+          direction: DOWN
+      - tapOn: "Push pull, active routine, Day 2 next, 3 days"
+      - extendedWaitUntil:
+          visible: "Squat day, 1 exercise"
+          timeout: 10000
+      - tapOn: "Squat day, 1 exercise"
+      - extendedWaitUntil:
+          visible: "Barbell Squat, 1 set of 10 reps"
+          timeout: 10000
+      - back
+      - back
       # Ends on Today: _to-today stops on any screen whose tab bar matches "Today", so a flow left on Train would hand
       # Train to the next feature.
       - tapOn: "Today"
