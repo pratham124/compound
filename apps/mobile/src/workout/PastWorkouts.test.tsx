@@ -1131,6 +1131,7 @@ it("names the person's own exercises in a day, and one this phone doesn't have w
           initialDay={null}
           find={async () => workout}
           onRetry={() => {}}
+          onEdit={() => {}}
         />
       </GestureHandlerRootView>
     </WithOwnExercise>,
