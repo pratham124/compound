@@ -139,6 +139,14 @@ function dayEdit(dayId: RoutineDayId, position: number, action: DayAction): Rout
   }
 }
 
+// Sortable.Flex reads child keys through React.Children.toArray, which prefixes explicit keys with ".$".
+function dayForSortableKey(days: readonly RoutineDay[], key: string): RoutineDay | undefined {
+  const dollar = key.lastIndexOf('$');
+  const id = key.startsWith('.') && dollar !== -1 ? key.slice(dollar + 1) : key;
+
+  return days.find((candidate) => candidate.id === id);
+}
+
 type DayTabsProps = {
   routine: Routine;
   selected: RoutineDayId;
@@ -173,18 +181,17 @@ export function DayTabs({
 
   const reorder = useHoldToReorder({
     onMove: (key, to) => {
-      const moving = routine.days.find((candidate) => candidate.id === key);
+      const moving = dayForSortableKey(routine.days, key);
 
       if (moving !== undefined) {
         onEdit({ kind: 'move-day', dayId: moving.id, to });
       }
     },
-    onMenu: (key) =>
-      setHeld(
-        routine.days.find(
-          (candidate) => candidate.id === key && dayMenu(routine.days.length).length > 0,
-        )?.id ?? null,
-      ),
+    onMenu: (key) => {
+      const target = dayForSortableKey(routine.days, key);
+
+      setHeld(target !== undefined && dayMenu(routine.days.length).length > 0 ? target.id : null);
+    },
   });
 
   const activeRect = resolveTabRect(routine.days, selected, measured);
@@ -397,7 +404,7 @@ function DayTab({
   }
 
   return (
-    <View ref={anchor} onLayout={handleLayout}>
+    <View ref={anchor} collapsable={false} onLayout={handleLayout}>
       <Pressable
         accessibilityRole="tab"
         accessibilityLabel={label}

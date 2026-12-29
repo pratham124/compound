@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { TARGET_REPS, TARGET_SETS } from './routine.ts';
 import { SLOT, TargetScrubber, visibleSlotRange } from './TargetScrubber.tsx';
@@ -416,4 +416,35 @@ describe('lazy slot window and resting mode', () => {
       await second.unmount();
     }
   });
+});
+
+it('caps three-digit slot labels tightly enough to fit inside SLOT at large text sizes in both interactive and resting modes', async () => {
+  haptics();
+
+  for (const interactive of [true, false]) {
+    const rendered = await render(
+      <TargetScrubber
+        label="Reps"
+        unit="rep"
+        value={999}
+        min={TARGET_REPS.min}
+        max={TARGET_REPS.max}
+        interactive={interactive}
+        onChange={() => {}}
+      />,
+    );
+
+    try {
+      const threeDigit = screen.getByText('999', { includeHiddenElements: true });
+      const threeDigitStyle = StyleSheet.flatten(threeDigit.props.style);
+
+      expect(threeDigitStyle.fontSize).toBeLessThan(20);
+      expect(threeDigit.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.2);
+      expect(threeDigitStyle.fontSize * threeDigit.props.maxFontSizeMultiplier).toBeLessThanOrEqual(
+        20,
+      );
+    } finally {
+      await rendered.unmount();
+    }
+  }
 });
