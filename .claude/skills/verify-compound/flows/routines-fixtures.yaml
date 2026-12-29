@@ -40,12 +40,24 @@ appId: com.pratham124.compound
           visible: "\\d+ days?"
           timeout: 15000
       - takeScreenshot: routines-fixture-routine-worst
+      - tapOn: "Routine options"
+      - extendedWaitUntil:
+          visible: "Set as active routine"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-routine-menu-worst
+      - tapOn: "Close menu"
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Demo"
       - extendedWaitUntil:
           visible: "\\d+ days?"
           timeout: 15000
       - takeScreenshot: routines-fixture-routine-demo
+      - tapOn: "Routine options"
+      - extendedWaitUntil:
+          visible: "Set as active routine"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-routine-menu-demo
+      - tapOn: "Close menu"
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Empty"
       - extendedWaitUntil:
@@ -89,6 +101,42 @@ appId: com.pratham124.compound
           timeout: 15000
       - takeScreenshot: routines-fixture-home-empty
       - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=done&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-done-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=done&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-done-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=done&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-done-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=save-day&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Could not save the day. Try again."
+          timeout: 15000
+      - takeScreenshot: routines-fixture-save-day-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=save-day&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Save as a day"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-save-day-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=save-day&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "New routine"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-save-day-empty
+      - back
       - tapOn: "Today"
 
 - runFlow:
@@ -96,14 +144,21 @@ appId: com.pratham124.compound
       true: ${PHASE == 'fixtures-large-text'}
     commands:
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=editor&routineData=Worst"
+      - runFlow: _dismiss-dev-menu.yaml
       - extendedWaitUntil:
           visible: "Back to the name"
           timeout: 15000
       - takeScreenshot: routines-fixture-editor-worst-large
-      - scrollUntilVisible:
-          element: "998 reps"
-          centerElement: true
-          timeout: 10000
+      - runFlow:
+          when:
+            notVisible: "998 reps"
+          commands:
+            - scrollUntilVisible:
+                element: "998 reps"
+                direction: DOWN
+      - extendedWaitUntil:
+          visible: "998 reps"
+          timeout: 5000
       - takeScreenshot: routines-fixture-scrubber-999-large
       - tapOn: "998 reps"
       - extendedWaitUntil:
@@ -128,12 +183,24 @@ appId: com.pratham124.compound
           visible: "\\d+ days?"
           timeout: 15000
       - takeScreenshot: routines-fixture-routine-worst-large
+      - tapOn: "Routine options"
+      - extendedWaitUntil:
+          visible: "Set as active routine"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-routine-menu-worst-large
+      - tapOn: "Close menu"
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Demo"
       - extendedWaitUntil:
           visible: "\\d+ days?"
           timeout: 15000
       - takeScreenshot: routines-fixture-routine-demo-large
+      - tapOn: "Routine options"
+      - extendedWaitUntil:
+          visible: "Set as active routine"
+          timeout: 5000
+      - takeScreenshot: routines-fixture-routine-menu-demo-large
+      - tapOn: "Close menu"
       - back
       - openLink: "compound://dev-fixtures?fixture=routines&routineView=routine&routineData=Empty"
       - extendedWaitUntil:
@@ -176,5 +243,41 @@ appId: com.pratham124.compound
           visible: "Train"
           timeout: 15000
       - takeScreenshot: routines-fixture-home-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=done&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-done-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=done&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-done-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=done&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "Done for today"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-done-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=save-day&routineData=Worst"
+      - extendedWaitUntil:
+          visible: "Could not save the day. Try again."
+          timeout: 15000
+      - takeScreenshot: routines-fixture-save-day-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=save-day&routineData=Demo"
+      - extendedWaitUntil:
+          visible: "Save as a day"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-save-day-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=routines&routineView=save-day&routineData=Empty"
+      - extendedWaitUntil:
+          visible: "New routine"
+          timeout: 15000
+      - takeScreenshot: routines-fixture-save-day-empty-large
       - back
       - tapOn: "Today"

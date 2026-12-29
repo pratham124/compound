@@ -1,6 +1,6 @@
 # Five-tab shell
 
-The app opens on a native tab bar with five tabs: Today, Train, Money, Trends and Chat. Today shows a greeting, the date and the server status card, with a `Settings` button. Train opens the [exercise catalogue](./exercises.md); Money, Trends and Chat show a title. Settings opens from Today and has its own screen.
+The app opens on a native tab bar with five tabs: Today, Train, Money, Trends and Chat. Today shows a greeting, the date and the server status card, with a `Settings` button. Train opens [Train home](./workouts.md) (with `Search exercises` opening the [exercise catalogue](./exercises.md), or the active workout logger when a workout is in progress); Money, Trends and Chat show a title. Settings opens from Today and has its own screen.
 
 ## Sub-features
 
@@ -19,12 +19,12 @@ The app opens on a native tab bar with five tabs: Today, Train, Money, Trends an
 
 Preconditions:
 
-- Launch is `READY`, Doctor passes, and `$EMAIL` is signed in on the Today tab.
+- Launch is `READY`, Doctor passes, and `$EMAIL` is signed in on the Today tab with no workout in progress.
 - Run `bash .claude/skills/verify-compound/scripts/run-flow.sh tab-shell`.
 
 Steps covered by `flows/tab-shell.yaml`:
 
-- **Today.** Parks `Tools`, confirms `Today`, and captures `tab-shell-today` (greeting line, date line, server status card reporting running).
+- **Today.** Parks `Tools`, confirms `Today` and `Reachable` on the server status card, and captures `tab-shell-today` (greeting line, date line, server status card).
 - **Each tab.** Taps `Train`, `Money`, `Trends`, `Chat` in turn, capturing `tab-shell-train`, `tab-shell-money`, `tab-shell-trends`, and `tab-shell-chat`, then taps `Today` to return.
 - **Settings.** Taps `Settings`, confirms `Sign out`, captures `tab-shell-settings`, then presses back and confirms Today returns.
 - **Signed out.** Reopens `Settings`, taps `Sign out`, confirms `Use an email code instead` appears with `Train` absent, and captures `tab-shell-signed-out`.

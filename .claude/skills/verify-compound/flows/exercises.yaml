@@ -93,13 +93,15 @@ appId: com.pratham124.compound
       # The fixture switcher sits under the status bar, so variants open through the route parameter after back.
       - back
       - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=Demo"
-      - waitForAnimationToEnd:
-          timeout: 1000
+      - extendedWaitUntil:
+          visible: "Incline Dumbbell Press, Dumbbell"
+          timeout: 15000
       - takeScreenshot: exercises-fixture-demo
       - back
       - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=Missing"
-      - waitForAnimationToEnd:
-          timeout: 1000
+      - extendedWaitUntil:
+          visible: "No instructions listed."
+          timeout: 15000
       - takeScreenshot: exercises-fixture-missing
 
 - runFlow:
@@ -115,6 +117,7 @@ appId: com.pratham124.compound
       - takeScreenshot: exercises-fixture-worst-large
       - back
       - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=Missing"
-      - waitForAnimationToEnd:
-          timeout: 1000
+      - extendedWaitUntil:
+          visible: "No instructions listed."
+          timeout: 15000
       - takeScreenshot: exercises-fixture-missing-large

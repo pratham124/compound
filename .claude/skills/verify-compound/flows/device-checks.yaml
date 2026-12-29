@@ -12,7 +12,9 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Create database and check backup"
           timeout: 15000
-      - assertVisible: "network: online.*"
+      - extendedWaitUntil:
+          visible: "network: online.*"
+          timeout: 15000
       # Database persistence across two calls.
       - tapOn: "Create database and check backup"
       - extendedWaitUntil:
@@ -70,7 +72,9 @@ appId: com.pratham124.compound
       - extendedWaitUntil:
           visible: "Load image (online)"
           timeout: 15000
-      - assertVisible: "network: OFFLINE.*"
+      - extendedWaitUntil:
+          visible: "network: OFFLINE.*"
+          timeout: 15000
       - tapOn: "Load image (online)"
       - extendedWaitUntil:
           visible: ".*loaded from disk \\(policy memory-disk\\).*"

@@ -18,7 +18,7 @@ Each person has a profile with a time zone and a unit system for weights. The ph
 
 Preconditions:
 
-- Launch is `READY`, Doctor passes, and `$EMAIL` is signed in on the Today tab (with no profile row yet because Settings has not opened).
+- Launch is `READY`, Doctor passes, and `$EMAIL` is signed in on the Today tab (`WorkoutProvider` already called `GET /me/profile` without `timeZone` on sign-in, lazily creating a fallback `UTC` row that opening Settings upgrades with the device's zone).
 - Run `bash .claude/skills/verify-compound/scripts/run-flow.sh profile`.
 
 Steps covered by `flows/profile.yaml`:
@@ -36,11 +36,11 @@ docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select p.time
 
 Confirm one row exists with `units` = `metric` (after switching back), `time_zone_is_fallback` = `f`, and `time_zone` matching the `Time Zone` row in the screenshots (underscores shown as spaces).
 
-- **Load failure (optional, ends the run's usable state).** Stop only this run's server with `taskkill //PID <SERVER_PID from state.env> //T //F`, reopen Settings, and confirm `Try again` appears. Run Cleanup afterwards.
+- **Load failure (optional).** Drop the API reverse (`adb reverse --remove tcp:3000`), reopen Settings, confirm `Try again` appears, then restore `adb reverse tcp:3000 tcp:3000`.
 
 ## Gotchas
 
 - `time_zone_is_fallback` is true only when the phone didn't report a zone and UTC stood in; on the emulator it should be false. If true, the zone read failed, and that is a finding.
 - Check on the iPhone: the zone the real phone reports, since the emulator's zone is whatever the AVD was created with. Also the row layout at the largest Dynamic Type size, where the zone drops under its label.
 - The `Units` control animates its thumb. A screenshot taken mid-slide can show it between the two options: wait for the next frame before capturing.
-- Units only change what is stored for now. Nothing else on screen uses them yet, so the database row is the proof.
+- Units are cached per account on the phone and used across Train, the workout logger, Last time, personal records and past workouts; the database row proves the server stored the choice.

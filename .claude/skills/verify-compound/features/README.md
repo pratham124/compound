@@ -25,9 +25,9 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 - [Five-tab shell](./tab-shell.md) (`flows/tab-shell.yaml`) covers the Today, Train, Money, Trends and Chat tabs and the Settings screen.
 - [Device checks](./device-checks.md) (`flows/device-checks.yaml`) covers the dev-only screen for the local database, image cache, network state and haptics that M2's native build added.
 - [Exercise catalogue](./exercises.md) (`flows/exercises.yaml`) covers offline browsing/search from Train, instructions, cached pictures and the release-build iPhone check.
-- [Custom exercises](./custom-exercises.md) (no flow yet) covers adding an exercise the list doesn't have, offline, from the logger, a routine day or while browsing.
+- [Custom exercises](./custom-exercises.md) (`flows/custom-exercises.yaml`) covers adding an exercise the list doesn't have, offline, from the logger, a routine day or while browsing.
 - [Offline workout logger](./workouts.md) (`flows/workouts.yaml`) covers Train sections, account-scoped local drafts, sets, units, swipe-delete, the rest timer, restart recovery, workout completion, personal records and the logger's Best yet mark, hidden chat, and the workout upload and history download.
-- [Past workouts](./past-workouts.md) (no flow yet) covers This week on Train and the month calendar with each day's workouts, and editing or deleting a finished workout, all with no connection.
+- [Past workouts](./past-workouts.md) (`flows/past-workouts.yaml`) covers This week on Train and the month calendar with each day's workouts, and editing or deleting a finished workout, all with no connection.
 - [Routines built by hand](./routines.md) (`flows/routines.yaml`) covers New routine, its days and targets, the routine and day pages, starting a day, and saving a finished workout as a day, all with no connection.
-- [Current routine and next day](./current-routine.md) (no flow yet) covers the Next day card and the current routine in Train's Routines list, making a routine current from its options menu, and dragging any routine's days into order, all with no connection.
+- [Current routine and next day](./current-routine.md) (`flows/current-routine.yaml`) covers the Next day card and the current routine in Train's Routines list, making a routine current from its options menu, and dragging any routine's days into order, all with no connection.
 - [Chat button and quick chat](./chat-button.md) (`flows/chat-button.yaml`) covers the draggable button and the Ask Compound sheet it opens.

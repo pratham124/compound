@@ -5,6 +5,9 @@ appId: com.pratham124.compound
 - extendedWaitUntil:
     visible: "Today"
     timeout: 10000
+- extendedWaitUntil:
+    visible: "Reachable"
+    timeout: 15000
 - takeScreenshot: tab-shell-today
 
 # Cycle through all five tabs.

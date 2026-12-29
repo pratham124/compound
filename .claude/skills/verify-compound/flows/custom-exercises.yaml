@@ -1,0 +1,253 @@
+appId: com.pratham124.compound
+---
+# Mirrors features/custom-exercises.md steps 1-8.
+# Run via scripts/run-flow.sh custom-exercises, which drops :3000 reverse and Wi-Fi/data for PHASE=offline,
+# restores both and waits for Postgres custom_exercises + workout_exercises sync, then runs fixtures at 1.0 and 2.0 scale.
+# Pixel_5_API_34 has hw.keyboard=yes, so no soft keyboard opens and hideKeyboard would send BACK and close modals.
+
+- runFlow:
+    when:
+      true: ${PHASE == 'offline'}
+    commands:
+      - runFlow: _park-tools.yaml
+      # Step 1: Open Train, Start workout, Add exercise, search missing name.
+      - tapOn: "Train"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 10000
+      - tapOn:
+          text: "Start workout"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 10000
+      - tapOn:
+          text: "Add exercise"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "landmine twist"
+      - extendedWaitUntil:
+          visible: "No matching exercises"
+          timeout: 10000
+
+      # Step 2: Open Add your own exercise inside the sheet, confirm prefill, pick muscle + equipment, save.
+      - tapOn: "Add your own exercise"
+      - extendedWaitUntil:
+          visible: "New exercise"
+          timeout: 10000
+      - assertVisible: "landmine twist"
+      - scrollUntilVisible:
+          element: "Abdominals"
+          direction: DOWN
+      - tapOn: "Abdominals"
+      - scrollUntilVisible:
+          element: "Barbell"
+          direction: DOWN
+      - tapOn: "Barbell"
+      - takeScreenshot: custom-exercises-form-logger
+      - tapOn: "Save exercise"
+
+      # Step 3: Sheet closes, card appears with Set 1; log Set 1 so it uploads, then confirm "in workout" in picker.
+      - extendedWaitUntil:
+          visible: "Set 1 reps"
+          timeout: 10000
+      - assertVisible: "landmine twist"
+      - tapOn:
+          text: "Set 1 reps"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - inputText: "10"
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - tapOn:
+          text: "Add exercise"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "landmine"
+      - extendedWaitUntil:
+          visible: "landmine twist, Barbell, in workout"
+          timeout: 10000
+      - takeScreenshot: custom-exercises-in-workout
+      - tapOn: "Close"
+      - extendedWaitUntil:
+          visible: "Finish"
+          timeout: 10000
+
+      # Step 4: Finish workout, then add a second custom exercise while browsing (/exercises/new).
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 10000
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - extendedWaitUntil:
+          visible: "Exercises"
+          timeout: 10000
+      - tapOn: "Add your own exercise"
+      - extendedWaitUntil:
+          visible: "New exercise"
+          timeout: 10000
+      - assertNotVisible: "Ask Compound"
+      - tapOn: "Exercise name"
+      - inputText: "Sissy squat hold"
+      - scrollUntilVisible:
+          element: "Quadriceps"
+          direction: DOWN
+      - tapOn: "Quadriceps"
+      - scrollUntilVisible:
+          element: "Body only"
+          direction: DOWN
+      - tapOn: "Body only"
+      - takeScreenshot: custom-exercises-form-browse
+      - tapOn: "Save exercise"
+      - extendedWaitUntil:
+          visible: "Sissy squat hold"
+          timeout: 10000
+      - assertVisible: "Quadriceps"
+      - assertVisible: "Body only"
+      - assertNotVisible: "How to do it"
+      - takeScreenshot: custom-exercises-detail
+      - back
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "sissy squat"
+      - extendedWaitUntil:
+          visible: "Sissy squat hold, Body only"
+          timeout: 10000
+
+      # Step 5: Cold restart still offline; both custom exercises persist.
+      - stopApp
+      - launchApp
+      - runFlow: _dismiss-dev-menu.yaml
+      - extendedWaitUntil:
+          visible: "Today"
+          timeout: 90000
+      - runFlow: _park-tools.yaml
+      - tapOn: "Train"
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - extendedWaitUntil:
+          visible: "Exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "landmine"
+      - extendedWaitUntil:
+          visible: "landmine twist, Barbell"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - eraseText: 30
+      - inputText: "sissy squat"
+      - extendedWaitUntil:
+          visible: "Sissy squat hold, Body only"
+          timeout: 10000
+
+      # Step 6: Duplicate bundled name is refused with the alert.
+      - tapOn: "Add your own exercise"
+      - extendedWaitUntil:
+          visible: "New exercise"
+          timeout: 10000
+      - tapOn: "Exercise name"
+      - eraseText: 30
+      - inputText: "BARBELL squat"
+      - extendedWaitUntil:
+          visible: "There’s already an exercise with that name."
+          timeout: 10000
+      - takeScreenshot: custom-exercises-name-taken
+      - back
+      - back
+      - tapOn: "Today"
+
+- runFlow:
+    when:
+      true: ${PHASE == 'fixtures'}
+    commands:
+      # Step 8 at default font scale.
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=Own%20worst"
+      - extendedWaitUntil:
+          visible: "Einarmiges Landmine-Drücken.*"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-own-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=New%20empty"
+      - extendedWaitUntil:
+          visible: "New exercise"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-new-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=New%20worst"
+      - extendedWaitUntil:
+          visible: "Einarmiges Landmine-Drücken.*"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-new-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=New%20taken"
+      - extendedWaitUntil:
+          visible: "There’s already an exercise with that name."
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-new-taken
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=List%20failed"
+      - extendedWaitUntil:
+          visible: "Could not open your own exercises. Retry"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-list-failed
+      - back
+      - tapOn: "Today"
+
+- runFlow:
+    when:
+      true: ${PHASE == 'fixtures-large-text'}
+    commands:
+      # Step 8 at font_scale 2.0.
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=Own%20worst"
+      - extendedWaitUntil:
+          visible: "Einarmiges Landmine-Drücken.*"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-own-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=New%20empty"
+      - extendedWaitUntil:
+          visible: "New exercise"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-new-empty-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=New%20worst"
+      - extendedWaitUntil:
+          visible: "Einarmiges Landmine-Drücken.*"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-new-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=New%20taken"
+      - extendedWaitUntil:
+          visible: "There’s already an exercise with that name."
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-new-taken-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=exercises&exerciseData=List%20failed"
+      - extendedWaitUntil:
+          visible: "Could not open your own exercises. Retry"
+          timeout: 15000
+      - takeScreenshot: custom-exercises-fixture-list-failed-large
+      - back
+      - tapOn: "Today"

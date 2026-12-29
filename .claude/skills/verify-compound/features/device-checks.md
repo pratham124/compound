@@ -11,13 +11,13 @@ A dev-only screen, `compound://dev-device-checks`, exercises the native modules 
 
 ## How to get to it (user POV)
 
-- Only from a dev build: open the deep link `compound://dev-device-checks` while signed in.
+- Only from a dev build: open the deep link `compound://dev-device-checks` (guarded by `__DEV__`; the flow runs signed in because its cold-restart check waits for `Today`).
 
 ## Driving it with Maestro (`flows/device-checks.yaml`)
 
 Preconditions:
 
-- Launch is `READY`, Doctor passes, and `$EMAIL` is signed in on the Today tab. The dev client was built from a tree that has the `backup-exclusion` module and `expo-sqlite` (`build-dev-client.sh`; add `--worktree` before the change is merged), or the screen shows a missing native module error.
+- Launch is `READY`, Doctor passes, and `$EMAIL` is signed in on the Today tab. The dev client was built from a tree that has `expo-sqlite`, `expo-image`, `expo-network` and `expo-haptics` (`build-dev-client.sh`; add `--worktree` before a native change is merged), or the screen shows a missing native module error. (`backup-exclusion` is iOS-only and reports `unsupported on this platform` on Android.)
 - Run `bash .claude/skills/verify-compound/scripts/run-flow.sh device-checks`. It runs the `online` phase, disables emulator Wi-Fi/data, runs the `offline` phase (including cold restart), and restores Wi-Fi/data on exit even on failure.
 
 Steps covered by `flows/device-checks.yaml`:

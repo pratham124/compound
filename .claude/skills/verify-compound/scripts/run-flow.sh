@@ -156,12 +156,32 @@ emulator_today_date() {
   ' "$tz"
 }
 
+# Prints earlier-day calendar label + formatted date (tab-separated) when today is past the 1st of the month; empty on the 1st.
+emulator_earlier_day() {
+  local tz
+  tz="$("$ADB" -s "$SERIAL" shell getprop persist.sys.timezone 2>/dev/null | tr -d '\r')"
+  node -e '
+    const tz = process.argv[1] || undefined;
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "numeric", day: "numeric", ...(tz ? { timeZone: tz } : {}) }).formatToParts(now);
+    const get = (t) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const day = get("day");
+    if (day <= 1) process.exit(0);
+    // Midday UTC on the 1st of this month stays on the 1st in every IANA timezone (-12 to +14).
+    const first = new Date(Date.UTC(get("year"), get("month") - 1, 1, 12));
+    const dm = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", ...(tz ? { timeZone: tz } : {}) }).format(first);
+    const fullParts = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", ...(tz ? { timeZone: tz } : {}) }).formatToParts(first);
+    const fullGet = (t) => fullParts.find((p) => p.type === t)?.value ?? "";
+    const full = `${fullGet("weekday")}, ${fullGet("day")} ${fullGet("month")}`;
+    process.stdout.write(`${dm}, no workout\t${full}`);
+  ' "$tz"
+}
+
 server_psql() { # sql; as the owner, which (a superuser locally) sees every person's rows
   (cd "$REPO" && docker compose exec -T postgres psql -U compound -d "$DB_NAME" -tAc "$1")
 }
 
-# The newest finished workout in the phone's own database, read from a copy taken with run-as.
-phone_latest_workout() { # optional name for the copy's folder (default phone-db)
+copy_phone_db() { # folder name under $RUN_DIR/$FEATURE$SUFFIX-...
   local copy="$RUN_DIR/$FEATURE$SUFFIX-${1:-phone-db}" file
   rm -rf "$copy"
   mkdir -p "$copy"
@@ -169,8 +189,71 @@ phone_latest_workout() { # optional name for the copy's folder (default phone-db
     "$ADB" -s "$SERIAL" exec-out run-as "$APP_ID" cat "files/SQLite/$file" > "$copy/$file" 2>/dev/null || true
     [ -s "$copy/$file" ] || rm -f "$copy/$file"
   done
+  printf '%s' "$copy"
+}
+
+# The newest finished workout in the phone's own database, read from a copy taken with run-as.
+phone_latest_workout() { # optional name for the copy's folder (default phone-db)
+  local copy
+  copy="$(copy_phone_db "${1:-phone-db}")"
   # An unreadable copy prints nothing here; wait_for_uploaded_workout then names the problem.
   node "$(dirname "$0")/phone-latest-workout.mjs" "$copy" 2>/dev/null | tr -d '\r' || true
+}
+
+wait_for_custom_exercises() {
+  local deadline=$((SECONDS + ${SYNC_WAIT:-45})) got
+  while :; do
+    got="$(server_psql "select count(*) from custom_exercises c join users u on u.id = c.user_id where u.email = '$EMAIL'" | tr -d '\r ')"
+    if [ "${got:-0}" -ge 2 ] 2>/dev/null; then
+      local logged
+      logged="$(server_psql "select count(*) from custom_exercises c join users u on u.id = c.user_id join workout_exercises e on e.user_id = c.user_id and e.exercise_id = c.id::text where u.email = '$EMAIL'" | tr -d '\r ')"
+      if [ "${logged:-0}" -ge 1 ] 2>/dev/null; then
+        server_psql "select c.name, c.primary_muscle, c.equipment, count(e.id) as logged from users u join custom_exercises c on c.user_id = u.id left join workout_exercises e on e.user_id = c.user_id and e.exercise_id = c.id::text where u.email = '$EMAIL' group by c.user_id, c.id order by c.name" > "$RUN_DIR/$FEATURE$SUFFIX-server.txt"
+        echo "Server holds $got custom exercises and $logged logged workout link for $EMAIL; saved in $RUN_DIR/$FEATURE$SUFFIX-server.txt"
+        return 0
+      fi
+    fi
+    [ "$SECONDS" -ge "$deadline" ] && { echo "The server does not hold both custom exercises and the logged set for $EMAIL after ${SYNC_WAIT:-45}s" >&2; return 1; }
+    sleep 1
+  done
+}
+
+wait_for_deleted_workout() {
+  local deadline=$((SECONDS + ${SYNC_WAIT:-45})) got
+  while :; do
+    got="$(server_psql "select count(*) from users u join sync_versions v on v.user_id = u.id and v.kind = 'workout' and v.deleted = true left join workouts w on w.user_id = v.user_id and w.id = v.item_id where u.email = '$EMAIL' and w.id is null" | tr -d '\r ')"
+    if [ "${got:-0}" -ge 1 ] 2>/dev/null; then
+      server_psql "select v.item_id, v.deleted, w.id as still_stored from users u join sync_versions v on v.user_id = u.id and v.kind = 'workout' left join workouts w on w.user_id = v.user_id and w.id = v.item_id where u.email = '$EMAIL'" > "$RUN_DIR/$FEATURE$SUFFIX-db.txt"
+      local copy
+      copy="$(copy_phone_db phone-db-deleted)"
+      if node "$(dirname "$0")/phone-deleted-check.mjs" "$copy" >/dev/null 2>&1; then
+        echo "Deleted workout synced to server and cleared from phone outbox; server rows in $RUN_DIR/$FEATURE$SUFFIX-db.txt"
+        return 0
+      fi
+    fi
+    [ "$SECONDS" -ge "$deadline" ] && { echo "Deleted workout did not finish syncing for $EMAIL after ${SYNC_WAIT:-45}s" >&2; return 1; }
+    sleep 1
+  done
+}
+
+wait_for_current_routine() {
+  local deadline=$((SECONDS + ${SYNC_WAIT:-45})) routines_ok workouts_ok
+  while :; do
+    routines_ok="$(server_psql "select count(*) from users u join routines r on r.user_id = u.id where u.email = '$EMAIL' and ((r.name = 'Full body' and r.current_since is not null) or (r.name = 'Push pull' and r.current_since is null))" | tr -d '\r ')"
+    workouts_ok="$(server_psql "select count(*) from users u join workouts w on w.user_id = u.id where u.email = '$EMAIL'" | tr -d '\r ')"
+    if [ "${routines_ok:-0}" -ge 2 ] 2>/dev/null && [ "${workouts_ok:-0}" -ge 2 ] 2>/dev/null; then
+      {
+        echo "== routines =="
+        server_psql "select r.name, r.current_since from users u join routines r on r.user_id = u.id where u.email = '$EMAIL' order by r.name"
+        echo "== workouts =="
+        server_psql "select coalesce(w.routine_name, '<null>'), coalesce(w.routine_day_name, '<null>'), w.finished_at from users u join workouts w on w.user_id = u.id where u.email = '$EMAIL' order by w.finished_at"
+      } > "$RUN_DIR/$FEATURE$SUFFIX-server.txt"
+      echo "Server holds routines and workouts for $EMAIL; saved in $RUN_DIR/$FEATURE$SUFFIX-server.txt"
+      return 0
+    fi
+    [ "$SECONDS" -ge "$deadline" ] && { echo "Current routine and workouts did not sync for $EMAIL after ${SYNC_WAIT:-45}s" >&2; return 1; }
+    sleep 1
+  done
 }
 
 # The outbox uploads by itself once the network is back; this waits, with no app action, for the server to hold the
@@ -290,6 +373,37 @@ case "$FEATURE" in
     set_large_font
     run_phase fixtures-large-text
     restore_font
+    ;;
+  custom-exercises)
+    disable_network 1
+    run_phase offline
+    enable_network
+    wait_for_custom_exercises
+    run_phase fixtures
+    set_large_font
+    run_phase fixtures-large-text
+    restore_font
+    ;;
+  past-workouts)
+    TODAY_DATE="$(emulator_today_date)"
+    EARLIER="$(emulator_earlier_day)"
+    EARLIER_DAY_LABEL="${EARLIER%%$'\t'*}"
+    EARLIER_DATE="${EARLIER#*$'\t'}"
+    [ -z "$EARLIER" ] && EARLIER_DAY_LABEL="" && EARLIER_DATE=""
+    disable_network 1
+    run_phase offline -e "TODAY_DATE=$TODAY_DATE" -e "EARLIER_DAY_LABEL=$EARLIER_DAY_LABEL" -e "EARLIER_DATE=$EARLIER_DATE"
+    enable_network
+    wait_for_deleted_workout
+    run_phase fixtures
+    set_large_font
+    run_phase fixtures-large-text
+    restore_font
+    ;;
+  current-routine)
+    disable_network 1
+    run_phase offline
+    enable_network
+    wait_for_current_routine
     ;;
   device-checks)
     run_phase online

@@ -1,0 +1,236 @@
+appId: com.pratham124.compound
+---
+# Mirrors features/past-workouts.md steps 1-5 and fixtures on a fresh Launch (no prior workouts).
+# Run via scripts/run-flow.sh past-workouts, which drops :3000 reverse and Wi-Fi/data for PHASE=offline,
+# restores both and verifies Postgres sync_versions.deleted = t + phone SQLite sync_deleted, then runs fixtures at 1.0 and 2.0 scale.
+# Pixel_5_API_34 has hw.keyboard=yes, so no soft keyboard opens and hideKeyboard would send BACK and close modals.
+
+- runFlow:
+    when:
+      true: ${PHASE == 'offline'}
+    commands:
+      - runFlow: _park-tools.yaml
+      # Step 1: Seed one finished Pushups workout offline, then verify This week on Train.
+      - tapOn: "Train"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 10000
+      - tapOn:
+          text: "Start workout"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 10000
+      - tapOn:
+          text: "Add exercise"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 10000
+      - tapOn: "Search exercises"
+      - inputText: "pushups"
+      - extendedWaitUntil:
+          visible: "Pushups, Body only"
+          timeout: 10000
+      - tapOn:
+          text: "Pushups, Body only"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Set 1 reps"
+          timeout: 10000
+      - tapOn:
+          text: "Set 1 reps"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - inputText: "10"
+      - tapOn:
+          text: "Set 1 done"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - tapOn:
+          text: "Finish"
+          waitToSettleTimeoutMs: 250
+          retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible: "Workout done"
+          timeout: 10000
+      - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Start workout"
+          timeout: 10000
+      - scrollUntilVisible:
+          element: "See all workouts"
+          direction: DOWN
+      - assertVisible: "1 workout"
+      - assertVisible: ".*, 1 exercise, .*"
+      - takeScreenshot: past-workouts-week
+
+      # Step 2: Open calendar, confirm today selected with 1 workout, expand card and check sets.
+      - tapOn: "See all workouts"
+      - extendedWaitUntil:
+          visible: "Workouts"
+          timeout: 10000
+      - assertVisible: "1 workout"
+      - assertVisible: ".*, today, 1 workout"
+      - tapOn: ".*, 1 exercise"
+      - extendedWaitUntil:
+          visible: "Pushups, set 1, bodyweight for 10 reps"
+          timeout: 10000
+      - takeScreenshot: past-workouts-calendar
+
+      # Step 3: If today is past the 1st of the month, tap an earlier day and confirm empty state.
+      - runFlow:
+          when:
+            true: ${EARLIER_DAY_LABEL != ''}
+          commands:
+            - tapOn: ${EARLIER_DAY_LABEL}
+            - extendedWaitUntil:
+                visible: "No workout on ${EARLIER_DATE}."
+                timeout: 10000
+
+      # Step 4: Always tap today's cell so `picked` stays set on delete, open editor, test incomplete-set refusal, fix and save.
+      - tapOn: ".*, today, 1 workout"
+      - extendedWaitUntil:
+          visible: ".*, 1 exercise"
+          timeout: 10000
+      - tapOn: ".*, 1 exercise"
+      - extendedWaitUntil:
+          visible: "Pushups, set 1, bodyweight for 10 reps"
+          timeout: 10000
+      - tapOn: "Edit workout, .*"
+      - extendedWaitUntil:
+          visible: "Edit workout"
+          timeout: 10000
+      - assertNotVisible: "Ask Compound"
+      - tapOn:
+          text: "Set 1 reps"
+          point: "90%, 50%"
+      - eraseText: 5
+      - inputText: "12"
+      - tapOn: "Add set to Pushups"
+      - extendedWaitUntil:
+          visible: "Set 2 reps"
+          timeout: 10000
+      - tapOn: "Save"
+      - extendedWaitUntil:
+          visible: "Pushups, set 2 needs its reps. Fill them in, or untick the set."
+          timeout: 10000
+      - takeScreenshot: past-workouts-edit
+      - tapOn: "Set 2 reps"
+      - inputText: "8"
+      - extendedWaitUntil:
+          notVisible: "Pushups, set 2 needs its reps. Fill them in, or untick the set."
+          timeout: 10000
+      - tapOn: "Save"
+      - extendedWaitUntil:
+          visible: "Pushups, set 1, bodyweight for 12 reps, set 2, bodyweight for 8 reps"
+          timeout: 10000
+
+      # Step 5: Reopen editor, tap Delete workout early for hint, then hold 2s to delete.
+      - tapOn: "Edit workout, .*"
+      - extendedWaitUntil:
+          visible: "Edit workout"
+          timeout: 10000
+      - scrollUntilVisible:
+          element: "Delete workout"
+          direction: DOWN
+      - tapOn: "Delete workout"
+      - extendedWaitUntil:
+          visible: "Hold to delete this workout."
+          timeout: 5000
+      - swipe:
+          from:
+            text: "Delete workout"
+          direction: RIGHT
+          duration: 2500
+      - extendedWaitUntil:
+          visible: "0 workouts"
+          timeout: 10000
+      - assertVisible: "No workout on ${TODAY_DATE}."
+      - takeScreenshot: past-workouts-deleted
+      - back
+      - tapOn: "Today"
+
+- runFlow:
+    when:
+      true: ${PHASE == 'fixtures'}
+    commands:
+      # Fixtures at default font scale.
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Demo"
+      - extendedWaitUntil:
+          visible: "Workouts"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-calendar-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Workouts"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-calendar-worst
+      - tapOn: "Previous month"
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - tapOn: "Previous month"
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: past-workouts-fixture-calendar-worst-prev
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Empty"
+      - extendedWaitUntil:
+          visible: "0 workouts"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-calendar-empty
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Failed"
+      - extendedWaitUntil:
+          visible: "Could not open past workouts. Retry"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-calendar-failed
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=edit&workoutData=Demo"
+      - extendedWaitUntil:
+          visible: "Edit workout"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-edit-demo
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=edit&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: ".*needs its reps.*"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-edit-worst
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=edit&workoutData=Empty"
+      - extendedWaitUntil:
+          visible: "Edit workout"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-edit-empty
+      - back
+      - tapOn: "Today"
+
+- runFlow:
+    when:
+      true: ${PHASE == 'fixtures-large-text'}
+    commands:
+      # Fixtures at font_scale 2.0.
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: "Workouts"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-calendar-worst-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=past&workoutData=Demo"
+      - extendedWaitUntil:
+          visible: "Workouts"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-calendar-demo-large
+      - back
+      - openLink: "compound://dev-fixtures?fixture=workout&workoutView=edit&workoutData=Worst"
+      - extendedWaitUntil:
+          visible: ".*needs its reps.*"
+          timeout: 15000
+      - takeScreenshot: past-workouts-fixture-edit-worst-large
+      - back
+      - tapOn: "Today"

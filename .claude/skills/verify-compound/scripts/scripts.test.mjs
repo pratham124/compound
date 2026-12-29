@@ -78,7 +78,13 @@ function makeMachine({
   // The phone's database as run-flow.sh copies it off the emulator: one finished workout.
   const phone = new DatabaseSync(phoneDb);
 
-  phone.exec(`CREATE TABLE workouts (id TEXT PRIMARY KEY, user_id TEXT, finished_at INTEGER, body TEXT); INSERT INTO workouts VALUES ('${PHONE_WORKOUT_ID}', 'person', 1000, '{}')`);
+  phone.exec(`
+    CREATE TABLE workouts (id TEXT PRIMARY KEY, user_id TEXT, finished_at INTEGER, body TEXT);
+    INSERT INTO workouts VALUES ('${PHONE_WORKOUT_ID}', 'person', 1000, '{}');
+    CREATE TABLE sync_deleted (kind TEXT, item_id TEXT, from_server INTEGER);
+    INSERT INTO sync_deleted VALUES ('workout', '${PHONE_WORKOUT_ID}', 0);
+    CREATE TABLE sync_outbox (id TEXT PRIMARY KEY);
+  `);
   phone.close();
   writeFileSync(netstat, listeners.map(([port, pid]) => `  TCP    0.0.0.0:${port}           0.0.0.0:0              LISTENING       ${pid}`).join('\n'));
 
@@ -610,6 +616,54 @@ describe('run-flow.sh', () => {
     const restoreIdx = adbCalls.findIndex((line, i) => i > setIdx && line.includes('settings put system font_scale 1.15'));
     assert.ok(setIdx >= 0, 'font_scale set to 2.0');
     assert.ok(restoreIdx > setIdx, 'original font_scale restored on failure');
+  });
+
+  test('custom-exercises runs offline, waits for custom_exercises sync, then runs fixtures at default and 2.0 scale', () => {
+    const machine = makeMachine();
+
+    machine.env.FAKE_SERVER_WORKOUTS = '2';
+    machine.startRun({});
+
+    const result = machine.run('run-flow.sh', 'custom-exercises');
+
+    assert.equal(result.status, 0, result.stderr);
+    const calls = machine.calls();
+    const offlineIdx = calls.findIndex((line) => line.includes('custom-exercises.yaml') && line.includes('PHASE=offline'));
+    const syncIdx = calls.findIndex((line) => line.includes('from custom_exercises'));
+    const fixIdx = calls.findIndex((line) => line.includes('custom-exercises.yaml') && line.includes('PHASE=fixtures') && !line.includes('large-text'));
+    const largeIdx = calls.findIndex((line) => line.includes('custom-exercises.yaml') && line.includes('PHASE=fixtures-large-text'));
+    assert.ok(offlineIdx >= 0 && syncIdx > offlineIdx && fixIdx > syncIdx && largeIdx > fixIdx, 'offline -> server sync -> fixtures -> large-text');
+  });
+
+  test('past-workouts runs offline, checks deleted sync on server and phone, then runs fixtures', () => {
+    const machine = makeMachine();
+
+    machine.startRun({});
+
+    const result = machine.run('run-flow.sh', 'past-workouts');
+
+    assert.equal(result.status, 0, result.stderr);
+    const calls = machine.calls();
+    const offlineIdx = calls.findIndex((line) => line.includes('past-workouts.yaml') && line.includes('PHASE=offline'));
+    const syncIdx = calls.findIndex((line) => line.includes('v.deleted = true'));
+    const phoneCopyIdx = calls.findIndex((line) => line.endsWith('cat files/SQLite/compound.db'));
+    const fixIdx = calls.findIndex((line) => line.includes('past-workouts.yaml') && line.includes('PHASE=fixtures') && !line.includes('large-text'));
+    assert.ok(offlineIdx >= 0 && syncIdx > offlineIdx && phoneCopyIdx > syncIdx && fixIdx > phoneCopyIdx, 'offline -> server delete -> phone sqlite -> fixtures');
+  });
+
+  test('current-routine runs offline then waits for synced routines and workouts on the server', () => {
+    const machine = makeMachine();
+
+    machine.env.FAKE_SERVER_WORKOUTS = '2';
+    machine.startRun({});
+
+    const result = machine.run('run-flow.sh', 'current-routine');
+
+    assert.equal(result.status, 0, result.stderr);
+    const calls = machine.calls();
+    const offlineIdx = calls.findIndex((line) => line.includes('current-routine.yaml') && line.includes('PHASE=offline'));
+    const routineSyncIdx = calls.findIndex((line) => line.includes('r.current_since is not null'));
+    assert.ok(offlineIdx >= 0 && routineSyncIdx > offlineIdx, 'offline -> server routines/workouts check');
   });
 });
 

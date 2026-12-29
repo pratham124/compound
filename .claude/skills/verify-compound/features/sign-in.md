@@ -1,6 +1,6 @@
 # Sign-in
 
-A person signs in with Apple, or with a six-digit code emailed to them, and lands on the Today tab. Signing out returns to the sign-in screen. The sign-in screen is the only screen a signed-out person can reach.
+A person signs in with Apple, or with a six-digit code emailed to them, and lands on the Today tab. Signing out returns to the sign-in screen. The sign-in and email-code screens are the only screens a signed-out person can reach (plus dev-only screens in a dev build).
 
 ## Sub-features
 
@@ -22,7 +22,7 @@ A person signs in with Apple, or with a six-digit code emailed to them, and land
 Preconditions:
 
 - Launch with `bash .claude/skills/verify-compound/scripts/launch.sh --signed-out` (plain Launch signs in already) and confirm Doctor passes. The app is on the sign-in screen, signed out.
-- Run `bash .claude/skills/verify-compound/scripts/run-flow.sh sign-in`. It runs `flows/sign-in.yaml` (reading the server-logged code for `$EMAIL` between the `request` and `verify` phases) and saves screenshots under `$EVIDENCE_DIR`.
+- Run `bash .claude/skills/verify-compound/scripts/run-flow.sh sign-in`. It runs `flows/sign-in.yaml` (reading the server-logged code for `$EMAIL` between the `request`, `wrong-code` and `verify` phases) and saves screenshots under `$EVIDENCE_DIR`.
 
 Steps covered by `flows/sign-in.yaml`:
 
@@ -49,5 +49,6 @@ Confirm one row is returned for `$EMAIL`.
 - Check on the iPhone: the layout of the sign-in screen with safe areas and the largest Dynamic Type size.
 - The code is only in the server log (console mailer, refused when `NODE_ENV=production`). If `grep` finds nothing, the mailer didn't run: look at `server.log` for the send error, don't invent a code.
 - A code lasts five minutes and allows five attempts. Requests are rate limited per client address through Valkey. If the notice reads `Too many tries. Wait a minute, then try again.`, wait; don't change the limit.
-- The profile row does not exist right after sign-in: `users` has the person, and `user_profiles` gets its row when Settings first opens (see `profile.md`). Query `users` for sign-in proof, as above.
+- `WorkoutProvider` requests `GET /me/profile` right after sign-in, lazily inserting a fallback `UTC` row in `user_profiles` until Settings opens (see `profile.md`). Query `users` for sign-in proof, as above.
+- Sign-out calls the server first so the session is revoked before local tokens clear; signing out while offline keeps the session and shows an error.
 - Use a new `$EMAIL` for each run. Reusing one signs in the existing person, so `signin-email-code` no longer proves a person is created.

@@ -23,19 +23,25 @@
 
 Make a routine on Train; its first day shows at the top. Tap Start, finish the workout, tap Done, and the next day has moved on. To change the order of its days, tap the routine and drag a day by the handle at its left. To follow another routine, tap it, then the three dots, then Set as active routine.
 
-## Driving it with Maestro
+## Driving it with Maestro (`flows/current-routine.yaml`)
 
-No flow drives this feature yet; the milestone-end `maintain-verification-skill` run adds these steps. They follow `routines.md` step 3, with `Push pull` (Push, Day 2) just saved and no connection:
+Use Launch and Doctor from `../SKILL.md` (with no routines yet), then run:
 
-1. On Train, confirm `Next day, Push`, `Push pull, day 1 of 2`, `1 exercise` and `Push pull, active routine, Push next, 2 days`, and no `No routines yet`. Capture `current-routine-next`.
+```bash
+bash .claude/skills/verify-compound/scripts/run-flow.sh current-routine
+```
+
+`run-flow.sh current-routine` removes the API reverse (`adb reverse --remove tcp:3000`) and disables Wi-Fi and mobile data for `PHASE=offline`, then restores both and waits for Postgres to hold both routines (with `current_since` set only on `Full body`) and both workouts (with `routine_name`/`routine_day_name` on `Push` and nulls on the empty workout), writing `$EVIDENCE_DIR/current-routine-server.txt`.
+
+1. Offline on Train, create `Push pull` with two days (`Push` holding `Barbell Squat` and `Day 2` holding `Pushups`) and save. Confirm `Next day, Push`, `Push pull, day 1 of 2`, `1 exercise` and `Push pull, active routine, Push next, 2 days`, and no `No routines yet`. Capture `current-routine-next`.
 2. Tap `Start Push`, confirm `Set 1 reps`, tap `Finish`, then `Done`. Confirm `Done for today`, `Push finished, Day 2 is next`, no `Start Day 2`, and a This week row matching `Push, .*, Push pull, .*`. Capture `current-routine-moved-on`.
 3. Tap `Start workout`, `Finish`, `Done`, and confirm `Push finished, Day 2 is next` still.
 4. Tap `Push pull, active routine, Day 2 next, 2 days`, confirm `Push, 1 exercise` and `Day 2, next, 1 exercise`, and capture `current-routine-days` (a handle on each day). Maestro can't drag from the handle; the drag is an iPhone check. Tap `Routine options`, confirm `Active routine`, capture `current-routine-menu`, tap `Close menu`, then go back to Train.
-5. Make a second routine, `Full body`, and confirm `Done for today` still. Tap `Full body, 1 day`, tap `Routine options`, tap `Set as active routine`, confirm `Day 1, next, .*`, go back, and confirm `Next day, Day 1` and no `Done for today`. Capture `current-routine-switched`.
+5. Make a second routine, `Full body` (1 day), and confirm `Done for today` still. Tap `Full body, 1 day`, tap `Routine options`, tap `Set as active routine`, confirm `Day 1, next, .*`, go back, and confirm `Next day, Day 1` and no `Done for today`. Capture `current-routine-switched`.
 
-**Database check:** `select name, current_since from routines` has a time only on the routine that was made current, and `select routine_name, routine_day_name, finished_at from workouts` has the names on workouts started from a day and nulls on empty ones.
+**Database check:** `select name, current_since from routines` has a time only on the routine that was made current (`Full body`), and `select routine_name, routine_day_name, finished_at from workouts` has the names on workouts started from a day and nulls on empty ones.
 
-**Fixtures:** `compound://dev-fixtures?fixture=routines&routineView=<home|done|routine>&routineData=<Demo|Worst|Empty>`. `done` is Train with the first day just finished. Worst is a 14-day routine with 60-character names whose last day was done in another year, so its long first day is next, with 50 exercises; the routine view also shows an error line. Empty is a one-day routine with one-letter names and no exercises. Days can be dragged in the `routine` view, which has its own `Routine options` button, because fixtures have no header, and `Set as active routine` works in it (tap a data button to start again). Capture each at the default and at 2.0 font scale. `flows/routines-fixtures.yaml` captures `home` and `routine` but not `done` or the open menu yet; add both at the milestone sweep.
+**Fixtures:** `compound://dev-fixtures?fixture=routines&routineView=<home|done|routine>&routineData=<Demo|Worst|Empty>`. `done` is Train with the first day just finished. Worst is a 14-day routine with 60-character names whose last day was done in another year, so its long first day is next, with 50 exercises; the routine view also shows an error line. Empty is a one-day routine with one-letter names and no exercises. Days can be dragged in the `routine` view, which has its own `Routine options` button, because fixtures have no header, and `Set as active routine` works in it (tap a data button to start again). `flows/routines-fixtures.yaml` captures `home`, `done`, `routine` and the open `Routine options` menu at default and 2.0 font scale.
 
 ## Gotchas
 
