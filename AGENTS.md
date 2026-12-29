@@ -37,10 +37,10 @@ Put each test file next to the file it tests, named `<file>.test.ts`, such as `a
 
 ## Tests: break each one once
 
-Before keeping a new test, break the behaviour it names (temporarily, with Edit) and confirm the test fails, then say in the PR which break you tried. The full rules on vacuous, redundant and flaky tests and on property tests for the promises are in `CODING_STANDARDS.md`; the reviewer enforces them.
+Before keeping a new test, break the behaviour it names and confirm the test fails, then say in the PR which break you tried. Use `node scripts/break-test.mjs <file> <find> <replace> -- <test-cmd>` (handles UTF-8/CRLF and guarantees restore) or a temporary Edit undone by hand. Run package test commands from the repo root (`pnpm --filter @compound/mobile exec jest ...`) instead of `cd`ing into subpackages. The full rules on vacuous, redundant and flaky tests and on property tests for the promises are in `CODING_STANDARDS.md`; the reviewer enforces them.
 
 ## Tickets, shipping and verification
 
-Each `ready-for-agent` issue gets its own worktree, then `/implement <n>`, `/review-ticket <n>` and `/ship`, each in a fresh Claude thread in T3 Code. `docs/agents/workflow.md` explains how they fit together; the skills are Pratham's, in `~/.claude/skills/`. A hook, `.claude/hooks/require-worktree.mjs`, blocks edits to tracked files in the main checkout, because other sessions work there; gitignored files are still editable there.
+Each `ready-for-agent` issue gets its own worktree, then `/implement <n>`, `/review-ticket <n>` and `/ship`, each in a fresh T3 Code thread (orchestrator and role models live in `~/.claude/agent-roles.yaml`). `docs/agents/workflow.md` explains how they fit together; the skills are Pratham's, in `~/.claude/skills/`. A hook, `.claude/hooks/require-worktree.mjs`, blocks edits to tracked files in the main checkout, because other sessions work there; gitignored files are still editable there.
 
-Read `docs/agents/verification.md` when a PR implements a promise from its "Promises to verify" list or touches code in a formal check's `covers.txt`, and at the end of each milestone (both maintain sweeps). It also covers `verify-compound`, `depends.txt` and the `No verification update:` escape.
+Read `docs/agents/verification.md` when a PR implements a promise from its "Promises to verify" list or touches code in a formal check's `covers.txt`, and at the end of each milestone (both maintain sweeps). It also covers `verify-compound`, `depends.txt` and the scoped commit escapes (`No feature map update:`, `No skill update (<skill>):`, `No formal check update (<skill>):`).

@@ -52,7 +52,7 @@ import {
   tearX,
   wrapperPath,
   type ProteinBarLayout,
-} from './proteinBar.ts';
+} from './proteinBarLayout.ts';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedRect = Animated.createAnimatedComponent(Rect);

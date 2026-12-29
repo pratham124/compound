@@ -5,7 +5,7 @@ import { useNow } from '../today/useNow.ts';
 import { EditWorkout } from './EditWorkout.tsx';
 import { applyPastWorkoutEdit } from './pastWorkoutEdit.ts';
 import { PastWorkout, type PastWorkoutsState } from './pastWorkouts.ts';
-import { PastWorkouts } from './PastWorkouts.tsx';
+import { PastWorkouts } from './PastWorkoutsView.tsx';
 import { Workout } from './workout.ts';
 import { removeWorkoutItem } from './workoutRemoval.ts';
 

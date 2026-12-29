@@ -6,7 +6,7 @@ import {
   wrapperPath,
   BODY_HEIGHT,
   BODY_TOP,
-} from './proteinBar.ts';
+} from './proteinBarLayout.ts';
 
 const layout = proteinBarLayout({ width: 250, segments: [3, 3, 3] });
 

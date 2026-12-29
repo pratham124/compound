@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useNow } from '../../src/today/useNow.ts';
 import { DayKey } from '../../src/workout/pastWorkouts.ts';
-import { PastWorkouts } from '../../src/workout/PastWorkouts.tsx';
+import { PastWorkouts } from '../../src/workout/PastWorkoutsView.tsx';
 import { useWorkouts } from '../../src/workout/WorkoutProvider.tsx';
 
 export default function PastWorkoutsScreen() {

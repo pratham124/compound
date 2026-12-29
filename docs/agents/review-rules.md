@@ -17,6 +17,11 @@ Each entry records a mistake that once got past review. A reviewer checks every 
 - A query on a per-person table runs inside `withUser` (`profileStore.ts`), never on the owner pool, which bypasses the policies or sees nothing depending on whether the owner is a superuser.
 - The `query` function `withUser` passes in must not be stored or used after the callback returns.
 
+## `apps/mobile/src/**`
+
+- Multi-page or list-backed screens (editors, calendars, long lists) must bound mounted animated subtrees (lazy-mount inactive pages or defer offscreen animated controls) and be checked against their `Worst` fixture. Eagerly mounting every page/control froze the routine editor for minutes in M2 (`#58`).
+- Any new semantic icon or badge color in `tokens.ts` must meet at least 3:1 contrast in both light and dark modes (WCAG non-text contrast), and stateful controls (ticked, completed, disabled) must preserve their `accessibilityLabel` across state changes. Both slipped past review in M2 (`#56`).
+
 ## `apps/mobile/jest.*`
 
 - On Linux, pnpm puts peer dependency names into package folder names (`react-native-reanimated@4.7.1_react-native-worklets@...`), while Windows shortens them to a hash. Resolver logic that matches a substring of a file path passes locally and breaks CI. Work out the package from the folder after the last `node_modules` instead.

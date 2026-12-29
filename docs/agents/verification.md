@@ -47,4 +47,8 @@ Promises to verify, in milestone order (these are the ones tests rarely reach):
 
 ## When a change really updates nothing a check describes
 
-Put a line starting `No verification update:` with the reason in a commit message, for example a refactor with identical behavior. The gates can't see the PR body, so it has to be in a commit. The `verification-sync` gate then passes.
+Put a scoped escape line with a reason in a commit message so bypassing one gate never silences the others (gates can't see the PR body, so it has to be in a commit):
+- `No formal check update (<skill>): <reason>` — skips only `formal-stale-<skill>` (for example, a read-only query added to a file listed in `covers.txt`).
+- `No skill update (<skill>): <reason>` — skips only `skill-stale-<skill>` (for example, a comment-only edit to a `depends.txt` file).
+- `No feature map update: <reason>` — skips only `app-map-stale` (for example, an internal refactor with identical user-facing behavior).
+- `No verification update: <reason>` — skips every check in `check-sync.mjs`; reserve it for changes that genuinely affect none of the three.

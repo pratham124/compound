@@ -135,6 +135,64 @@ describe('check-sync', () => {
     assert.deepEqual(result.findings, []);
   });
 
+  test('a scoped formal-check escape skips only that formal check and still guards the feature map', () => {
+    const repo = makeRepo({
+      files: {
+        ...verifySkill,
+        '.claude/skills/formal-sync/covers.txt': 'apps/sync\n',
+      },
+    });
+
+    commit(
+      repo,
+      { 'apps/sync/a.ts': 'x' },
+      'Read-only query\n\nNo formal check update (formal-sync): read-only SELECT',
+    );
+    const ids = run('check-sync.mjs', repo).findings.map((f) => f.id);
+    assert.deepEqual(ids, ['app-map-stale']);
+  });
+
+  test('a scoped feature-map escape skips only app-map-stale and still guards depends.txt and formal checks', () => {
+    const repo = makeRepo({
+      files: {
+        ...verifySkill,
+        '.claude/skills/verify-compound/depends.txt': 'compose.yaml\n',
+        '.claude/skills/formal-sync/covers.txt': 'apps/sync\n',
+      },
+    });
+
+    commit(
+      repo,
+      { 'apps/sync/a.ts': 'x', 'compose.yaml': 'y' },
+      'Internal refactor\n\nNo feature map update: no user-facing change',
+    );
+
+    const ids = run('check-sync.mjs', repo)
+      .findings.map((f) => f.id)
+      .sort((a, b) => a.localeCompare(b));
+
+    assert.deepEqual(ids, ['formal-stale-formal-sync', 'skill-stale-verify-compound']);
+  });
+
+  test('a scoped skill escape skips only that skill depends.txt check and still guards the feature map', () => {
+    const repo = makeRepo({
+      files: {
+        ...verifySkill,
+        '.claude/skills/verify-compound/depends.txt': 'compose.yaml\n',
+      },
+    });
+
+    commit(
+      repo,
+      { 'compose.yaml': 'y' },
+      'Comment edit\n\nNo skill update (verify-compound): comment-only change',
+    );
+
+    const ids = run('check-sync.mjs', repo).findings.map((f) => f.id);
+
+    assert.deepEqual(ids, ['app-map-stale']);
+  });
+
   describe('depends.txt', () => {
     const dependent = {
       ...verifySkill,

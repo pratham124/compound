@@ -5,8 +5,6 @@ import { readFileSync } from 'node:fs';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const command = input.tool_input?.command ?? '';
-// no-mistakes only pushes the PR branch and never merges, but its agents load this repo's hooks too.
-if (process.env.NO_MISTAKES_GATE) process.exit(0);
 
 const cwd = input.cwd || process.cwd();
 

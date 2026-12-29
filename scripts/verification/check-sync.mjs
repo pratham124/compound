@@ -20,13 +20,23 @@ if (changed === null) {
   process.exit(0);
 }
 
-// The PR body isn't visible to a gate, so the escape lives in a commit message.
+// The PR body isn't visible to a gate, so escapes live in commit messages.
+// `No verification update: <reason>` skips all checks; scoped lines skip only the named check.
 const messages = execFileSync('git', ['log', `${mergeBase(cwd)}..HEAD`, '--format=%B'], {
   cwd,
   encoding: 'utf8',
 });
 
 if (/^No verification update:\s*\S/m.test(messages)) process.exit(0);
+
+const escapeRegex = (s) => s.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const skippedFeatureMap = /^No feature map update:\s*\S/m.test(messages);
+
+const skippedSkill = (skill) =>
+  new RegExp(`^No skill update \\(${escapeRegex(skill)}\\):\\s*\\S`, 'm').test(messages);
+
+const skippedFormal = (skill) =>
+  new RegExp(`^No formal check update \\(${escapeRegex(skill)}\\):\\s*\\S`, 'm').test(messages);
 
 const skillsDir = join(cwd, '.claude', 'skills');
 const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : [];
@@ -36,7 +46,7 @@ const findings = [];
 const verifySkills = skills.filter((s) => s.startsWith('verify-'));
 const appFiles = changed.filter(isApp);
 
-if (appFiles.length && verifySkills.length && !verifySkills.some(touched)) {
+if (appFiles.length && verifySkills.length && !verifySkills.some(touched) && !skippedFeatureMap) {
   findings.push({
     id: 'app-map-stale',
     severity: 'error',
@@ -44,7 +54,7 @@ if (appFiles.length && verifySkills.length && !verifySkills.some(touched)) {
     description:
       `App code changed (${appFiles.slice(0, 5).join(', ')}${appFiles.length > 5 ? ', ...' : ''}) but no feature-map file under ` +
       `.claude/skills/${verifySkills.join(' or ')}/features/ did. Create or update the file for each touched feature, ` +
-      'or add a commit message line "No verification update: <reason>".',
+      'or add a commit message line "No feature map update: <reason>".',
   });
 }
 
@@ -74,7 +84,7 @@ for (const skill of skills) {
   if (existsSync(dependsPath)) {
     const dependsHits = matches(readList(dependsPath));
 
-    if (dependsHits.length && !touchedBeyondMap(skill)) {
+    if (dependsHits.length && !touchedBeyondMap(skill) && !skippedSkill(skill)) {
       findings.push({
         id: `skill-stale-${skill}`,
         severity: 'error',
@@ -83,7 +93,7 @@ for (const skill of skills) {
         description:
           `Files the verify skill "${skill}" depends on changed (${dependsHits.slice(0, 5).join(', ')}${dependsHits.length > 5 ? ', ...' : ''}) but its SKILL.md and scripts didn't. ` +
           'Check its Launch, Doctor, Drive, Evidence and Cleanup sections and scripts against the change (ports, services, env, start commands, labels), ' +
-          'or add a commit message line "No verification update: <reason>".',
+          `or add a commit message line "No skill update (${skill}): <reason>".`,
       });
     }
   }
@@ -93,7 +103,7 @@ for (const skill of skills) {
   if (!existsSync(coversPath)) continue;
   const hits = matches(readList(coversPath));
 
-  if (hits.length && !touched(skill)) {
+  if (hits.length && !touched(skill) && !skippedFormal(skill)) {
     findings.push({
       id: `formal-stale-${skill}`,
       severity: 'error',
@@ -102,7 +112,7 @@ for (const skill of skills) {
       description:
         `Code covered by the formal check "${skill}" changed (${hits.join(', ')}) but the skill didn't. ` +
         'Follow maintain-formal-verification-skill: update the model or harness and the sync commit, and rerun it, ' +
-        'or add a commit message line "No verification update: <reason>".',
+        `or add a commit message line "No formal check update (${skill}): <reason>".`,
     });
   }
 }
