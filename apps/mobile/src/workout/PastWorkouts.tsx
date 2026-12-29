@@ -19,7 +19,7 @@ import {
   type Month,
   type PastWorkoutsState,
 } from './pastWorkouts.ts';
-import type { WeightUnit } from './workout.ts';
+import type { WeightUnit, WorkoutId } from './workout.ts';
 import { workoutDateText } from './workoutSummary.ts';
 
 type PastWorkoutsProps = {
@@ -30,10 +30,19 @@ type PastWorkoutsProps = {
   initialDay: DayKey | null;
   find: FindWorkout;
   onRetry: () => void;
+  onEdit: (id: WorkoutId) => void;
 };
 
 /** Every finished workout on a month calendar (`workouts` in the mockup), from the phone's own database. */
-export function PastWorkouts({ past, now, unit, initialDay, find, onRetry }: PastWorkoutsProps) {
+export function PastWorkouts({
+  past,
+  now,
+  unit,
+  initialDay,
+  find,
+  onRetry,
+  onEdit,
+}: PastWorkoutsProps) {
   const { palette } = useAppearance();
   const thisMonth = monthOf(now);
 
@@ -95,7 +104,14 @@ export function PastWorkouts({ past, now, unit, initialDay, find, onRetry }: Pas
         {`No workout on ${workoutDateText(startOfDay(selected).getTime(), now)}.`}
       </Text>
     ) : (
-      <DayWorkouts day={selected} entries={entries} unit={unit} now={now} find={find} />
+      <DayWorkouts
+        day={selected}
+        entries={entries}
+        unit={unit}
+        now={now}
+        find={find}
+        onEdit={onEdit}
+      />
     );
   }
 

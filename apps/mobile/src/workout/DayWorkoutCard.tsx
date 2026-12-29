@@ -11,6 +11,7 @@ import Animated, {
 
 import { useReduceMotion } from '../accessibility/useReduceMotion.ts';
 import { Chevron, ROW_INSET } from '../components/LinkRow.tsx';
+import { PencilIcon } from '../components/PencilIcon.tsx';
 import { PressableScale } from '../components/PressableScale.tsx';
 import { useCatalogue } from '../exercises/CustomExercisesProvider.tsx';
 import { easeOut } from '../motion/curves.ts';
@@ -26,6 +27,12 @@ const UNFOLD_MS = 220;
 const TURN_MS = 200;
 const FOLD_FADE_MS = 150;
 
+/** The pencil and the chevron. */
+const ICON_SIZE = 18;
+
+/** How far the pencil's touch target reaches past the pencil on each side. */
+const PENCIL_MARGIN = (layout.minTouch - ICON_SIZE) / 2;
+
 /** The card, what's in it and the cards below it move together as it opens. Left out under Reduce Motion, which keeps the fades. */
 const unfold = LinearTransition.duration(UNFOLD_MS)
   .easing(easeOut)
@@ -34,10 +41,10 @@ const unfold = LinearTransition.duration(UNFOLD_MS)
 const appear = FadeIn.duration(UNFOLD_MS).easing(easeOut).reduceMotion(ReduceMotion.Never);
 const vanish = FadeOut.duration(FOLD_FADE_MS).easing(easeOut).reduceMotion(ReduceMotion.Never);
 
-type DayWorkoutCardProps = { workout: Workout; unit: WeightUnit };
+type DayWorkoutCardProps = { workout: Workout; unit: WeightUnit; onEdit: () => void };
 
-/** One workout of a day, named by its routine day or else its time: a summary that opens to its exercises and their ticked sets. */
-export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
+/** One workout of a day, named by its routine day or else its time: a summary that opens to its exercises and their ticked sets, with a pencil that opens the editor. One with nothing logged has nothing to open, so it has the pencil and no chevron. */
+export function DayWorkoutCard({ workout, unit, onEdit }: DayWorkoutCardProps) {
   const { palette } = useAppearance();
   const reduceMotion = useReduceMotion();
   const catalogue = useCatalogue();
@@ -47,6 +54,8 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
   const moving = reduceMotion ? {} : { layout: unfold };
   const from = workout.routineDay;
   const isEmpty = workout.exercises.length === 0;
+  // The editor can remove the last exercise while the card is open, which leaves nothing to show open or to tap closed.
+  const open = expanded && !isEmpty;
   const time = clockText(new Date(workout.startedAt));
   const duration = durationText(workout);
   const sets = plural(completedSets(workout), 'set');
@@ -66,7 +75,7 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
             {`${time}, ${from.routineName}`}
           </Text>
         )}
-        {expanded ? null : (
+        {open ? null : (
           <Animated.Text
             entering={appear}
             exiting={vanish}
@@ -93,30 +102,51 @@ export function DayWorkoutCard({ workout, unit }: DayWorkoutCardProps) {
   return (
     <Animated.View {...moving} style={[styles.card, { backgroundColor: palette.card }]}>
       <LayoutAnimationConfig skipEntering skipExiting>
-        {isEmpty ? (
-          <View
-            accessible
-            accessibilityLabel={`${spokenName}, ${duration}, ${preview}`}
-            style={styles.summary}
+        <Animated.View {...moving}>
+          {isEmpty ? (
+            <View
+              accessible
+              accessibilityLabel={`${spokenName}, ${duration}, ${preview}`}
+              style={styles.summary}
+            >
+              {summary}
+              <View style={styles.pencilRoom} />
+            </View>
+          ) : (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={spoken}
+              accessibilityState={{ expanded: open }}
+              pressedScale={0.985}
+              onPress={() => setExpanded((wasOpen) => !wasOpen)}
+              style={styles.summary}
+            >
+              {summary}
+              <View style={styles.pencilRoom} />
+              <Animated.View {...moving}>
+                <TurningChevron open={open} reduceMotion={reduceMotion} />
+              </Animated.View>
+            </PressableScale>
+          )}
+          {/* Laid over the room left for it, not put inside the button that opens the card, so each is its own button to a finger and to a screen reader. */}
+          <Animated.View
+            {...moving}
+            style={[styles.pencil, isEmpty ? styles.pencilAtEnd : styles.pencilBeforeChevron]}
           >
-            {summary}
-          </View>
-        ) : (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={spoken}
-            accessibilityState={{ expanded }}
-            pressedScale={0.985}
-            onPress={() => setExpanded((open) => !open)}
-            style={styles.summary}
-          >
-            {summary}
-            <Animated.View {...moving}>
-              <TurningChevron open={expanded} reduceMotion={reduceMotion} />
-            </Animated.View>
-          </PressableScale>
-        )}
-        {expanded ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={`Edit workout, ${spokenName}`}
+              accessibilityHint="Change its sets and exercises, or delete it."
+              pressedScale={press.iconScale}
+              onPress={onEdit}
+              pressableStyle={styles.fill}
+              style={[styles.fill, styles.pencilIcon]}
+            >
+              <PencilIcon size={ICON_SIZE} />
+            </PressableScale>
+          </Animated.View>
+        </Animated.View>
+        {open ? (
           <Animated.View entering={appear} exiting={vanish}>
             {workout.exercises.map((exercise) => (
               <ExerciseSets key={exercise.id} exercise={exercise} unit={unit} />
@@ -210,6 +240,12 @@ const styles = StyleSheet.create({
   duration: { ...type.subheadline, fontSize: 14, lineHeight: 19, fontWeight: '600' },
   number: { fontVariant: numberVariant },
   hairline: { height: StyleSheet.hairlineWidth, marginLeft: ROW_INSET },
+  fill: { flex: 1 },
+  pencilRoom: { width: ICON_SIZE },
+  pencil: { position: 'absolute', top: 0, bottom: 0, width: layout.minTouch },
+  pencilAtEnd: { right: ROW_INSET - PENCIL_MARGIN },
+  pencilBeforeChevron: { right: ROW_INSET + ICON_SIZE + space.md - PENCIL_MARGIN },
+  pencilIcon: { alignItems: 'center', justifyContent: 'center' },
   exercise: { paddingHorizontal: ROW_INSET, paddingVertical: space.md, gap: space.sm },
   name: { ...type.headline, fontSize: 16, lineHeight: 21 },
   sets: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

@@ -80,6 +80,7 @@ it('applies each named migration once, and rolls back a failed later migration',
       { name: '0009-routines' },
       { name: '0010-routine-sync' },
       { name: '0011-custom-exercises' },
+      { name: '0012-sync-deleted' },
       { name: 'later' },
     ]);
   } finally {
@@ -465,4 +466,76 @@ it('counts only the ticked sets of a workout started from a routine day, never i
   } finally {
     native.close();
   }
+});
+
+describe('changing a finished workout', () => {
+  const finished = { ...workout, finishedAt: 6000 };
+
+  const outbox = (native: ReturnType<typeof openTestDatabase>['native']) =>
+    native.prepare('SELECT user_id, item_id FROM sync_outbox').all();
+
+  it('deletes it with every change still waiting to upload, leaving the delete as the only one queued', async () => {
+    const { native, db } = openTestDatabase();
+
+    try {
+      await migrateLocalDatabase(db);
+      const store = createWorkoutStore(db, person);
+
+      await store.save(finished);
+      await store.replaceFinished({ ...finished, exercises: [] });
+      expect(outbox(native)).toHaveLength(2);
+
+      await store.removeFinished(workout.id);
+      await store.removeFinished(workout.id);
+
+      expect(await store.byId(workout.id)).toBeNull();
+      expect(outbox(native)).toEqual([{ user_id: person, item_id: workout.id }]);
+    } finally {
+      native.close();
+    }
+  });
+
+  it('never brings a deleted one back by saving an edit that was still open', async () => {
+    const { native, db } = openTestDatabase();
+
+    try {
+      await migrateLocalDatabase(db);
+      const store = createWorkoutStore(db, person);
+
+      await store.save(finished);
+      expect(await store.replaceFinished(finished)).toBe(true);
+      await store.removeFinished(workout.id);
+
+      expect(await store.replaceFinished(finished)).toBe(false);
+      expect(await store.past()).toEqual([]);
+    } finally {
+      native.close();
+    }
+  });
+
+  it("leaves another person's workout and one still in progress alone", async () => {
+    const { native, db } = openTestDatabase();
+
+    try {
+      await migrateLocalDatabase(db);
+      await createWorkoutStore(db, person).save(finished);
+      const theirs = createWorkoutStore(db, other);
+
+      expect(await theirs.replaceFinished({ ...finished, exercises: [] })).toBe(false);
+      await theirs.removeFinished(workout.id);
+      expect(await createWorkoutStore(db, person).byId(workout.id)).toEqual(finished);
+
+      const inProgress = {
+        ...workout,
+        id: WorkoutId.parse('00000000-0000-4000-8000-000000000099'),
+      };
+
+      await theirs.save(inProgress);
+      expect(await theirs.replaceFinished({ ...inProgress, finishedAt: 9000 })).toBe(false);
+      await theirs.removeFinished(inProgress.id);
+      expect(await theirs.active()).toEqual(inProgress);
+    } finally {
+      native.close();
+    }
+  });
 });

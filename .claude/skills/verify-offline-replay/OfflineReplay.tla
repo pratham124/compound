@@ -9,12 +9,17 @@
 (* flight, or failed by the server part-way (a deadlock or a timeout). The *)
 (* server applies a batch in one transaction, one change at a time. Each   *)
 (* device also downloads the server's workouts into its own copy, which a  *)
-(* queued row uploads as it is when sent.                                  *)
+(* queued row uploads as it is when sent. A device can also delete a       *)
+(* workout, which wins over every edit, and for good.                      *)
 (*                                                                         *)
 (* Code each action stands for:                                            *)
 (*   Finish   apps/mobile/src/localDatabase/migrations/0006-workout-       *)
 (*            download.ts (the trigger writes the outbox row with the      *)
 (*            finished workout, as 0004's did)                             *)
+(*   Finish("ad"), the delete                                              *)
+(*            workoutStore.ts removeFinished: one statement adds the       *)
+(*            sync_deleted row, whose triggers (0012-sync-deleted.ts) take *)
+(*            the copy and its queued rows and queue the delete            *)
 (*   Send     apps/mobile/src/sync/syncRunner.ts pass() and its upload;    *)
 (*            the body is workoutSyncKind.load, the device's copy now      *)
 (*   Answer   syncRunner.ts settle()                                       *)
@@ -31,7 +36,9 @@
 (*   Receive  syncRunner.ts download() and workoutSyncKind.receive: one    *)
 (*            statement that writes the copy unless the outbox holds a     *)
 (*            newer change to it (outbox.ts noNewerChangeHere), and that   *)
-(*            the trigger skips (from_server = 1), so nothing is queued    *)
+(*            the trigger skips (from_server = 1), so nothing is queued;   *)
+(*            a downloaded delete goes to deletedItems.ts receive instead, *)
+(*            which takes the copy and its queued rows, however new        *)
 (*                                                                         *)
 (* Each flag is TRUE for the code as it is; each cfg in broken/ turns one  *)
 (* off to show the invariant it guards failing.                            *)
@@ -46,7 +53,10 @@ CONSTANTS
     SetIdIsPrimaryKey,     \* workout_sets primary key (user_id, id)
     KeepRowsUntilAnswered, \* the runner removes a row only on the server's answer
     ReceiveGuard,          \* receive writes only where noNewerChangeHere holds
+    DeleteWins,            \* CLAIM compares (deleted, changed_at, change_key), so a delete outranks every edit
+    DeletedGuard,          \* receive writes only where deletedItems.ts notDeleted holds
     OutboxClearsHeld,      \* trigger sync_outbox_unholds: a new outbox row clears the item's sync_held record
+    Changes,               \* the changes this run makes, from AllChanges
     MaxSends,              \* bound on uploads, so the state space is finite
     MaxFetches             \* bound on downloaded pages
 
@@ -54,20 +64,27 @@ Devices == {"phone", "tablet"}
 Items   == {"A", "B"}
 None    == "none"
 
-\* Each change is one queued outbox row. Rank stands for (changedAt, key), the
-\* pair CLAIM compares. a2 is a later edit of workout A made on the tablet: it
-\* keeps set s1 and drops s2.
-Changes   == {"a1", "a2", "b1"}
-ItemOf    == [c \in Changes |-> IF c = "b1" THEN "B" ELSE "A"]
-DevOf     == [c \in Changes |-> IF c = "a2" THEN "tablet" ELSE "phone"]
-Rank      == [c \in Changes |-> IF c = "a2" THEN 2 ELSE 1]
-SetsOf    == [c \in Changes |-> CASE c = "a1" -> {"s1", "s2"}
-                                 [] c = "a2" -> {"s1"}
-                                 [] c = "b1" -> {"s3"}]
+\* Each change is one queued outbox row. Clock stands for (changedAt, key). a2 is a
+\* later edit of workout A made on the tablet: it keeps set s1 and drops s2. ad
+\* deletes A on the phone, stamped before a2, so a2 is the edit that would bring it back.
+AllChanges == {"a1", "a2", "b1", "ad"}
+ASSUME Changes \subseteq AllChanges
+ItemOf    == [c \in AllChanges |-> IF c = "b1" THEN "B" ELSE "A"]
+DevOf     == [c \in AllChanges |-> IF c = "a2" THEN "tablet" ELSE "phone"]
+Clock     == [c \in AllChanges |-> CASE c = "a2" -> 3 [] c = "ad" -> 2 [] OTHER -> 1]
+SetsOf    == [c \in AllChanges |-> CASE c = "a1" -> {"s1", "s2"}
+                                    [] c = "a2" -> {"s1"}
+                                    [] c = "b1" -> {"s3"}
+                                    [] c = "ad" -> {}]
+IsDelete(c) == c = "ad"
+
+\* The order the promise is about: by Clock, with a delete above every edit.
+Rank      == [c \in AllChanges |-> IF IsDelete(c) THEN 4 ELSE Clock[c]]
 SetIds    == {"s1", "s2", "s3"}
 ItemOfSet == [s \in SetIds |-> IF s = "s3" THEN "B" ELSE "A"]
 
-Newer(c, v) == v = None \/ Rank[c] > Rank[v]
+\* What CLAIM compares.
+Newer(c, v) == v = None \/ (IF DeleteWins THEN Rank[c] > Rank[v] ELSE Clock[c] > Clock[v])
 
 \* A batch is applied in item order (applyChanges sorts by kind and itemId).
 ItemOrder == [i \in Items |-> IF i = "A" THEN 1 ELSE 2]
@@ -91,15 +108,21 @@ VARIABLES
     local,     \* device -> item -> the change whose content its copy holds
     fetched,   \* device -> downloaded pages not yet stored: [item, v]
     fetches,
-    held       \* device -> item -> the change its copy is recorded as holding (sync_held)
+    held,      \* device -> item -> the change its copy is recorded as holding (sync_held)
+    gone       \* devices that have deleted A or been sent its delete; only DeletedStaysDeleted reads it
 
-vars == <<made, pending, rejected, requests, answers, txs, versions, stored, seen, sends, local, fetched, fetches, held>>
+vars == <<made, pending, rejected, requests, answers, txs, versions, stored, seen, sends, local, fetched, fetches, held, gone>>
 
 \* Most actions leave the device copies and downloads alone.
-Quiet == UNCHANGED <<local, fetched, fetches, held>>
+Quiet == UNCHANGED <<local, fetched, fetches, held, gone>>
 
-\* The newer of two changes (None is older than any).
-Later(a, b) == IF a = None THEN b ELSE IF b = None THEN a ELSE IF Rank[b] > Rank[a] THEN b ELSE a
+\* The later stamped of two changes (None is older than any): sync_held compares (changed_at, key) only.
+Later(a, b) == IF a = None THEN b ELSE IF b = None THEN a ELSE IF Clock[b] > Clock[a] THEN b ELSE a
+
+\* The device's copy of the item is deleted: it has a sync_deleted row.
+Deleted(d, i) == local[d][i] # None /\ IsDelete(local[d][i])
+
+RowsWithout(rows, i) == {c \in rows : ItemOf[c] # i}
 
 Init ==
     /\ made = {}
@@ -116,16 +139,26 @@ Init ==
     /\ fetched = [d \in Devices |-> {}]
     /\ fetches = 0
     /\ held = [d \in Devices |-> [i \in Items |-> None]]
+    /\ gone = {}
 
-\* The device's copy becomes the edit, and its outbox row is written by the same statement.
+\* The device's copy becomes the edit, and its outbox row is written by the same statement. A delete needs a copy
+\* to delete, and takes the item's rows, queued or rejected, in that statement too. An edit of a workout deleted
+\* here writes nothing (replaceFinished updates no row).
 Finish(c) ==
+    LET d == DevOf[c]
+        i == ItemOf[c]
+    IN
     /\ c \notin made
+    /\ ~Deleted(d, i)
+    /\ IsDelete(c) => local[d][i] # None
     /\ made' = made \cup {c}
-    /\ pending' = [pending EXCEPT ![DevOf[c]] = @ \cup {c}]
-    /\ local' = [local EXCEPT ![DevOf[c]][ItemOf[c]] = c]
+    /\ pending' = [pending EXCEPT ![d] = (IF IsDelete(c) THEN RowsWithout(@, i) ELSE @) \cup {c}]
+    /\ rejected' = IF IsDelete(c) THEN [rejected EXCEPT ![d] = RowsWithout(@, i)] ELSE rejected
+    /\ gone' = IF IsDelete(c) THEN gone \cup {d} ELSE gone
+    /\ local' = [local EXCEPT ![d][i] = c]
     \* The sync_outbox_unholds trigger (0007-sync-download-state.ts): the new row clears the item's held record.
-    /\ held' = IF OutboxClearsHeld THEN [held EXCEPT ![DevOf[c]][ItemOf[c]] = None] ELSE held
-    /\ UNCHANGED <<rejected, requests, answers, txs, versions, stored, seen, sends, fetched, fetches>>
+    /\ held' = IF OutboxClearsHeld THEN [held EXCEPT ![d][i] = None] ELSE held
+    /\ UNCHANGED <<requests, answers, txs, versions, stored, seen, sends, fetched, fetches>>
 
 \* Several uploads of the same rows can be in flight: a timed-out request still runs
 \* on the server while the runner, or the app after a restart, sends the rows again.
@@ -160,8 +193,9 @@ Begin(r) ==
 VersionIn(t, i) == IF i \in DOMAIN t.buf THEN t.buf[i] ELSE versions[i]
 RowsIn(t, s)    == IF s \in DOMAIN t.rows THEN t.rows[s] ELSE stored[s]
 
-\* One change of a transaction: CLAIM, then on a win the kind's write of the row's body,
-\* on a savepoint. The first Step also stands for the upload lock taken just before it.
+\* One change of a transaction: CLAIM, then on a win the kind's write of the row's body (or
+\* its remove, which deletes the workout and, by cascade, its sets), on a savepoint.
+\* The first Step also stands for the upload lock taken just before it.
 Step(id) ==
     LET t           == txs[id]
         c           == Head(t.todo)
@@ -169,7 +203,7 @@ Step(id) ==
         body        == SetsOf[t.bodies[c]]
         wins        == ~ClaimIsConditional \/ Newer(c, VersionIn(t, i))
         itemSets    == {s \in SetIds : ItemOfSet[s] = i}
-        afterDelete == [s \in itemSets |-> IF DeleteBeforeInsert THEN 0 ELSE RowsIn(t, s)]
+        afterDelete == [s \in itemSets |-> IF DeleteBeforeInsert \/ IsDelete(c) THEN 0 ELSE RowsIn(t, s)]
         conflict    == SetIdIsPrimaryKey /\ \E s \in body : afterDelete[s] > 0
         newRows     == [s \in itemSets |-> afterDelete[s] + (IF s \in body THEN 1 ELSE 0)]
         outcome     == IF ~wins THEN "stale" ELSE IF conflict THEN "rejected" ELSE "applied"
@@ -231,7 +265,7 @@ Answer(a) ==
                   [i \in Items |-> IF (\E c \in settled : ItemOf[c] = i) /\ ~(\E r \in rowsLeft : ItemOf[r] = i)
                                      THEN Later(held[d][i], CHOOSE c \in settled : ItemOf[c] = i)
                                      ELSE held[d][i]]]
-    /\ UNCHANGED <<made, requests, txs, versions, stored, seen, sends, local, fetched, fetches>>
+    /\ UNCHANGED <<made, requests, txs, versions, stored, seen, sends, local, fetched, fetches, gone>>
 
 \* A download reads an item's committed winner in one statement; the device stores it later.
 Fetch(d, i) ==
@@ -239,21 +273,34 @@ Fetch(d, i) ==
     /\ versions[i] # None
     /\ fetched' = [fetched EXCEPT ![d] = @ \cup {[item |-> i, v |-> versions[i]]}]
     /\ fetches' = fetches + 1
-    /\ UNCHANGED <<made, pending, rejected, requests, answers, txs, versions, stored, seen, sends, local, held>>
+    /\ UNCHANGED <<made, pending, rejected, requests, answers, txs, versions, stored, seen, sends, local, held, gone>>
 
 \* Stores a downloaded version in the device's copy, unless the device holds a newer change
 \* to the item that the server hasn't taken (queued or rejected), or its copy is recorded as
-\* holding this change or a newer one (sync_held). Queues nothing; a store is recorded as held.
-Receive(d, p) ==
-    LET newerHere == \E c \in pending[d] \cup rejected[d] : ItemOf[c] = p.item /\ Rank[c] >= Rank[p.v]
-        heldHere  == held[d][p.item] # None /\ Rank[held[d][p.item]] >= Rank[p.v]
-        stores    == ~(ReceiveGuard /\ newerHere) /\ ~heldHere
+\* holding this change or a newer one (sync_held), or the workout is deleted here. Queues
+\* nothing; a store is recorded as held. These guards compare (changed_at, key), as the SQL does.
+ReceiveEdit(d, p) ==
+    LET newerHere == \E c \in pending[d] \cup rejected[d] : ItemOf[c] = p.item /\ Clock[c] >= Clock[p.v]
+        heldHere  == held[d][p.item] # None /\ Clock[held[d][p.item]] >= Clock[p.v]
+        stores    == ~(ReceiveGuard /\ newerHere) /\ ~heldHere /\ ~(DeletedGuard /\ Deleted(d, p.item))
         noRows    == ~\E c \in pending[d] \cup rejected[d] : ItemOf[c] = p.item
     IN
     /\ fetched' = [fetched EXCEPT ![d] = @ \ {p}]
     /\ local' = IF stores THEN [local EXCEPT ![d][p.item] = p.v] ELSE local
     /\ held' = IF stores /\ noRows THEN [held EXCEPT ![d][p.item] = Later(@, p.v)] ELSE held
-    /\ UNCHANGED <<made, pending, rejected, requests, answers, txs, versions, stored, seen, sends, fetches>>
+    /\ UNCHANGED <<made, pending, rejected, requests, answers, txs, versions, stored, seen, sends, fetches, gone>>
+
+\* Another device's delete takes the copy and every row of the item, however late its edit was
+\* stamped. One already deleted here keeps its own queued delete (on conflict do nothing).
+ReceiveDelete(d, p) ==
+    /\ fetched' = [fetched EXCEPT ![d] = @ \ {p}]
+    /\ local' = [local EXCEPT ![d][p.item] = p.v]
+    /\ pending' = IF Deleted(d, p.item) THEN pending ELSE [pending EXCEPT ![d] = RowsWithout(@, p.item)]
+    /\ rejected' = IF Deleted(d, p.item) THEN rejected ELSE [rejected EXCEPT ![d] = RowsWithout(@, p.item)]
+    /\ gone' = gone \cup {d}
+    /\ UNCHANGED <<made, requests, answers, txs, versions, stored, seen, sends, fetches, held>>
+
+Receive(d, p) == IF IsDelete(p.v) THEN ReceiveDelete(d, p) ELSE ReceiveEdit(d, p)
 
 Next ==
     \/ \E c \in Changes : Finish(c)
@@ -281,18 +328,19 @@ StoredIsWinner ==
 \* of an older upload never wins over a newer edit.
 NewestWins == \A c \in seen : versions[ItemOf[c]] # None /\ Rank[c] <= Rank[versions[ItemOf[c]]]
 
-\* The phone drops a row only once the server holds that change or a newer one.
+\* The phone drops a row only once the server holds that change or a newer one, or the phone
+\* has deleted the workout and still holds the row that will tell the server.
 NothingLost ==
     \A c \in made :
-        (c \notin pending[DevOf[c]] /\ c \notin rejected[DevOf[c]])
+        LET rows == pending[DevOf[c]] \cup rejected[DevOf[c]] IN
+        (c \notin rows /\ ~(\E x \in rows : IsDelete(x) /\ ItemOf[x] = ItemOf[c]))
             => (versions[ItemOf[c]] # None /\ Rank[c] <= Rank[versions[ItemOf[c]]])
 
-\* Once every change is made and nothing is queued, in flight or rejected, the server
-\* holds each workout's newest change.
+\* Once nothing is queued, in flight or rejected, the server holds each workout's newest change.
 QuiescentSynced ==
-    (made = Changes /\ requests = {} /\ answers = {} /\ DOMAIN txs = {}
+    (requests = {} /\ answers = {} /\ DOMAIN txs = {}
         /\ \A d \in Devices : pending[d] = {} /\ rejected[d] = {})
-      => \A c \in Changes : versions[ItemOf[c]] # None /\ Rank[c] <= Rank[versions[ItemOf[c]]]
+      => \A c \in made : versions[ItemOf[c]] # None /\ Rank[c] <= Rank[versions[ItemOf[c]]]
 
 \* A download never replaces an edit a device still holds unsent (queued or rejected) with
 \* an older one, so the row uploads the edit it was queued for or something newer.
@@ -305,4 +353,16 @@ LocalKeepsUnsent ==
 HeldIsTrue ==
     \A d \in Devices : \A i \in Items :
         held[d][i] # None => (local[d][i] # None /\ Rank[local[d][i]] >= Rank[held[d][i]])
+
+\* A deleted workout never comes back: not to a device that deleted it or was sent the delete,
+\* nor to the server once it has answered for the delete.
+DeletedStaysDeleted ==
+    /\ \A d \in gone : Deleted(d, "A")
+    /\ "ad" \in seen => versions["A"] = "ad"
+
+\* A deleted workout's only possible row is its delete, so a row never uploads a delete under an
+\* edit's key (outbox.ts pending reads "deleted" per item, not per row).
+DeletedQueuesNothingElse ==
+    \A d \in Devices : \A c \in pending[d] \cup rejected[d] :
+        Deleted(d, ItemOf[c]) => IsDelete(c)
 =============================================================================

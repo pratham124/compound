@@ -78,6 +78,11 @@ export default function RootLayout() {
                       options={{ animation: 'fade', animationDuration: motion.screenFadeMs }}
                     />
                     <Stack.Screen name="train/add-exercise" options={{ presentation: 'modal' }} />
+                    {/* Full screen rather than a sheet, because the exercise picker and exercise page open over it as sheets. */}
+                    <Stack.Screen
+                      name="train/edit-workout"
+                      options={{ presentation: 'fullScreenModal' }}
+                    />
                     <Stack.Screen
                       name="train/last-time"
                       options={{

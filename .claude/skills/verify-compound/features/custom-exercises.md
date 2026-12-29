@@ -6,7 +6,7 @@ An exercise Pratham adds because the bundled list doesn't have it: a name (up to
 
 - `custom-exercises-add` saves the exercise to the phone's own database (`custom_exercises` in `compound.db`) with no connection. Save exercise stays disabled until there is a name, a muscle and equipment.
 - `custom-exercises-list` shows it in every exercise list, in name order among the bundled ones, found by name search and by its muscle's filter.
-- `custom-exercises-log` picks a new exercise straight away when it is added from the logger's Add exercise sheet or from a routine day's, closing the sheet. While browsing, saving opens the new exercise's own page, and Back returns to the list.
+- `custom-exercises-log` picks a new exercise straight away when it is added from the logger's Add exercise sheet, from the [past workout editor](./past-workouts.md)'s or from a routine day's, closing the sheet. In the past workout editor its first set starts ticked, and the exercise itself is kept even if the workout's changes are discarded. While browsing, saving opens the new exercise's own page, and Back returns to the list.
 - `custom-exercises-records` treats one with Body only equipment like a bundled body-only exercise: a set with no weight counts toward most reps and Best yet.
 - `custom-exercises-name` prefills the name with whatever was typed into the search, takes at most 60 characters, and refuses a name another exercise already has (bundled or their own), ignoring case and surrounding spaces. That check is on the phone only: two offline phones can each add the same name, and both sync.
 - `custom-exercises-sync` uploads the exercise like a workout, under the id the phone gave it, and downloads it to a fresh install before workouts and routines. A set logged before the exercise synced keeps pointing at it.
@@ -14,6 +14,7 @@ An exercise Pratham adds because the bundled list doesn't have it: a name (up to
 ## How to get to it (user POV)
 
 - **From the logger:** Train, Start workout, Add exercise, then Add your own exercise under the muscle filters.
+- **From a past workout:** the pencil on a workout in the calendar, Add exercise, then Add your own exercise.
 - **From a routine day:** Add an exercise (or Swap), then Add your own exercise. The form slides in over the list inside the same sheet; the round back button returns to the list as it was.
 - **While browsing:** Train, Search exercises, Add your own exercise. The form is a pushed page (`/exercises/new`) with the native back button, and the chat button is hidden on it.
 

@@ -79,7 +79,10 @@ export function createUnreadable(db: LocalDatabase, userId: UserId) {
   };
 }
 
-/** Both conditions, as one condition a kind's receive can put in its statement. */
-export function both(first: NoNewerChangeHere, second: NoNewerChangeHere): NoNewerChangeHere {
-  return { sql: `(${first.sql}) AND (${second.sql})`, params: [...first.params, ...second.params] };
+/** All the conditions, as one condition a kind's receive can put in its statement. */
+export function allOf(...conditions: NoNewerChangeHere[]): NoNewerChangeHere {
+  return {
+    sql: conditions.map(({ sql }) => `(${sql})`).join(' AND '),
+    params: conditions.flatMap(({ params }) => params),
+  };
 }

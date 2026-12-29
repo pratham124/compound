@@ -89,6 +89,7 @@ async function renderCalendar(props: Partial<ComponentProps<typeof PastWorkouts>
         initialDay={null}
         find={find}
         onRetry={() => {}}
+        onEdit={() => {}}
         {...props}
       />
     </GestureHandlerRootView>,
@@ -957,10 +958,12 @@ it('says when an exercise has no ticked set, and gives a workout with no exercis
 
   const empty = logged(new Date(2026, 10, 6, 7), {});
   const all = [unticked, empty];
+  const onEdit = jest.fn();
 
   await renderCalendar({
     past: pastOf(all),
     find: async (id) => all.find((workout) => workout.id === id) ?? null,
+    onEdit,
   });
   await fireEvent.press(
     await screen.findByRole('button', { name: '6:00 PM, 45 mins, 0 sets, 1 exercise' }),
@@ -969,6 +972,29 @@ it('says when an exercise has no ticked set, and gives a workout with no exercis
   expect(screen.getByLabelText('Pushups, no sets done')).toBeOnTheScreen();
   expect(screen.getByLabelText('7:00 AM, 45 mins, No exercises logged.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^7:00 AM/ })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit workout, 7:00 AM' }));
+  expect(onEdit).toHaveBeenCalledWith(empty.id);
+});
+
+it("opens the editor from a pencil beside a workout's name, closed or open, without folding or unfolding it", async () => {
+  const onEdit = jest.fn();
+
+  await renderCalendar({ onEdit });
+  await screen.findByLabelText('Workouts on Friday, 6 November');
+  const pencil = () => screen.getByRole('button', { name: 'Edit workout, 6:05 PM' });
+
+  expect(pencil().props['accessibilityHint']).toBe('Change its sets and exercises, or delete it.');
+  await fireEvent.press(pencil());
+  expect(onEdit).toHaveBeenLastCalledWith(fridayEvening.id);
+  expect(workoutRow(EVENING)).toBeCollapsed();
+
+  await fireEvent.press(workoutRow(EVENING));
+  expect(onEdit).toHaveBeenCalledTimes(1);
+  await fireEvent.press(pencil());
+  expect(onEdit).toHaveBeenCalledTimes(2);
+  expect(workoutRow(EVENING)).toBeExpanded();
+  // A pressable inside another one can't be reached with a screen reader.
+  expect(within(workoutRow(EVENING)).queryByRole('button', { name: /^Edit workout/ })).toBeNull();
 });
 
 it('hangs on nine rings that stay still while a sheet turns, with more sheets showing below', async () => {
@@ -1105,6 +1131,7 @@ it("names the person's own exercises in a day, and one this phone doesn't have w
           initialDay={null}
           find={async () => workout}
           onRetry={() => {}}
+          onEdit={() => {}}
         />
       </GestureHandlerRootView>
     </WithOwnExercise>,

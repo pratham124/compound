@@ -40,6 +40,7 @@ type ExerciseCardProps = {
   /** The only set left in the workout, or null when it is in another card or more than one is left. */
   finalSet: WorkoutSetId | null;
   bestSets: BestSets;
+  editableWhenTicked?: boolean;
   onLaidOut: (id: WorkoutExerciseId, top: number) => void;
   onEdit: (edit: WorkoutEdit) => void;
   onRemove: (removal: WorkoutRemoval) => void;
@@ -54,6 +55,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   upNext,
   finalSet,
   bestSets,
+  editableWhenTicked = false,
   onLaidOut,
   onEdit,
   onRemove,
@@ -170,6 +172,7 @@ export const ExerciseCard = memo(function ExerciseCard({
           best={bestSets.ticked.has(set.id)}
           bestIfTicked={bestSets.unticked.has(set.id)}
           finishesWorkout={set.id === finalSet}
+          editableWhenTicked={editableWhenTicked}
           unit={unit}
           disabled={disabled}
           onEdit={onEdit}

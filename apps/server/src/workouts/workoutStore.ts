@@ -102,6 +102,17 @@ export const workoutKind = defineSyncKind({
       await send(query, queries.insertInto('workout_sets').values(sets).compile());
     }
   },
+  // Its exercises and sets go by cascade.
+  remove: async (query, { userId, itemId }) => {
+    await send(
+      query,
+      queries
+        .deleteFrom('workouts')
+        .where('user_id', '=', userId)
+        .where('id', '=', itemId)
+        .compile(),
+    );
+  },
   storedBody: `(select json_build_object(
       'startedAt', (extract(epoch from w.started_at) * 1000)::bigint,
       'finishedAt', (extract(epoch from w.finished_at) * 1000)::bigint,

@@ -36,10 +36,11 @@ type DayWorkoutsProps = {
   unit: WeightUnit;
   now: Date;
   find: FindWorkout;
+  onEdit: (id: WorkoutId) => void;
 };
 
 /** One day's workouts, each closed until it is tapped; another day starts them all closed again. The last day shown stays until the one tapped has been read, so nothing blinks. */
-export function DayWorkouts({ day, entries, unit, now, find }: DayWorkoutsProps) {
+export function DayWorkouts({ day, entries, unit, now, find, onEdit }: DayWorkoutsProps) {
   const { palette } = useAppearance();
   const [state, setState] = useState<DayState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -99,7 +100,12 @@ export function DayWorkouts({ day, entries, unit, now, find }: DayWorkoutsProps)
             {date}
           </Text>
           {state.workouts.map((workout) => (
-            <DayWorkoutCard key={workout.id} workout={workout} unit={unit} />
+            <DayWorkoutCard
+              key={workout.id}
+              workout={workout}
+              unit={unit}
+              onEdit={() => onEdit(workout.id)}
+            />
           ))}
         </Animated.View>
       );

@@ -13,7 +13,11 @@ import { RestPill } from './RestPill.tsx';
 import { WorkoutLogger } from './WorkoutLogger.tsx';
 import { ExerciseRecords } from './ExerciseRecords.tsx';
 import { PersonalRecordList } from './PersonalRecordList.tsx';
-import { PastWorkoutFixture, usePastWorkoutFixture } from './PastWorkoutFixtures.tsx';
+import {
+  EditWorkoutFixture,
+  PastWorkoutFixture,
+  usePastWorkoutFixture,
+} from './PastWorkoutFixtures.tsx';
 import {
   noPersonalRecords,
   personalRecords,
@@ -262,6 +266,10 @@ export function WorkoutFixtures() {
 
   if (workoutView === 'past') {
     return <PastWorkoutFixture selected={selected} />;
+  }
+
+  if (workoutView === 'edit') {
+    return <EditWorkoutFixture key={selected} selected={selected} />;
   }
 
   if (workoutView === 'rest') {

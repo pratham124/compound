@@ -47,15 +47,17 @@ export type SyncRejectionLog = {
  */
 export type SyncLogger = { warn: (fields: SyncRejectionLog, message: string) => void };
 
-// Claims the item for this change only if it is newer than the stored winner, by (changedAt, key). The row lock it
+// Claims the item for this change only if it is newer than the stored winner, by (changedAt, key), with any delete newer
+// than every edit: a deleted item never comes back, however late an edit of it was made or arrives. The row lock it
 // takes holds a concurrent change for the same item until this transaction ends, which then compares against the
 // committed winner, so an older change can't overwrite a newer one even when both arrive at once. A win takes the next
 // number in the person's order for the kind, which downloads page by (see pullChanges.ts).
-const CLAIM = `insert into sync_versions (user_id, kind, item_id, changed_at, change_key, seq)
-  values ($1, $2, $3, $4, $5, (select coalesce(max(seq), 0) + 1 from sync_versions where user_id = $1 and kind = $2))
+const CLAIM = `insert into sync_versions (user_id, kind, item_id, changed_at, change_key, deleted, seq)
+  values ($1, $2, $3, $4, $5, $6, (select coalesce(max(seq), 0) + 1 from sync_versions where user_id = $1 and kind = $2))
   on conflict (user_id, kind, item_id) do update
-    set changed_at = excluded.changed_at, change_key = excluded.change_key, seq = excluded.seq
-    where (sync_versions.changed_at, sync_versions.change_key) < (excluded.changed_at, excluded.change_key)
+    set changed_at = excluded.changed_at, change_key = excluded.change_key, deleted = excluded.deleted, seq = excluded.seq
+    where (sync_versions.deleted, sync_versions.changed_at, sync_versions.change_key)
+      < (excluded.deleted, excluded.changed_at, excluded.change_key)
   returning 1`;
 
 // One upload at a time per person, held to commit, so their numbers are taken in commit order: a download that has seen
@@ -103,7 +105,10 @@ async function applyOne({ query, userId, kinds, log, change }: ApplyOne): Promis
     return reject('clock');
   }
 
-  const write = kind.change.safeParse(change.body);
+  const remove = change.body === null ? kind.remove : null;
+
+  const write =
+    remove === null ? kind.change.safeParse(change.body) : { success: true as const, data: remove };
 
   if (!write.success) {
     return reject(bodyRejection(write.error));
@@ -118,6 +123,7 @@ async function applyOne({ query, userId, kinds, log, change }: ApplyOne): Promis
       itemId.data,
       new Date(changedAt.data),
       key,
+      remove !== null,
     ]);
 
     if (claimed.rowCount === 1) {

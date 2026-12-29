@@ -10,8 +10,9 @@ import {
 
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import { createCursors } from './cursors.ts';
-import { both, createHeldChanges, createUnreadable } from './downloadState.ts';
-import type { SyncKind } from './kinds.ts';
+import { allOf, createHeldChanges, createUnreadable } from './downloadState.ts';
+import { createDeletedItems } from './deletedItems.ts';
+import type { LoadedItem, SyncKind } from './kinds.ts';
 import { createOutbox, type OutboxRow } from './outbox.ts';
 
 export type UploadResult =
@@ -77,6 +78,7 @@ export function createSyncRunner({
   const cursors = createCursors(db, userId);
   const held = createHeldChanges(db, userId);
   const unreadable = createUnreadable(db, userId);
+  const deletedItems = createDeletedItems(db, userId);
   const byKind = new Map(kinds.map((kind) => [kind.kind, kind]));
   let running: Promise<void> | null = null;
   let again = false;
@@ -99,7 +101,9 @@ export function createSyncRunner({
         continue;
       }
 
-      const loaded = await kind.load(db, { userId, itemId: row.itemId });
+      const loaded: LoadedItem = row.deleted
+        ? { status: 'ready', body: null }
+        : await kind.load(db, { userId, itemId: row.itemId });
 
       switch (loaded.status) {
         case 'gone':
@@ -211,17 +215,32 @@ export function createSyncRunner({
         return 'failed';
       }
 
+      let changed = false;
+
       for (const item of items) {
         const change = { kind: kind.kind, ...item };
+
+        if (item.body === null) {
+          if (await deletedItems.receive(change)) {
+            changed = true;
+          }
+
+          continue;
+        }
 
         const received = await kind.receive(
           db,
           { userId, ...item },
-          both(outbox.noNewerChangeHere(change), held.notHeld(change)),
+          allOf(
+            outbox.noNewerChangeHere(change),
+            held.notHeld(change),
+            deletedItems.notDeleted(change),
+          ),
         );
 
         switch (received) {
           case 'stored':
+            changed = true;
             await outbox.removeClockRejectedForItem(change);
             await held.record(change);
             break;
@@ -240,6 +259,10 @@ export function createSyncRunner({
 
       if (cursor !== null) {
         await cursors.set(kind.kind, cursor);
+      }
+
+      if (changed) {
+        kind.onDownloaded?.(userId);
       }
 
       if (!more) {

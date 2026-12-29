@@ -73,7 +73,7 @@ export function HoldToConfirmRow({
   function holdFinished(id: number) {
     // A release (or a newer press) that got here first has already decided this press, so it can't confirm.
     if (tracker.tryConfirm(id)) {
-      // A warning, not a success, until deleting is real: the outcome so far is "not available yet".
+      // A warning, not a success: the hold is over, but whether the delete went through isn't known yet.
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       onConfirm();
       progress.set(withTiming(0, release));

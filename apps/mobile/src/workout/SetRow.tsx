@@ -61,6 +61,8 @@ type SetRowProps = {
   bestIfTicked: boolean;
   /** Ticking this set completes the workout, so the progress bar's own haptic is the only one. */
   finishesWorkout: boolean;
+  /** The numbers can be typed over while the set is ticked, for fixing a finished workout. */
+  editableWhenTicked: boolean;
   unit: WeightUnit;
   disabled: boolean;
   onEdit: (edit: WorkoutEdit) => void;
@@ -78,6 +80,7 @@ export const SetRow = memo(function SetRow({
   best,
   bestIfTicked,
   finishesWorkout,
+  editableWhenTicked,
   unit,
   disabled,
   onEdit,
@@ -96,7 +99,8 @@ export const SetRow = memo(function SetRow({
   const swipedAway = useSharedValue(false);
   const [typing, setTyping] = useState<TypingField>(null);
   const reduceMotion = useReducedMotion();
-  const canCheck = !disabled && validSet(set);
+  const canType = !disabled && (editableWhenTicked || !set.done);
+  const canCheck = !disabled && (set.done || validSet(set));
   const weight = shownWeight(set, unit);
   // Not an accessibilityValue: on Android, clearing the value (the set stops being up next) also clears the label.
   const spokenSet = best ? `${label}, best yet` : upNext ? `${label}, Up next` : label;
@@ -243,7 +247,7 @@ export const SetRow = memo(function SetRow({
                   <TextInput
                     accessibilityLabel={weightSpoken.label}
                     accessibilityHint={weightSpoken.hint}
-                    editable={!disabled && !set.done}
+                    editable={canType}
                     keyboardType="decimal-pad"
                     value={weight.weight}
                     placeholder="—"
@@ -269,7 +273,7 @@ export const SetRow = memo(function SetRow({
                 <View style={styles.flexColumn}>
                   <TextInput
                     accessibilityLabel={`${label} reps`}
-                    editable={!disabled && !set.done}
+                    editable={canType}
                     keyboardType="number-pad"
                     value={set.reps}
                     placeholder="0"

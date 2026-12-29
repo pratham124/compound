@@ -1,4 +1,4 @@
-import { Exercise, UserId } from '@compound/contracts';
+import { Exercise, SYNC_KIND_WORKOUT, UserId } from '@compound/contracts';
 import { z } from 'zod';
 
 import type { Catalogue } from '../exercises/catalogue.ts';
@@ -52,6 +52,30 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
       userId,
       workout.finishedAt,
       JSON.stringify(workout),
+    );
+  }
+
+  /** Replaces a finished workout; false when this person no longer has it, because an edit never brings a deleted one back. */
+  async function replaceFinished(workout: Workout & { finishedAt: number }) {
+    const { changes } = await db.runAsync(
+      'UPDATE workouts SET finished_at = ?, body = ?, from_server = 0 WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL',
+      workout.finishedAt,
+      JSON.stringify(workout),
+      userId,
+      workout.id,
+    );
+
+    return changes > 0;
+  }
+
+  /** Deletes a finished workout for good and queues the delete, in one statement (the triggers of `0012-sync-deleted`). Does nothing when it's already gone. */
+  async function removeFinished(id: WorkoutId) {
+    await db.runAsync(
+      `INSERT INTO sync_deleted (user_id, kind, item_id, from_server)
+        SELECT user_id, ?, id, 0 FROM workouts WHERE user_id = ? AND id = ? AND finished_at IS NOT NULL`,
+      SYNC_KIND_WORKOUT,
+      userId,
+      id,
     );
   }
 
@@ -158,7 +182,20 @@ export function createWorkoutStore(db: LocalDatabase, userId: UserId) {
     );
   }
 
-  return { active, byId, save, lastTimes, records, past, unit, saveUnit, preference, refreshUnit };
+  return {
+    active,
+    byId,
+    save,
+    replaceFinished,
+    removeFinished,
+    lastTimes,
+    records,
+    past,
+    unit,
+    saveUnit,
+    preference,
+    refreshUnit,
+  };
 }
 
 export type WorkoutStore = ReturnType<typeof createWorkoutStore>;

@@ -141,7 +141,28 @@ test('a query that never says who is asking sees no workouts', async (t) => {
   }
 });
 
-test('the api role cannot delete workouts, sets or sync versions, only the exercises a replaced workout drops', async (t) => {
+test("with the app's own user filter removed, row-level security lets a person delete only their own workouts", async (t) => {
+  const { identity, ada, grace, adaWorkout } = await twoPeopleWithWorkouts(t);
+  const { apiPool } = identity.connections;
+
+  const byId = await withUser(apiPool, grace.userId, (query) =>
+    query('delete from workouts where id = $1', [adaWorkout]),
+  );
+
+  const everything = await withUser(apiPool, grace.userId, (query) =>
+    query('delete from workouts'),
+  );
+
+  const left = async (person: typeof ada) =>
+    (await withUser(apiPool, person.userId, (query) => query('select id from workout_sets')))
+      .rowCount;
+
+  assert.equal(byId.rowCount, 0);
+  assert.equal(everything.rowCount, 1);
+  assert.deepEqual([await left(ada), await left(grace)], [1, 0]);
+});
+
+test('the api role can delete workouts and their exercises, but no sets or sync versions directly', async (t) => {
   const identity = await startIdentity(t);
 
   const can = async (table: string) =>
@@ -152,5 +173,5 @@ test('the api role cannot delete workouts, sets or sync versions, only the exerc
       )
     ).rows[0]?.allowed;
 
-  assert.deepEqual(await Promise.all(TABLES.map(can)), [false, true, false, false]);
+  assert.deepEqual(await Promise.all(TABLES.map(can)), [true, true, false, false]);
 });

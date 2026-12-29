@@ -138,6 +138,7 @@ Core handles in this repo:
 | `Make a routine`, `Routine name`, `Next`, `Day N name`, `Day N` (tab), `Add a day`, `Add an exercise`, `Save`, `<name>, N sets of N reps`, `N sets`, `Remove day`, `Close menu`, `Edit routine`, `Rename routine`, `Back to the days`, `Start <day>`, `New routine`, `Day name`, `<routine>, Adds Day N` (`<routine>, Active, adds Day N` on the active one of several), `Back to the routines`, `Save routine` | routines, Save as a day | `apps/mobile/src/routines/` |
 | `Next day, <day>`, `<routine>, day N of M`, `Start <day>`, `Done for today`, `<day> finished, <day> is next`, `<routine>, active routine, <day> next, N days`, `<day>, next, N exercises`, `Routine options`, `Set as active routine`, `Active routine` | next day, current routine, dragging days | `apps/mobile/src/workout/trainSections/`, `apps/mobile/src/routines/RoutineMenu.tsx`, `SortableDays.tsx`, `RoutinePages.tsx` |
 | `Set N, best yet`, `See all records`, `Personal records`, `Records by reps`, `Most reps, N reps, <date>`, `Set N added weight in lb\|kg` (body-only exercises), `N reps, <weight>, <date>` | Best yet star and records screens | `apps/mobile/src/workout/` |
+| `Edit workout, <time>` (or `Edit workout, <day>, <routine>, <time>`), `Save`, `Close`, `Add exercise`, `Delete workout` (held 1.5 s), `Discard changes?`, `Keep editing`, `Discard` | past workout cards and their editor | `apps/mobile/src/workout/DayWorkoutCard.tsx`, `EditWorkout.tsx`, `apps/mobile/app/train/edit-workout.tsx` |
 | `Rest timer, <time> left of <time>`, `15 seconds more`, `15 seconds less`, `Skip rest` | rest timer over the logger | `apps/mobile/src/workout/RestPill.tsx`, `Hourglass.tsx` |
 | `Ask Compound`, `Close` | chat button & quick-chat sheet | `apps/mobile/src/chatButton/` |
 
@@ -159,6 +160,7 @@ All evidence lives in `$EVIDENCE_DIR` (`$HOME/compound-verify-evidence/<run id>/
   docker compose exec -T postgres psql -U compound -d "$DB_NAME" -c "select u.email, p.units, p.time_zone, p.time_zone_is_fallback from users u left join user_profiles p on p.user_id = u.id where u.email = '$EMAIL'" | tee "$EVIDENCE_DIR/<feature>-db.txt"
   ```
   The profile row is created lazily on the first `GET /me/profile` when Settings opens, so right after sign-in the `left join` shows null profile columns until Settings loads.
+- **Deleted workouts:** neither the server nor the phone keeps a `workouts` row for one. The proof that it was deleted, not just missing, is its `sync_versions` row on the server with `deleted = true`, and its `sync_deleted` row on the phone.
 - **Local SQLite check (workouts):** Copy `compound.db`, `compound.db-wal`, and `compound.db-shm` via `adb exec-out run-as com.pratham124.compound cat files/SQLite/<file>` into `$EVIDENCE_DIR` and query the copy read-only. Never modify database rows or call APIs with `curl` to fabricate state.
 - **iPhone checks:** Explicitly list every unchecked item from the driven feature files' Gotchas section as an iPhone-only check.
 
