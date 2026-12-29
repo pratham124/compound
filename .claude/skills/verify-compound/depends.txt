@@ -14,7 +14,7 @@ apps/server/src/server.ts
 apps/server/src/app.ts
 apps/server/src/health.ts
 apps/server/src/identity/mailer.ts
-# The evidence queries read users and user_profiles.
+# The evidence queries read users, user_profiles, workouts and sync_versions.
 apps/server/migrations/
 
 # App: the dev client's package id and scheme, Metro's start command, and the labels the sign-in recipe taps.
