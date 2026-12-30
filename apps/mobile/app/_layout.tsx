@@ -9,6 +9,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { sessionLoadedOnce } from '../src/auth/sessionLoadedOnce.ts';
 import { useSignedInSession } from '../src/auth/useSignedInSession.ts';
 import { ChatButtonOverlay } from '../src/chatButton/ChatButtonOverlay.tsx';
+import { deviceChecksAllowed } from '../src/deviceChecks/deviceChecksAllowed.ts';
 import { CustomExercisesProvider } from '../src/exercises/CustomExercisesProvider.tsx';
 import { customExerciseSyncKind } from '../src/exercises/customExerciseSyncKind.ts';
 import { ExerciseRouteParams, exerciseRouteOptions } from '../src/exercises/exerciseModal.ts';
@@ -248,6 +249,13 @@ export default function RootLayout() {
                   </Stack.Protected>
                   <Stack.Protected guard={__DEV__}>
                     <Stack.Screen name="dev-fixtures" />
+                  </Stack.Protected>
+                  <Stack.Protected
+                    guard={deviceChecksAllowed({
+                      dev: __DEV__,
+                      buildKind: process.env.EXPO_PUBLIC_BUILD_KIND,
+                    })}
+                  >
                     <Stack.Screen name="dev-device-checks" />
                   </Stack.Protected>
                 </Stack>

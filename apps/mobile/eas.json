@@ -10,6 +10,10 @@
     },
     "device": {
       "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_BUILD_KIND": "internal"
+      },
       "ios": {
         "buildConfiguration": "Release",
         "resourceClass": "default"

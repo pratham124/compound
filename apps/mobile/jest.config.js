@@ -6,10 +6,10 @@ module.exports = {
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   passWithNoTests: false,
   // better-auth ships ES modules only (some as .mjs), which Jest can't load until Babel compiles them.
-  // The pattern is the preset's own, plus better-auth and what it pulls in.
+  // The pattern is the preset's own, plus better-auth, what it pulls in, and the packages @sentry/react-native loads.
   transform: { '\\.mjs$': ['babel-jest', { presets: ['babel-preset-expo'] }] },
   transformIgnorePatterns: [
-    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|better-auth|@better-auth|@better-fetch|nanostores|better-call))',
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/|native-base|standard-navigation|better-auth|@better-auth|@better-fetch|nanostores|better-call))',
     '/node_modules/react-native-reanimated/plugin/',
     '/node_modules/@react-native/babel-preset/',
   ],

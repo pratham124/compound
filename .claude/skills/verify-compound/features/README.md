@@ -23,7 +23,7 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 - [Sign-in](./sign-in.md) (`flows/sign-in.yaml`) covers the email-code path through the sign-in screen, the refused code, and sign-out.
 - [Profile](./profile.md) (`flows/profile.yaml`) covers the time zone and the units setting on the Settings screen.
 - [Five-tab shell](./tab-shell.md) (`flows/tab-shell.yaml`) covers the Today, Train, Money, Trends and Chat tabs and the Settings screen.
-- [Device checks](./device-checks.md) (`flows/device-checks.yaml`) covers the dev-only screen for the local database, image cache, network state and haptics that M2's native build added.
+- [Device checks](./device-checks.md) (`flows/device-checks.yaml`) covers the development and internal-build screen for the local database, image cache, network state, haptics, HealthKit and crash reports that M2's and M3's native builds added.
 - [Exercise catalogue](./exercises.md) (`flows/exercises.yaml`) covers offline browsing/search from Train, instructions, cached pictures and the release-build iPhone check.
 - [Custom exercises](./custom-exercises.md) (`flows/custom-exercises.yaml`) covers adding an exercise the list doesn't have, offline, from the logger, a routine day or while browsing.
 - [Offline workout logger](./workouts.md) (`flows/workouts.yaml`) covers Train sections, account-scoped local drafts, sets, units, swipe-delete, the rest timer, restart recovery, workout completion, personal records and the logger's Best yet mark, hidden chat, and the workout upload and history download.

@@ -20,6 +20,11 @@ apps/server/migrations/
 # App: the dev client's package id and scheme, Metro's start command, and the labels the sign-in recipe taps.
 apps/mobile/package.json
 apps/mobile/app.json
+apps/mobile/app.config.ts
+# The app's entry file, the bundler config that serves it, and which native modules Android links.
+apps/mobile/index.ts
+apps/mobile/metro.config.js
+apps/mobile/react-native.config.js
 # Local native modules: a change to one needs a rebuilt dev client (build-dev-client.sh).
 apps/mobile/modules/
 apps/mobile/app/sign-in.tsx
