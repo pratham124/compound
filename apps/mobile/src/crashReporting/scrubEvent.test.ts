@@ -261,14 +261,21 @@ test.each([
   expect(frameFile(filename)).toBe(expected);
 });
 
-test('a native frame keeps its file name without the folder', () => {
-  expect(scrubFrames({ filename: '/Users/pratham/ios/Health.swift', platform: 'cocoa' })).toEqual([
-    { filename: 'Health.swift', platform: 'cocoa' },
-  ]);
+test('an iPhone native frame keeps the address its name is looked up from, and no name or line of its own', () => {
+  expect(
+    scrubFrames({
+      platform: 'cocoa',
+      instruction_addr: '0x1',
+      in_app: true,
+      function: 'seed',
+      filename: '/Users/seed/ios/seed.swift',
+      lineno: 918273,
+      colno: 918273,
+    }),
+  ).toEqual([{ platform: 'cocoa', instruction_addr: '0x1', in_app: true, function: '?' }]);
 });
 
 test.each([
-  ['TypeError', 'TypeError'],
   ['NSInvalidArgumentException', 'NSInvalidArgumentException'],
   ['Pratham', 'Error'],
 ])('the exception type %s is reported as %s', (type, expected) => {

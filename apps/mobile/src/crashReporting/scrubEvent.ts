@@ -125,49 +125,39 @@ function pick<Source extends object, Key extends keyof Source>(
   return picked;
 }
 
-function isNative({ platform = 'javascript' }: StackFrame) {
-  return platform !== 'javascript';
-}
-
 function lastPathPart(path: string) {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
-function scrubFileName(frame: StackFrame) {
-  const { filename } = frame;
-
+function scrubFileName(filename: string | undefined) {
   if (!filename || SOURCE_MAPPED_FILES.has(filename)) {
     return filename;
   }
 
-  const path = filename.replaceAll('\\', '/');
-
-  if (isNative(frame)) {
-    return lastPathPart(path);
-  }
-
-  return `app:///${REPO_PATH.exec(path)?.[1] ?? 'unknown'}`;
+  return `app:///${REPO_PATH.exec(filename.replaceAll('\\', '/'))?.[1] ?? 'unknown'}`;
 }
 
+/**
+ * Source maps and dSYMs give frames their names back. A native frame here loses its file and line too, because Sentry
+ * copies them from fields any code can set on an error. Swift keeps them, because there they come from the binary.
+ */
 function scrubFrame(frame: StackFrame): StackFrame {
-  const filename = scrubFileName(frame);
+  const scrubbed: StackFrame = pick(frame, ['platform', 'in_app', 'instruction_addr', 'addr_mode']);
 
-  const scrubbed: StackFrame = pick(frame, [
-    'platform',
-    'lineno',
-    'colno',
-    'in_app',
-    'instruction_addr',
-    'addr_mode',
-  ]);
+  if (frame.function !== undefined) {
+    scrubbed.function = '?';
+  }
+
+  if (frame.platform !== undefined && frame.platform !== 'javascript') {
+    return scrubbed;
+  }
+
+  Object.assign(scrubbed, pick(frame, ['lineno', 'colno']));
+
+  const filename = scrubFileName(frame.filename);
 
   if (filename !== undefined) {
     scrubbed.filename = filename;
-  }
-
-  if (frame.function !== undefined) {
-    // Source maps give JavaScript frames their names back from the line and column.
-    scrubbed.function = isNative(frame) ? frame.function : '?';
   }
 
   return scrubbed;
@@ -194,7 +184,7 @@ function scrubImage(image: DebugImage): DebugImage[] {
     case undefined:
       return [];
     case 'sourcemap':
-      return [{ ...data, code_file: scrubFileName({ filename: data.code_file }) ?? 'unknown' }];
+      return [{ ...data, code_file: scrubFileName(data.code_file) ?? 'unknown' }];
     case 'macho': {
       const scrubbed: DebugImage = {
         type: data.type,

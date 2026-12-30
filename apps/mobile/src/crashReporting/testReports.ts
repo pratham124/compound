@@ -18,8 +18,16 @@ function handedOff(limitMs: number) {
   });
 }
 
+let testErrors = 0;
+
 export async function sendTestError(limitMs = 10_000) {
-  const eventId = Sentry.captureException(new RangeError(PRIVATE_TEXT));
+  testErrors += 1;
+
+  // Sentry drops an error that repeats the one before it, and still says it was sent. The fingerprint never leaves
+  // the phone.
+  const eventId = Sentry.captureException(new RangeError(PRIVATE_TEXT), {
+    fingerprint: [`test error ${testErrors}`],
+  });
 
   return (await handedOff(limitMs))
     ? `handed to Sentry as ${eventId}`

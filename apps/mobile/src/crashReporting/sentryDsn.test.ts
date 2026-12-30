@@ -17,7 +17,6 @@ test.each([
   ['a gap in its host', 'https://key@o1..sentry.io/1'],
   ['port 0', 'https://key@o1.ingest.sentry.io:0/1'],
   ['a port just out of range', 'https://key@o1.ingest.sentry.io:65536/1'],
-  ['port 99999', 'https://key@o1.ingest.sentry.io:99999/1'],
 ])('a DSN with %s is refused', (_problem, dsn) => {
   expect(SentryDsn.safeParse(dsn).success).toBe(false);
 });

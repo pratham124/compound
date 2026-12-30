@@ -298,20 +298,74 @@ test.each([
   },
 );
 
-test('a stack that no longer matches its error goes, because its old message could be in it', async () => {
-  const imitation = COMPILED_STACK.frame(`${SEEDS.signInCode}:1`);
+const IMITATION = COMPILED_STACK.frame(`${SEEDS.signInCode}:1`);
 
-  const error = Object.assign(new Error('reworded'), {
-    stack: `Error: first line\n${imitation}\n${COMPILED_STACK.real}`,
-  });
+test.each([
+  ['is the start of the old one', 'first', `Error: first line\n${IMITATION}`],
+  ['is the end of the old one', 'line', `Error: first line\n${IMITATION}`],
+  ['is the first line of the old one', 'first', `Error: first\nsecond\n${IMITATION}`],
+])(
+  'when the message now %s, the stack goes, because the old message could be in it',
+  async (_change, message, oldHeading) => {
+    const error = Object.assign(new Error(message), {
+      stack: `${oldHeading}\n${COMPILED_STACK.real}`,
+    });
 
-  const eventId = sentry.captureException(error);
+    const eventId = sentry.captureException(error);
+
+    await sentry.flush();
+
+    expect(sentReport(eventId)?.exception.values).toEqual([
+      { type: 'Error', value: '[removed]', mechanism: { type: 'generic', handled: true } },
+    ]);
+
+    expectNothingPersonalSent();
+  },
+);
+
+test('a stack that belongs to none of the errors being reported goes', async () => {
+  // Sentry reads this field in place of the stack.
+  const eventId = sentry.captureException(
+    Object.assign(new Error('replaced'), { stacktrace: `Error\n${IMITATION}` }),
+  );
 
   await sentry.flush();
 
-  expect(sentReport(eventId)?.exception.values).toEqual([
-    { type: 'Error', value: '[removed]', mechanism: { type: 'generic', handled: true } },
-  ]);
+  expect(sentReport(eventId)?.exception.values[0]).not.toHaveProperty('stacktrace');
+  expectNothingPersonalSent();
+});
+
+test('an error inside a reported object keeps its frames', async () => {
+  const error = Object.assign(new RangeError('inner'), {
+    stack: `RangeError: inner\n${COMPILED_STACK.real}`,
+  });
+
+  const eventId = sentry.captureException({ error });
+
+  await sentry.flush();
+
+  expect(sentReport(eventId)?.exception.values[0]).toMatchObject({
+    type: 'RangeError',
+    stacktrace: USABLE_STACK,
+  });
+});
+
+test('every cause Sentry reports keeps its frames', async () => {
+  const chain = [5, 4, 3, 2, 1].reduce<Error | undefined>(
+    (cause, line) =>
+      Object.assign(new Error('link', { cause }), {
+        stack: `Error: link\n${COMPILED_STACK.frame(`1:${line}`)}`,
+      }),
+    undefined,
+  );
+
+  const eventId = sentry.captureException(chain);
+
+  await sentry.flush();
+
+  const values: { stacktrace: unknown }[] = sentReport(eventId)?.exception.values;
+
+  expect(values.map(({ stacktrace }) => stacktrace)).toEqual(Array(5).fill(USABLE_STACK));
 });
 
 test('a scope cannot put its own values in the fields that name the version and device', async () => {
@@ -338,22 +392,55 @@ test('a scope cannot put its own values in the fields that name the version and 
   expectNothingPersonalSent();
 });
 
-// Android leaves out the file name of a native frame it has no debug information for.
-test('a failed native call with no source file is still reported', async () => {
-  sentry.captureException(
-    Object.assign(new Error(SEEDED), {
+const { sessionToken, signInCode } = SEEDS;
+
+test.each([
+  [
+    'nativeStackAndroid',
+    {
       nativeStackAndroid: [
-        { class: 'expo.modules.Sqlite', file: null, methodName: 'open', lineNumber: 5 },
+        {
+          class: sessionToken,
+          file: `${sessionToken}.kt`,
+          methodName: sessionToken,
+          lineNumber: Number(signInCode),
+        },
+        // Android leaves out the file name of a native frame it has no debug information for.
+        { class: sessionToken, file: null, methodName: sessionToken, lineNumber: 5 },
       ],
-    }),
-  );
+    },
+  ],
+  [
+    "a cause's stackElements",
+    {
+      cause: {
+        name: sessionToken,
+        message: SEEDED,
+        stackElements: [
+          {
+            className: sessionToken,
+            fileName: `${sessionToken}.kt`,
+            methodName: sessionToken,
+            lineNumber: Number(signInCode),
+          },
+        ],
+      },
+    },
+  ],
+])(
+  'an error with personal data in the native frames of %s arrives without it',
+  async (_field, fields) => {
+    const eventId = sentry.captureException(Object.assign(new Error('native call failed'), fields));
 
-  await sentry.flush();
+    await sentry.flush();
 
-  expect(sentItems()).toHaveLength(1);
-  expect(sentText()).toContain('"function":"open"');
-  expectNothingPersonalSent();
-});
+    const [error, native] = sentReport(eventId)?.exception.values ?? [];
+
+    expect(error).toMatchObject({ type: 'Error', stacktrace: USABLE_STACK });
+    expect(native.stacktrace.frames).toContainEqual({ platform: 'java', function: '?' });
+    expectNothingPersonalSent();
+  },
+);
 
 test('a report still says what broke, where, in which version and on what device', async () => {
   sentry.captureException(new RangeError('too many sets'));
@@ -379,6 +466,25 @@ test('a report still says what broke, where, in which version and on what device
       }),
     },
   ]);
+});
+
+test('a report names the source map of the build it came from', async () => {
+  const debugId = '01234567-89ab-cdef-0123-456789abcdef';
+
+  // What the build puts at the top of the app's code.
+  Object.assign(globalThis, { _sentryDebugIds: { [`Error\n${COMPILED_STACK.real}`]: debugId } });
+
+  try {
+    const eventId = sentry.captureException(new Error('too many reps'));
+
+    await sentry.flush();
+
+    expect(sentReport(eventId)?.debug_meta.images).toEqual([
+      { type: 'sourcemap', code_file: 'app:///main.jsbundle', debug_id: debugId },
+    ]);
+  } finally {
+    Reflect.deleteProperty(globalThis, '_sentryDebugIds');
+  }
 });
 
 test('traces, logs and metrics are never sent, because they are usage data', async () => {

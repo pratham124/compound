@@ -58,6 +58,15 @@ test.each([
   },
 );
 
+test('tapping twice sends both errors, though Sentry drops one that repeats the last', async () => {
+  flush.mockResolvedValue(true);
+
+  const lines = await Promise.all([1, 2].map(() => sendTestError()));
+
+  expect(sentIds).toHaveLength(2);
+  expect(lines).toEqual(sentIds.map((id) => `handed to Sentry as ${String(id)}`));
+});
+
 test('a handoff that never finishes is given up on, and the event id still shows', async () => {
   flush.mockImplementation(() => new Promise<boolean>(() => {}));
 

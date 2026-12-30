@@ -77,50 +77,69 @@ const StackedError = z.object({
   stack: z.string(),
   name: z.string().optional().catch(undefined),
   message: z.string().optional().catch(undefined),
-  cause: z.unknown().optional(),
 });
 
 type StackedError = z.infer<typeof StackedError>;
 
-const FieldsOfObject = z.record(z.string(), z.unknown());
+const LinkedError = z.object({ cause: z.unknown() });
 
-/** The error this stack belongs to: one of those reported, one in a reported object's fields, or a cause of either. */
+const PlainObject = z.record(z.string(), z.unknown());
+
+/** How many errors NativeLinkedErrors reads: the one reported and four causes. */
+const CHAIN_LIMIT = 5;
+
+/** Everywhere Sentry reads a stack: the errors reported, their causes, and a reported object's own fields. */
+function readBySentry(reported: readonly unknown[]) {
+  const read: unknown[] = [];
+
+  for (const value of reported) {
+    read.push(...Object.values(PlainObject.safeParse(value).data ?? {}));
+
+    let next = value;
+
+    for (let link = 0; link < CHAIN_LIMIT; link += 1) {
+      read.push(next);
+      next = LinkedError.safeParse(next).data?.cause;
+    }
+  }
+
+  return read;
+}
+
 function findError(stack: string, reported: readonly unknown[]): StackedError | undefined {
-  const pending = new Set(reported);
-
-  for (const value of pending) {
+  for (const value of readBySentry(reported)) {
     const { data: error } = StackedError.safeParse(value);
 
     if (error?.stack === stack) {
       return error;
-    }
-
-    for (const next of error
-      ? [error.cause]
-      : Object.values(FieldsOfObject.safeParse(value).data ?? {})) {
-      pending.add(next);
     }
   }
 
   return undefined;
 }
 
+// Hermes writes the second kind of line when it leaves frames out of a deep stack.
+const FRAME_LINE = /^ {4}(?:at |\.{3} skipping \d+ frames$)/;
+
+// An engine can write the class's name above the frames while the error itself has another name.
+const CLASS_NAME = /^\w*Error(?=: |\n)/;
+
 /**
  * The frames in a stack, without the error's message above them. Any line of a message can look exactly like a frame,
- * so when the message can't be told apart from the frames, all of them go.
+ * so all of them go unless the stack starts with the error's whole heading and has only frames after it.
  */
-function framesOnly(stack: string, { name = 'Error', message = '' }: Partial<StackedError> = {}) {
-  if (message !== '') {
-    for (const heading of [`${name}: ${message}`, message]) {
-      const start = stack.indexOf(heading);
+function framesOnly(stack: string, { name = '', message = '' }: StackedError) {
+  const names = [name, CLASS_NAME.exec(stack)?.[0] ?? ''];
+  const headings = names.map((label) => [label, message].filter(Boolean).join(': '));
+  const heading = [...headings, message].find((start) => stack.startsWith(`${start}\n`));
 
-      if (start !== -1) {
-        return stack.slice(start + heading.length);
-      }
-    }
+  if (heading === undefined) {
+    return [];
   }
 
-  return /^\w*\n/.test(stack) ? stack : '';
+  const lines = stack.slice(heading.length).split('\n').slice(1);
+
+  return lines.every((line) => FRAME_LINE.test(line)) ? lines : [];
 }
 
 /**
@@ -140,9 +159,11 @@ function framesOnlyIntegration(): Integration {
       const eventFromMessage = client.eventFromMessage.bind(client);
 
       options.stackParser = (stack, _skipFirstLines, framesToPop) => {
-        const frames = framesOnly(stack, findError(stack, reported))
-          .split('\n')
-          .filter((line) => line.startsWith('    at '));
+        const error = findError(stack, reported);
+
+        const frames = (error === undefined ? [] : framesOnly(stack, error)).filter((line) =>
+          line.startsWith('    at '),
+        );
 
         return stackParser(frames.join('\n'), 0, framesToPop);
       };
