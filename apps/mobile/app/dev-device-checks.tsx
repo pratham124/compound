@@ -5,6 +5,12 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { crashReporting } from '../src/crashReporting/deviceCrashReporting.ts';
+import type { CrashReporting } from '../src/crashReporting/resolveCrashReporting.ts';
+import { crashNatively, sendTestError } from '../src/crashReporting/testReports.ts';
+import { checkHealth } from '../src/deviceChecks/healthCheck.ts';
+import { announce, useDeviceCheck } from '../src/deviceChecks/useDeviceCheck.ts';
+import { healthKit } from '../src/health/healthKit.ts';
 import { checkLocalDatabaseBackup, openLocalDatabase } from '../src/localDatabase/localDatabase.ts';
 import { layout, radius, space, type, type Palette } from '../src/theme/tokens.ts';
 import { useAppearance } from '../src/theme/useAppearance.ts';
@@ -37,6 +43,16 @@ function describeImage(step: ImageStep) {
   }
 }
 
+async function checkDatabase() {
+  const db = await openLocalDatabase('device-check.db');
+
+  try {
+    return await describeDatabase(db);
+  } finally {
+    await db.closeAsync();
+  }
+}
+
 async function describeDatabase(db: SQLiteDatabase) {
   await db.execAsync(
     'PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS check_rows (id INTEGER PRIMARY KEY NOT NULL); INSERT INTO check_rows DEFAULT VALUES;',
@@ -62,13 +78,26 @@ function describeNetwork({ isInternetReachable, type }: NetworkState) {
   return `network: ${reachable} (${type ?? 'unknown'})`;
 }
 
-/** Dev only: open compound://dev-device-checks to check iCloud backup exclusion and the offline image cache (issue #64). */
+function describeCrashReporting(reporting: CrashReporting) {
+  if (reporting.kind === 'off') {
+    return reporting.reason === 'no-dsn'
+      ? 'off (this build has no Sentry DSN)'
+      : "off (Sentry can't use this build's DSN or settings)";
+  }
+
+  const covers = reporting.via === 'native' ? 'native and JavaScript' : 'JavaScript only';
+
+  return `on (${reporting.environment}, ${covers})`;
+}
+
+/**
+ * Development and internal builds only: open compound://dev-device-checks to check iCloud backup exclusion and the
+ * offline image cache (issue #64), and HealthKit and crash reporting (issue #91).
+ */
 export default function DevDeviceChecks() {
   const { palette } = useAppearance();
 
   const network = useNetworkState();
-
-  const [databaseResult, setDatabaseResult] = useState('not run');
 
   const [imageStep, setImageStep] = useState<ImageStep>({ kind: 'idle' });
 
@@ -76,18 +105,27 @@ export default function DevDeviceChecks() {
 
   const [cacheNote, setCacheNote] = useState('');
 
-  async function createDatabase() {
-    try {
-      const db = await openLocalDatabase('device-check.db');
+  const database = useDeviceCheck({ name: 'database', check: checkDatabase });
 
-      try {
-        setDatabaseResult(await describeDatabase(db));
-      } finally {
-        await db.closeAsync();
-      }
-    } catch (error) {
-      setDatabaseResult(`failed: ${error instanceof Error ? error.message : 'unknown error'}`);
-    }
+  const health = useDeviceCheck({ name: 'health', check: () => checkHealth(healthKit) });
+
+  const testError = useDeviceCheck({
+    name: 'test error',
+    notRun: 'not sent',
+    running: 'sending',
+    check: sendTestError,
+  });
+
+  function finishImage(step: ImageStep) {
+    setImageStep(step);
+    announce(`image: ${describeImage(step)}`);
+  }
+
+  function noteCacheCleared(cleared: boolean) {
+    const note = `memory cache cleared: ${cleared}`;
+
+    setCacheNote(note);
+    announce(note);
   }
 
   function showImage(policy: ImagePolicy) {
@@ -108,9 +146,9 @@ export default function DevDeviceChecks() {
       <Button
         palette={palette}
         label="Create database and check backup"
-        onPress={() => void createDatabase()}
+        onPress={() => void database.run()}
       />
-      <Text style={[type.footnote, { color: palette.label }]}>{`database: ${databaseResult}`}</Text>
+      <Text style={[type.footnote, { color: palette.label }]}>{database.line}</Text>
 
       <Button
         palette={palette}
@@ -120,11 +158,7 @@ export default function DevDeviceChecks() {
       <Button
         palette={palette}
         label="Clear memory cache"
-        onPress={() =>
-          void Image.clearMemoryCache().then((cleared) =>
-            setCacheNote(`memory cache cleared: ${cleared}`),
-          )
-        }
+        onPress={() => void Image.clearMemoryCache().then(noteCacheCleared)}
       />
       <Button
         palette={palette}
@@ -142,10 +176,26 @@ export default function DevDeviceChecks() {
           cachePolicy={imageStep.policy}
           style={styles.image}
           onLoad={(event) =>
-            setImageStep({ kind: 'loaded', policy: imageStep.policy, cacheType: event.cacheType })
+            finishImage({ kind: 'loaded', policy: imageStep.policy, cacheType: event.cacheType })
           }
-          onError={() => setImageStep({ kind: 'failed', policy: imageStep.policy })}
+          onError={() => finishImage({ kind: 'failed', policy: imageStep.policy })}
         />
+      )}
+
+      <Button palette={palette} label="Check HealthKit" onPress={() => void health.run()} />
+      <Text style={[type.footnote, { color: palette.label }]}>{health.line}</Text>
+
+      <Text
+        style={[type.footnote, { color: palette.label }]}
+      >{`crash reports: ${describeCrashReporting(crashReporting)}`}</Text>
+      {crashReporting.kind === 'off' ? null : (
+        <>
+          <Button palette={palette} label="Send test error" onPress={() => void testError.run()} />
+          <Text style={[type.footnote, { color: palette.label }]}>{testError.line}</Text>
+          {crashReporting.via === 'native' ? (
+            <Button palette={palette} label="Crash the app (native)" onPress={crashNatively} />
+          ) : null}
+        </>
       )}
     </ScrollView>
   );

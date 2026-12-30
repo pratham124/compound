@@ -48,4 +48,4 @@ Add a new file to `migrations/` with a unique stable name, then append its expor
 
 ## Checking it
 
-`compound://dev-device-checks` (dev builds only) creates a database and reports where it opened and whether that folder carries the exclusion flag (`checkLocalDatabaseBackup(db)` only reads the flag, it never sets it). The steps on the iPhone are in the pull request for issue #64.
+`compound://dev-device-checks` (development and internal builds) creates a database and reports where it opened and whether that folder carries the exclusion flag (`checkLocalDatabaseBackup(db)` only reads the flag, it never sets it). The steps on the iPhone are in the pull request for issue #64.

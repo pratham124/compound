@@ -31,14 +31,16 @@ Launch never builds the native client. Building inside a worktree fails on Windo
 | Condition | Action |
 |---|---|
 | `com.pratham124.compound` is missing or `origin/main` changed native code | `bash .claude/skills/verify-compound/scripts/build-dev-client.sh` (builds from `C:/cb` at `origin/main`) |
-| Current worktree added/upgraded a native module or `app.json` plugin not yet on `origin/main` | `bash .claude/skills/verify-compound/scripts/build-dev-client.sh --worktree` |
+| Current worktree added/upgraded a native module or `app.json` plugin, or changed `react-native.config.js`, not yet on `origin/main` | `bash .claude/skills/verify-compound/scripts/build-dev-client.sh --worktree` |
 | JavaScript-only changes (default) | Do not rebuild; Metro serves this worktree's bundle |
 
 Never build with `pnpm exec` or `pnpm --filter ... android`, because pnpm restores the isolated store layout and breaks CMake paths; always use `build-dev-client.sh`. Never edit `C:/cb` by hand because the script resets it on plain runs.
 
+A new build lasts only until the emulator restarts, because Launch boots from the `default_boot` snapshot and never saves over it. After a build from `origin/main`, save the snapshot again (step 3). After a `--worktree` build, leave the snapshot alone and reinstall when you need it: `adb install -r C:/cb/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`. To see which build is installed, run `adb shell dumpsys package com.pratham124.compound | grep lastUpdateTime`.
+
 ### 3. Emulator snapshot
 
-Launch boots the AVD from its `default_boot` snapshot. Save one after the Maestro driver APKs (`dev.mobile.maestro`, `dev.mobile.maestro.test`) are installed, so a cold Launch skips the ~50 s driver reinstall. Redo this when the AVD is recreated:
+Launch boots the AVD from its `default_boot` snapshot. Save one after the Maestro driver APKs (`dev.mobile.maestro`, `dev.mobile.maestro.test`) are installed, so a cold Launch skips the ~50 s driver reinstall. Redo this when the AVD is recreated or `build-dev-client.sh` installs a new build from `origin/main`:
 
 1. Run `launch.sh --signed-out` once, so the snapshot holds no session or drafts. (Don't `pm clear` before saving: that brings the dev client's welcome sheet back.)
 2. `adb emu avd snapshot save default_boot` (about 10 s; the snapshot is a ~1.2 GB file under the AVD folder, not in the repo).
@@ -73,6 +75,8 @@ Launch runs these steps, overlapping emulator boot, stack/server startup, and Me
 | Free (default) | Start Metro with `EXPO_PUBLIC_API_URL=http://localhost:3000` (`METRO_STARTED=1`), write `metro-8082.env`, and pre-warm the Android bundle in the background while the emulator finishes booting |
 
 Never edit `apps/mobile/.env` (it holds the phone's LAN URL); the shell variable overrides `.env` when Metro bundles.
+
+Crash reporting stays off in these runs, because Android starts it only when `EXPO_PUBLIC_SENTRY_DSN` is set. If `apps/mobile/.env` sets it, export `EXPO_PUBLIC_SENTRY_DSN=` (empty) before Launch, or test errors go to the real Sentry project and `device-checks` fails.
 
 6. Maps `adb reverse` for `:3000` and `:8082`, verifies `com.pratham124.compound` is installed, resets the app's session and local databases with `run-as` (SecureStore, `files/SQLite`, AsyncStorage's `RKStorage`, the Expo Image disk cache), so every run starts signed out with no data from an earlier one but keeps the dev client's own preferences and skips its welcome sheet, and runs Maestro `flows/_boot-ready.yaml` to open the dev-client deep link, dismiss the welcome sheet (`Continue`) and developer menu (`Reload` + `Close`), and wait for the app's first screen.
 7. Unless `--signed-out`, signs in a fresh test person (`verify-<run id>@example.test`) through the real email-code screen (`flows/_sign-in-request.yaml` -> reads the 6-digit code logged by the console mailer in `$EVIDENCE_DIR/server.log` -> `flows/_sign-in-verify.yaml` ending on `Today`). Never reuse an email address because five failed attempts or rapid sends trigger Valkey rate limits and prevent proving new-user creation.
@@ -141,6 +145,7 @@ Core handles in this repo:
 | `Edit workout, <time>` (or `Edit workout, <day>, <routine>, <time>`), `Save`, `Close`, `Add exercise`, `Delete workout` (held 1.5 s), `Discard changes?`, `Keep editing`, `Discard` | past workout cards and their editor | `apps/mobile/src/workout/DayWorkoutCard.tsx`, `EditWorkout.tsx`, `apps/mobile/app/train/edit-workout.tsx` |
 | `Rest timer, <time> left of <time>`, `15 seconds more`, `15 seconds less`, `Skip rest` | rest timer over the logger | `apps/mobile/src/workout/RestPill.tsx`, `Hourglass.tsx` |
 | `Ask Compound`, `Close` | chat button & quick-chat sheet | `apps/mobile/src/chatButton/` |
+| `Check HealthKit`, `Send test error` and `Crash the app (native)` (only when crash reporting is on) | device checks screen | `apps/mobile/app/dev-device-checks.tsx` |
 
 `scripts/drive.sh` has two subcommands, `env` and `code`. `env` loads `EVIDENCE_DIR`, `EMAIL`, `DB_NAME`, and `ADB` into shell commands for post-flow database checks; `code` prints the sign-in code the server logged for `EMAIL`:
 
