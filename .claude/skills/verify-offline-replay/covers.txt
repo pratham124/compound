@@ -1,5 +1,6 @@
 # Code the offline-replay check describes.
 apps/mobile/src/sync/
+apps/mobile/src/api/request.ts
 apps/mobile/src/localDatabase/migrations/0003-sync-outbox.ts
 apps/mobile/src/localDatabase/migrations/0004-workout-sync.ts
 apps/mobile/src/localDatabase/migrations/0005-sync-cursors.ts

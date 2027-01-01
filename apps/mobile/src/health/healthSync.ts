@@ -10,6 +10,7 @@ import {
   type UtcDay,
 } from '@compound/contracts';
 
+import { createSyncScheduler, type PassResult, type SyncTriggers } from '../sync/syncScheduler.ts';
 import type { HealthApi } from './healthApi.ts';
 import { DAY_MS, type HealthSource, type StepSampleDays } from './healthSource.ts';
 import { firstStepDay, type Connection, type HealthSyncStore } from './healthSyncStore.ts';
@@ -27,9 +28,11 @@ export type HealthSyncOptions = {
   /** Empty when signed out. Rejects while the phone is locked, because the Keychain is locked too. */
   getCookie: () => Promise<string>;
   appVersion: string;
+  /** Whether the phone is known to be offline. Reconnecting must be one of the wake-ups. */
+  isOffline: () => boolean;
   now?: () => number;
   pageSize?: number;
-};
+} & SyncTriggers;
 
 function daysCovered({ firstDay, lastDay }: Pick<StepSampleDays, 'firstDay' | 'lastDay'>) {
   const days: UtcDay[] = [];
@@ -54,11 +57,13 @@ export function createHealthSync({
   appVersion,
   now = Date.now,
   pageSize = PAGE_SIZE,
+  wakeUps,
+  canRetry,
+  isOffline,
 }: HealthSyncOptions) {
   const listeners = new Set<() => void>();
-  let running: Promise<void> | null = null;
-  let again = false;
-  let observing = false;
+  let stopped = false;
+  let stopObserving: (() => void) | null = null;
   let verifiedSession: { cookie: string; userId: UserId | null } | null = null;
 
   /**
@@ -211,21 +216,28 @@ export function createHealthSync({
     }
   }
 
-  /** Sends what is waiting, oldest first, but only with a session that belongs to the person it was read for. */
-  async function uploadAll(store: HealthSyncStore, userId: UserId, cookie: string) {
+  /**
+   * Sends what is waiting, oldest first, but only with a session that belongs to the person it was read for. Throws when
+   * the server can't be reached, and leaves the rest queued.
+   */
+  async function uploadAll(
+    store: HealthSyncStore,
+    userId: UserId,
+    cookie: string,
+  ): Promise<PassResult> {
     if (verifiedSession?.cookie !== cookie) {
       verifiedSession = { cookie, userId: await api.whoIs(cookie) };
     }
 
     if (verifiedSession.userId !== userId) {
-      return;
+      return 'waiting';
     }
 
     for (;;) {
       const next = await store.nextUpload(userId, appVersion);
 
       if (next === null) {
-        return;
+        return 'done';
       }
 
       if (next.body === null) {
@@ -245,7 +257,7 @@ export function createHealthSync({
           await store.refused(userId, next.id, appVersion);
           break;
         case 'signed-out':
-          return;
+          return 'waiting';
         default: {
           const _exhaustive: never = answer;
 
@@ -255,12 +267,12 @@ export function createHealthSync({
     }
   }
 
-  async function syncOnce(healthSource: HealthSource) {
+  async function syncOnce(healthSource: HealthSource): Promise<PassResult> {
     const store = await getHealthSyncStore();
     const connection = await store.connection();
 
     if (connection === null) {
-      return;
+      return 'done';
     }
 
     await observe(healthSource);
@@ -273,55 +285,50 @@ export function createHealthSync({
       verifiedSession.userId !== connection.userId;
 
     if (cookie === '' || someoneElse) {
-      return;
+      return 'waiting';
     }
 
     await readEverything(healthSource, store, connection);
 
-    if (cookie !== null) {
-      // Left queued when the server can't be reached; the next wake sends it.
-      await readable(() => uploadAll(store, connection.userId, cookie));
-    }
+    return cookie === null || isOffline()
+      ? 'waiting'
+      : uploadAll(store, connection.userId, cookie).catch((): PassResult => 'failed');
   }
 
   /** Every pass tries until it works once, so a failure at launch or on connecting doesn't last until the next launch. */
   async function observe(healthSource: HealthSource) {
-    if (observing) {
+    if (stopObserving !== null) {
       return;
     }
 
     try {
-      await healthSource.observe(kick);
-      observing = true;
+      stopObserving = await healthSource.observe(kick);
+
+      if (stopped) {
+        stopObserving();
+      }
     } catch (error) {
       console.error("Apple Health changes can't be watched yet; the next sync tries again", error);
     }
   }
 
-  async function run(healthSource: HealthSource) {
-    do {
-      again = false;
-      await syncOnce(healthSource).catch((error) =>
-        console.error('Health sync stopped early', error),
-      );
-    } while (again);
+  const scheduler =
+    source === null
+      ? null
+      : createSyncScheduler({
+          pass: () =>
+            syncOnce(source).catch((error): PassResult => {
+              console.error('Health sync stopped early', error);
 
-    running = null;
-  }
+              return 'failed';
+            }),
+          wakeUps,
+          canRetry,
+        });
 
   /** Reads and uploads now. During a pass, runs one more after it, since the change may have come too late for that one. */
   function kick() {
-    if (source === null) {
-      return;
-    }
-
-    if (running !== null) {
-      again = true;
-
-      return;
-    }
-
-    running = run(source);
+    scheduler?.kick();
   }
 
   function appleHealth() {
@@ -342,7 +349,14 @@ export function createHealthSync({
     available: source !== null,
     kick,
     /** Resolves when the pass running now (if any) has finished. */
-    settled: () => running ?? Promise.resolve(),
+    settled: async () => scheduler?.settled(),
+
+    /** Ends the retries and wake-ups. A pass running now still finishes. */
+    stop() {
+      stopped = true;
+      stopObserving?.();
+      scheduler?.stop();
+    },
 
     /** Asks iOS for access again, for someone already connected. `already-asked` means only the Health app can change it. */
     async checkAccess() {

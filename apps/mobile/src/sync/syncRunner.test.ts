@@ -722,6 +722,55 @@ it('a 401 keeps the rows queued and schedules no retry while signed out', async 
   }
 });
 
+it('kicks during an upload that is answered 401 do not ask again with the same session, and a later kick does', async () => {
+  const { native, db } = await migratedDatabase();
+  const answer = deferred();
+  const uploadStarted = deferred();
+  let asked = 0;
+
+  const upload: Upload = async () => {
+    asked += 1;
+    uploadStarted.resolve();
+    await answer.promise;
+
+    return { status: 'unauthenticated' };
+  };
+
+  const runner = createSyncRunner({
+    db,
+    userId: person,
+    kinds: [workoutSyncKind],
+    upload,
+    pull: nothingToDownload,
+    appVersion: '1.0.0',
+    wakeUps: [],
+  });
+
+  try {
+    await createWorkoutStore(db, person).save(finishedWorkout(1));
+    runner.kick();
+    await uploadStarted.promise;
+    runner.kick();
+    runner.kick();
+    answer.resolve();
+    await runner.settled();
+
+    const askedDuringKicks = asked;
+
+    runner.kick();
+    await runner.settled();
+
+    expect(askedDuringKicks).toBe(1);
+    expect(asked).toBe(2);
+    expect(native.prepare('SELECT item_id, rejected_reason FROM sync_outbox').all()).toEqual([
+      { item_id: finishedWorkout(1).id, rejected_reason: null },
+    ]);
+  } finally {
+    runner.stop();
+    native.close();
+  }
+});
+
 it('a queued row of a kind this build does not know is kept rejected unknown-kind without being sent, and the rest still upload', async () => {
   const { native, db } = await migratedDatabase();
   const server = acceptingServer();

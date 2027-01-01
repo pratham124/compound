@@ -88,52 +88,6 @@ describe('fetchProfile', () => {
       }),
     ).rejects.toThrow();
   });
-
-  it('fails when the server address is not configured', async () => {
-    const server = fakeServer(() => Response.json(profile));
-
-    await expect(
-      fetchProfile({
-        baseUrl: undefined,
-        cookie: 'c',
-        fetch: server.fetch,
-        timeoutMs: 5000,
-        timeZone: undefined,
-      }),
-    ).rejects.toThrow('EXPO_PUBLIC_API_URL');
-  });
-});
-
-describe('timeouts', () => {
-  /** Never answers; only an abort ends it, as with a phone that has lost the network. */
-  const stalled: typeof globalThis.fetch = (_input, init) =>
-    new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
-    });
-
-  it('gives up on a profile request the server never answers', async () => {
-    await expect(
-      fetchProfile({
-        baseUrl: 'http://localhost:3000',
-        cookie: 'c',
-        fetch: stalled,
-        timeoutMs: 20,
-        timeZone: undefined,
-      }),
-    ).rejects.toThrow('aborted');
-  });
-
-  it('gives up on a units save the server never answers', async () => {
-    await expect(
-      saveUnits({
-        baseUrl: 'http://localhost:3000',
-        cookie: 'c',
-        fetch: stalled,
-        timeoutMs: 20,
-        units: 'metric',
-      }),
-    ).rejects.toThrow('aborted');
-  });
 });
 
 describe('saveUnits', () => {

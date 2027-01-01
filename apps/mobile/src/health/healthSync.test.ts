@@ -1,11 +1,14 @@
 import { HealthUpload, Me, UserId } from '@compound/contracts';
+import type { NetworkState } from 'expo-network';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
+import { watchPhone } from '../sync/wakeUps.ts';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
 import { fakeAppleHealth } from './fakeAppleHealth.ts';
 import { createHealthApi, type HealthApi, type UploadAnswer } from './healthApi.ts';
 import { createHealthSource } from './healthSource.ts';
-import { createHealthSync } from './healthSync.ts';
+import { createHealthSync, type HealthSyncOptions } from './healthSync.ts';
 import { createHealthSyncStore } from './healthSyncStore.ts';
 
 const ada = UserId.parse('00000000-0000-4000-8000-000000000001');
@@ -20,26 +23,44 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const NOW = Date.UTC(2026, 11, 28, 14, 30);
 
+let stopSync = () => {};
+
 type World = {
   now: number;
   online: boolean;
   /** Who is signed in, or 'locked' when the Keychain can't be read. */
   session: UserId | null | 'locked';
   refuse: (upload: HealthUpload) => boolean;
+  /** The server answers every upload with a 401. */
+  sessionExpired: boolean;
 };
 
 /** One phone with its own Apple Health and database, and a server that keeps every upload it accepts. */
 async function phoneWithServer({
   pageSize = 250,
   api,
-}: { pageSize?: number; api?: Pick<HealthApi, 'whoIs' | 'upload'> } = {}) {
+  triggers = { wakeUps: [], canRetry: () => true, isOffline: () => false },
+}: {
+  pageSize?: number;
+  api?: Pick<HealthApi, 'whoIs' | 'upload'>;
+  triggers?: Pick<HealthSyncOptions, 'wakeUps' | 'canRetry' | 'isOffline'>;
+} = {}) {
   const { db } = openTestDatabase();
   const health = fakeAppleHealth();
   const uploads: HealthUpload[] = [];
   /** The session each of `uploads` came under. */
   const cookies: string[] = [];
+  /** When each pass read the session, by the timers' clock rather than `world.now`. */
+  const sessionReadsAt: number[] = [];
+  let requests = 0;
 
-  const world: World = { now: NOW, online: true, session: ada, refuse: () => false };
+  const world: World = {
+    now: NOW,
+    online: true,
+    session: ada,
+    refuse: () => false,
+    sessionExpired: false,
+  };
 
   await migrateLocalDatabase(db);
 
@@ -47,12 +68,15 @@ async function phoneWithServer({
 
   /** A fresh process: everything in memory is gone, and the database and Apple Health are as they were left. */
   function launch({ appVersion = '1.0.0' }: { appVersion?: string } = {}) {
+    stopSync();
     health.quitApp();
 
-    return createHealthSync({
+    const sync = createHealthSync({
       source: createHealthSource(health.library),
       getHealthSyncStore: async () => store,
       getCookie: async () => {
+        sessionReadsAt.push(Date.now());
+
         if (world.session === 'locked') {
           throw new Error('User interaction is not allowed.');
         }
@@ -61,6 +85,8 @@ async function phoneWithServer({
       },
       api: api ?? {
         whoIs: async (cookie) => {
+          requests += 1;
+
           if (!world.online) {
             throw new Error('offline');
           }
@@ -68,8 +94,14 @@ async function phoneWithServer({
           return UserId.parse(cookie.slice('session='.length));
         },
         upload: async (cookie, upload): Promise<UploadAnswer> => {
+          requests += 1;
+
           if (!world.online) {
             throw new Error('offline');
+          }
+
+          if (world.sessionExpired) {
+            return { kind: 'signed-out' };
           }
 
           const received = HealthUpload.parse(JSON.parse(JSON.stringify(upload)));
@@ -85,9 +117,14 @@ async function phoneWithServer({
         },
       },
       appVersion,
+      ...triggers,
       now: () => world.now,
       pageSize,
     });
+
+    stopSync = () => sync.stop();
+
+    return sync;
   }
 
   return {
@@ -96,6 +133,9 @@ async function phoneWithServer({
     health,
     uploads,
     cookies,
+    sessionReadsAt,
+    /** How often the phone has asked the server anything, answered or not. */
+    requests: () => requests,
     launch,
     /** The ids uploaded so far, in order, whatever their type. */
     sentIds: () =>
@@ -120,7 +160,10 @@ async function connected(phone: Phone) {
   return sync;
 }
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  stopSync();
+  jest.restoreAllMocks();
+});
 
 describe('connecting Apple Health', () => {
   it('imports the last 90 days of every type, over as many uploads as it takes', async () => {
@@ -570,6 +613,214 @@ describe('an upload that cannot be sent', () => {
     expect(sameVersion).toEqual([later]);
     expect(phone.sentIds()).toEqual([later, refused]);
   });
+});
+
+describe('an upload that failed while the app stays open', () => {
+  beforeEach(() => jest.useFakeTimers());
+
+  afterEach(() => jest.useRealTimers());
+
+  it.each(['/me', '/me/health/uploads'])(
+    'goes by itself once the server recovers from answering %s with a 503, and is not tried again after',
+    async (failingPath) => {
+      const start = Date.now();
+      const failedAt: number[] = [];
+      const received: HealthUpload[] = [];
+      let requests = 0;
+      let down = true;
+
+      const phone = await phoneWithServer({
+        api: createHealthApi({
+          baseUrl: 'http://localhost:3000',
+          timeoutMs: 10_000,
+          fetch: async (input, init) => {
+            const request = new Request(input, init);
+            const { pathname } = new URL(request.url);
+
+            requests += 1;
+
+            if (down && pathname === failingPath) {
+              failedAt.push(Date.now() - start);
+
+              return new Response('', { status: 503 });
+            }
+
+            if (pathname === '/me') {
+              return Response.json(Me.parse({ id: ada, name: 'Ada', email: 'ada@example.com' }));
+            }
+
+            received.push(HealthUpload.parse(JSON.parse(await request.text())));
+
+            return Response.json({ lastSyncedAt: NOW });
+          },
+        }),
+      });
+
+      const night = phone.health.add(SLEEP, { start: NOW - DAY });
+      const sync = phone.launch();
+
+      await sync.connect(ada, () => true);
+      await jest.advanceTimersByTimeAsync(6_000);
+      down = false;
+      await jest.advanceTimersByTimeAsync(14_000);
+      await sync.settled();
+
+      const untilRecovered = requests;
+
+      await jest.advanceTimersByTimeAsync(HOUR);
+
+      expect(failedAt).toEqual([0, 5_000]);
+      expect(received.flatMap(({ sleep }) => sleep?.samples.map(({ id }) => id) ?? [])).toEqual([
+        night,
+      ]);
+      expect(requests).toBe(untilRecovered);
+    },
+  );
+
+  it.each([
+    ['someone else signs in', grace],
+    ['the person signs out', null],
+  ])('is not sent by its retry when %s first, and waits for its own person', async (_who, next) => {
+    const phone = await phoneWithServer();
+    const sync = await connected(phone);
+    const night = phone.health.add(SLEEP, { start: NOW });
+
+    const start = Date.now();
+
+    phone.cookies.length = 0;
+    phone.sessionReadsAt.length = 0;
+    phone.world.online = false;
+    sync.kick();
+    await sync.settled();
+
+    phone.world.session = next;
+    phone.world.online = true;
+    await jest.advanceTimersByTimeAsync(HOUR);
+
+    const readsMeanwhile = phone.sessionReadsAt.map((at) => at - start);
+    const sentMeanwhile = phone.uploads.length;
+
+    phone.world.session = ada;
+    sync.kick();
+    await sync.settled();
+
+    expect(readsMeanwhile).toEqual([0, 5_000]);
+    expect(sentMeanwhile).toBe(0);
+    expect(phone.sentIds()).toEqual([night]);
+    expect(new Set(phone.cookies)).toEqual(new Set([`session=${ada}`]));
+  });
+
+  it.each<[string, Partial<World>]>([
+    ['the phone is locked', { session: 'locked' }],
+    ['the session has expired', { sessionExpired: true }],
+  ])('because %s waits for the next wake instead of a retry', async (_why, trouble) => {
+    const phone = await phoneWithServer();
+    const sync = await connected(phone);
+    const night = phone.health.add(SLEEP, { start: NOW });
+
+    Object.assign(phone.world, trouble);
+    sync.kick();
+    await sync.settled();
+    Object.assign(phone.world, { session: ada, sessionExpired: false });
+    await jest.advanceTimersByTimeAsync(HOUR);
+
+    const withoutWake = phone.uploads.length;
+
+    sync.kick();
+    await sync.settled();
+
+    expect(withoutWake).toBe(0);
+    expect(phone.sentIds()).toEqual([night]);
+  });
+
+  it.each<[string, (phone: Phone, foreground: () => void) => void]>([
+    ['the app comes to the front', (_phone, foreground) => foreground()],
+    ['Apple Health changes', (phone) => phone.health.announce(SLEEP)],
+  ])(
+    'asks the server nothing when %s while the phone is known to be offline, and goes once it reconnects',
+    async (_event, happen) => {
+      let network = (_state: NetworkState) => {};
+      let appState = (_state: AppStateStatus) => {};
+      const before = AppState.currentState;
+
+      AppState.currentState = 'active';
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+        appState = listener;
+
+        return { remove: () => {} };
+      });
+
+      try {
+        const phone = await phoneWithServer({
+          triggers: watchPhone((listener) => {
+            network = listener;
+
+            return { remove: () => {} };
+          }),
+        });
+
+        const sync = await connected(phone);
+        const failed = phone.health.add(SLEEP, { start: NOW });
+
+        phone.world.online = false;
+        sync.kick();
+        await sync.settled();
+        network({ isConnected: false });
+
+        const askedBefore = phone.requests();
+        const readOffline = phone.health.add(SLEEP, { start: NOW });
+
+        phone.world.now = NOW + HOUR;
+        happen(phone, () => appState('active'));
+        await sync.settled();
+        await jest.advanceTimersByTimeAsync(HOUR);
+
+        const askedOffline = phone.requests() - askedBefore;
+
+        phone.world.online = true;
+        phone.world.now = NOW + 2 * HOUR;
+        network({ isConnected: true });
+        await sync.settled();
+
+        expect(askedOffline).toBe(0);
+        expect(phone.sentIds()).toEqual([failed, readOffline]);
+        expect(
+          phone.uploads.find(({ sleep }) => sleep?.samples.some(({ id }) => id === readOffline))
+            ?.readAt,
+        ).toBe(NOW + HOUR);
+      } finally {
+        AppState.currentState = before;
+      }
+    },
+  );
+
+  it('because the phone could not store it is read again by the retry', async () => {
+    const phone = await phoneWithServer();
+    const sync = await connected(phone);
+    const night = phone.health.add(SLEEP, { start: NOW });
+
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await phone.db.execAsync(
+      "CREATE TRIGGER disk_full BEFORE INSERT ON health_uploads BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+    sync.kick();
+    await sync.settled();
+    await phone.db.execAsync('DROP TRIGGER disk_full');
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    expect(phone.sentIds()).toEqual([night]);
+  });
+});
+
+it('stopping stops watching Apple Health', async () => {
+  const phone = await phoneWithServer();
+  const sync = await connected(phone);
+  const watched = phone.health.watchedTypes();
+
+  sync.stop();
+
+  expect(watched).toHaveLength(4);
+  expect(phone.health.watchedTypes()).toEqual([]);
 });
 
 describe('whose data it is', () => {

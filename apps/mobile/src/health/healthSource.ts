@@ -268,14 +268,20 @@ export function createHealthSource(library: HealthLibrary) {
      * Calls `onChange` whenever one of the types changes, including when a change wakes the app in the background. The
      * library remembers the types and registers Apple's observer queries natively at every later launch, before any
      * JavaScript runs. It also calls Apple's completion handler itself, as soon as the change arrives, whatever
-     * `onChange` does. Configuring drops earlier subscriptions, so subscribing comes second.
+     * `onChange` does. Configuring drops earlier subscriptions, so subscribing comes second. Returns its unsubscribe.
      */
     async observe(onChange: () => void) {
       await library.configureBackgroundTypes([...TYPE_IDENTIFIERS], IMMEDIATE);
 
-      for (const type of TYPE_IDENTIFIERS) {
-        library.subscribeToChanges(type, onChange);
-      }
+      const subscriptions = TYPE_IDENTIFIERS.map((type) =>
+        library.subscribeToChanges(type, onChange),
+      );
+
+      return () => {
+        for (const subscription of subscriptions) {
+          subscription.remove();
+        }
+      };
     },
   };
 }

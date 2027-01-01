@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { addNetworkStateListener } from 'expo-network';
-import { AppState, Linking } from 'react-native';
+import { Linking } from 'react-native';
 
 import { authClient } from '../auth/authClient.ts';
-import { whenConnected } from '../sync/OutboxSync.tsx';
 import { getLocalDatabase } from '../localDatabase/getLocalDatabase.ts';
+import { watchPhone } from '../sync/wakeUps.ts';
 import { createHealthApi, type HealthApi } from './healthApi.ts';
 import { healthKit } from './healthKit.ts';
 import { createHealthSource } from './healthSource.ts';
@@ -16,7 +16,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 /** What the Apple Health screens need from the phone, so tests can stand in for it. */
 export type HealthDevice = {
-  sync: Omit<HealthSync, 'settled'>;
+  sync: Omit<HealthSync, 'settled' | 'stop'>;
   syncStatus: HealthApi['syncStatus'];
   openHealthApp: () => Promise<void>;
 };
@@ -37,6 +37,7 @@ function createDevice(): HealthDevice {
       api,
       getCookie: async () => authClient.getCookie(),
       appVersion: Constants.expoConfig?.version ?? 'unknown',
+      ...watchPhone(addNetworkStateListener),
     }),
     syncStatus: (cookie) => api.syncStatus(cookie),
     openHealthApp: async () => {
@@ -55,19 +56,5 @@ export function deviceHealth(): HealthDevice {
 }
 
 export function startDeviceHealthSync() {
-  const { sync } = deviceHealth();
-
-  if (!sync.available) {
-    return;
-  }
-
-  whenConnected(addNetworkStateListener)(sync.kick);
-
-  AppState.addEventListener('change', (state) => {
-    if (state === 'active') {
-      sync.kick();
-    }
-  });
-
-  sync.kick();
+  deviceHealth().sync.kick();
 }

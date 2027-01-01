@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { AuthClientContext, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
 import { OutboxSync, OutboxSyncDeviceContext, type OutboxSyncDevice } from '../sync/OutboxSync.tsx';
-import type { WakeUp } from '../sync/syncRunner.ts';
+import type { WakeUp } from '../sync/syncScheduler.ts';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
 import { Routine, RoutineDay } from './routine.ts';
 import { RoutineStoreContext } from './RoutineStoreContext.ts';
