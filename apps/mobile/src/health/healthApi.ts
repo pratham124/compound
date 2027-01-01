@@ -1,10 +1,8 @@
 import { HealthSyncStatus, Me, type HealthUpload, type UserId } from '@compound/contracts';
 
-export type HealthApiOptions = {
-  baseUrl: string | undefined;
-  fetch: typeof globalThis.fetch;
-  timeoutMs: number;
-};
+import { sendRequest, type ServerConnection, type ServerRequest } from '../api/request.ts';
+
+export type HealthApiOptions = Pick<ServerConnection, 'baseUrl' | 'fetch' | 'timeoutMs'>;
 
 export type UploadAnswer =
   { kind: 'stored'; status: HealthSyncStatus } | { kind: 'refused' } | { kind: 'signed-out' };
@@ -12,68 +10,57 @@ export type UploadAnswer =
 const REFUSED = [400, 413];
 
 /** Compound's server, for health sync. Each call throws when no usable answer came back (offline, a timeout, a 5xx). */
-export function createHealthApi({ baseUrl, fetch, timeoutMs }: HealthApiOptions) {
-  async function sendRequest(path: string, cookie: string, upload?: HealthUpload) {
-    if (baseUrl === undefined || baseUrl === '') {
-      throw new Error('EXPO_PUBLIC_API_URL is not set');
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    const request: RequestInit =
-      upload === undefined
-        ? { headers: { cookie } }
-        : {
-            method: 'POST',
-            headers: { cookie, 'content-type': 'application/json' },
-            body: JSON.stringify(upload),
-          };
-
-    try {
-      const response = await fetch(new URL(path, baseUrl).href, {
-        ...request,
-        signal: controller.signal,
-      });
-
-      if (response.ok) {
-        const body: unknown = JSON.parse(await response.text());
-
-        return { status: response.status, body };
-      }
-
-      if (response.status === 401 || REFUSED.includes(response.status)) {
-        return { status: response.status, body: null };
-      }
-
-      throw new Error(`The server answered ${response.status}`);
-    } finally {
-      clearTimeout(timer);
-    }
+export function createHealthApi(options: HealthApiOptions) {
+  async function ask(cookie: string, request: ServerRequest) {
+    return sendRequest({ ...options, cookie }, request);
   }
 
   return {
     /** Whose session the cookie is, or null when it is nobody's. */
     async whoIs(cookie: string): Promise<UserId | null> {
-      const { status, body } = await sendRequest('/me', cookie);
+      const answer = await ask(cookie, { path: '/me' });
 
-      return status === 401 ? null : Me.parse(body).id;
+      if (answer.kind === 'success') {
+        return Me.parse(answer.body).id;
+      }
+
+      if (answer.status === 401) {
+        return null;
+      }
+
+      throw new Error(`The server answered ${answer.status}`);
     },
 
     async upload(cookie: string, upload: HealthUpload): Promise<UploadAnswer> {
-      const { status, body } = await sendRequest('/me/health/uploads', cookie, upload);
+      const answer = await ask(cookie, {
+        path: '/me/health/uploads',
+        method: 'POST',
+        body: upload,
+      });
 
-      if (status === 401) {
+      if (answer.kind === 'success') {
+        return { kind: 'stored', status: HealthSyncStatus.parse(answer.body) };
+      }
+
+      if (answer.status === 401) {
         return { kind: 'signed-out' };
       }
 
-      return REFUSED.includes(status)
-        ? { kind: 'refused' }
-        : { kind: 'stored', status: HealthSyncStatus.parse(body) };
+      if (REFUSED.includes(answer.status)) {
+        return { kind: 'refused' };
+      }
+
+      throw new Error(`The server answered ${answer.status}`);
     },
 
     async syncStatus(cookie: string): Promise<HealthSyncStatus> {
-      return HealthSyncStatus.parse((await sendRequest('/me/health/sync-status', cookie)).body);
+      const answer = await ask(cookie, { path: '/me/health/sync-status' });
+
+      if (answer.kind === 'failure') {
+        throw new Error(`The server answered ${answer.status}`);
+      }
+
+      return HealthSyncStatus.parse(answer.body);
     },
   };
 }

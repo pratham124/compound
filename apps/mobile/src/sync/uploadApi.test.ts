@@ -109,10 +109,6 @@ it('asks for one kind after the stored cursor with the cookie, and returns the p
   ).resolves.toEqual({ status: 'unauthenticated' });
 });
 
-it('refuses to send with no server address', async () => {
-  await expect(uploadChanges(request({ baseUrl: '' }))).rejects.toThrow('EXPO_PUBLIC_API_URL');
-});
-
 it('sends nothing when it is stopped before it starts, as when the account changes while the cookie is read', async () => {
   const caller = new AbortController();
   const calls = { count: 0 };
@@ -136,19 +132,4 @@ it('aborts and throws when it is stopped mid-request', async () => {
   caller.abort();
 
   await expect(sending).rejects.toThrow('aborted');
-});
-
-it('gives up on a request that never answers after timeoutMs and throws, so the runner can try again', async () => {
-  jest.useFakeTimers();
-
-  try {
-    const calls = { count: 0 };
-    const sending = uploadChanges(request({ fetch: hangingFetch(calls), timeoutMs: 15_000 }));
-    const outcome = expect(sending).rejects.toThrow('aborted');
-
-    await jest.advanceTimersByTimeAsync(15_000);
-    await outcome;
-  } finally {
-    jest.useRealTimers();
-  }
 });

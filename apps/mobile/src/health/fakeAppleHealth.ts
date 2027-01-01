@@ -188,6 +188,8 @@ export function fakeAppleHealth() {
     library,
     phone,
     backgroundTypes: () => backgroundTypes,
+    /** The types the running app listens to. */
+    watchedTypes: () => [...observers.keys()],
     /** iOS has something to ask again, as when an update reads a new type. */
     needsAsking: () => {
       asked = false;

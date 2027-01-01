@@ -14,6 +14,7 @@ import { allOf, createHeldChanges, createUnreadable } from './downloadState.ts';
 import { createDeletedItems } from './deletedItems.ts';
 import type { LoadedItem, SyncKind } from './kinds.ts';
 import { createOutbox, type OutboxRow } from './outbox.ts';
+import { createSyncScheduler, type WakeUp } from './syncScheduler.ts';
 
 export type UploadResult =
   { status: 'uploaded'; outcomes: SyncOutcome[] } | { status: 'unauthenticated' };
@@ -29,9 +30,6 @@ export type Pull = (
   signal: AbortSignal,
 ) => Promise<PullResult>;
 
-/** Something that can tell the runner to try now, such as the phone coming back online. Returns its unsubscribe. */
-export type WakeUp = (kick: () => void) => () => void;
-
 export type SyncRunnerOptions = {
   db: LocalDatabase;
   userId: UserId;
@@ -44,8 +42,6 @@ export type SyncRunnerOptions = {
 };
 
 type PassResult = 'done' | 'failed' | 'unauthenticated' | 'stopped';
-
-const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000];
 
 function utf8Length(text: string) {
   let bytes = 0;
@@ -60,9 +56,8 @@ function utf8Length(text: string) {
 }
 
 /**
- * Uploads one person's outbox, one batch at a time, until it is empty. One pass runs at a time; a kick during a pass
- * runs another pass after it, so a change queued mid-upload isn't left for the next wake-up. A failed pass retries
- * with backoff. `stop` (sign-out or an account switch) aborts the upload or download in flight and leaves its rows queued.
+ * Uploads one person's outbox, one batch at a time, until it is empty. When it runs is up to its scheduler. `stop`
+ * (sign-out or an account switch) aborts the upload or download in flight and leaves its rows queued.
  */
 export function createSyncRunner({
   db,
@@ -72,7 +67,7 @@ export function createSyncRunner({
   pull,
   appVersion,
   wakeUps,
-  retryDelaysMs = RETRY_DELAYS_MS,
+  retryDelaysMs,
 }: SyncRunnerOptions) {
   const outbox = createOutbox(db, userId);
   const cursors = createCursors(db, userId);
@@ -80,11 +75,7 @@ export function createSyncRunner({
   const unreadable = createUnreadable(db, userId);
   const deletedItems = createDeletedItems(db, userId);
   const byKind = new Map(kinds.map((kind) => [kind.kind, kind]));
-  let running: Promise<void> | null = null;
-  let again = false;
   let stopped = false;
-  let failures = 0;
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let inFlight: AbortController | null = null;
   let retriedRejected = false;
   let rereadUnreadable = false;
@@ -354,76 +345,23 @@ export function createSyncRunner({
     }
   }
 
-  function scheduleRetry() {
-    const delay = retryDelaysMs[Math.min(failures, retryDelaysMs.length - 1)] ?? 0;
+  const scheduler = createSyncScheduler({
+    pass: async () => {
+      const result = await pass();
 
-    failures += 1;
-    retryTimer = setTimeout(() => {
-      retryTimer = null;
-      start();
-    }, delay);
-  }
-
-  async function run() {
-    let result: PassResult;
-
-    // A kick during a failed pass is news (the network came back), so it is tried now rather than after the backoff.
-    do {
-      again = false;
-      result = await pass().catch((): PassResult => (stopped ? 'stopped' : 'failed'));
-    } while (again && (result === 'done' || result === 'failed'));
-
-    running = null;
-
-    if (result === 'done') {
-      failures = 0;
-    } else if (result === 'failed') {
-      scheduleRetry();
-    }
-  }
-
-  /** A wake-up from outside (back online, a finish, the app in front) starts over from the shortest retry delay. */
-  function kick() {
-    failures = 0;
-    start();
-  }
-
-  function start() {
-    if (stopped) {
-      return;
-    }
-
-    if (running !== null) {
-      again = true;
-
-      return;
-    }
-
-    if (retryTimer !== null) {
-      clearTimeout(retryTimer);
-      retryTimer = null;
-    }
-
-    running = run();
-  }
-
-  const unsubscribes = wakeUps.map((wakeUp) => wakeUp(kick));
+      return result === 'done' || result === 'failed' ? result : 'blocked';
+    },
+    wakeUps,
+    retryDelaysMs,
+  });
 
   return {
-    kick,
-    /** Resolves when the pass running now (if any) has finished. */
-    settled: () => running ?? Promise.resolve(),
+    kick: scheduler.kick,
+    settled: scheduler.settled,
     stop() {
       stopped = true;
       inFlight?.abort();
-
-      if (retryTimer !== null) {
-        clearTimeout(retryTimer);
-      }
-
-      for (const unsubscribe of unsubscribes) {
-        unsubscribe();
-      }
+      scheduler.stop();
     },
   };
 }

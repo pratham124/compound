@@ -12,12 +12,8 @@ import { WorkoutStoreContext } from '../workout/WorkoutStoreContext.ts';
 import { createWorkoutStore } from '../workout/workoutStore.ts';
 import { workoutSyncKind } from '../workout/workoutSyncKind.ts';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
-import {
-  OutboxSync,
-  OutboxSyncDeviceContext,
-  whenConnected,
-  type OutboxSyncDevice,
-} from './OutboxSync.tsx';
+import { OutboxSync, OutboxSyncDeviceContext, type OutboxSyncDevice } from './OutboxSync.tsx';
+import { whenConnected } from './wakeUps.ts';
 
 const ada = UserId.parse('01930000-0000-7000-8000-00000000000a');
 const grace = UserId.parse('01930000-0000-7000-8000-00000000000b');

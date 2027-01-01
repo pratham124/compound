@@ -1,41 +1,18 @@
 import { UserId } from '@compound/contracts';
 import Constants from 'expo-constants';
-import { addNetworkStateListener, type NetworkState } from 'expo-network';
+import { addNetworkStateListener } from 'expo-network';
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
-import { AppState } from 'react-native';
 
 import { useAuthClient } from '../auth/AuthClientContext.tsx';
 import { useSignedInSession } from '../auth/useSignedInSession.ts';
 import type { LocalDatabase } from '../localDatabase/migrations.ts';
 import type { SyncKind } from './kinds.ts';
-import { createSyncRunner, type SyncRunner, type WakeUp } from './syncRunner.ts';
+import { createSyncRunner, type SyncRunner } from './syncRunner.ts';
+import type { WakeUp } from './syncScheduler.ts';
 import { downloadChanges, uploadChanges } from './uploadApi.ts';
+import { whenConnected, whenForeground } from './wakeUps.ts';
 
 const REQUEST_TIMEOUT_MS = 15_000;
-
-type NetworkListener = (listener: (state: NetworkState) => void) => { remove: () => void };
-
-export function whenConnected(addListener: NetworkListener): WakeUp {
-  return (kick) => {
-    const subscription = addListener((state) => {
-      if (state.isConnected === true) {
-        kick();
-      }
-    });
-
-    return () => subscription.remove();
-  };
-}
-
-const whenForeground: WakeUp = (kick) => {
-  const subscription = AppState.addEventListener('change', (state) => {
-    if (state === 'active') {
-      kick();
-    }
-  });
-
-  return () => subscription.remove();
-};
 
 /** What OutboxSync needs from the phone, so tests can give it a fake network and their own wake-ups. */
 export type OutboxSyncDevice = {

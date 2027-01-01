@@ -2,7 +2,7 @@
 
 - `healthKit.ts` loads the native library, on iOS only.
 - `healthSource.ts` turns that library into Compound's own terms: pages of samples, whole days of steps, and one call when anything changes.
-- `healthSync.ts` is the engine: read everything new, queue it, send it.
+- `healthSync.ts` is the engine: read everything new, queue it, send it. When it runs is up to its own scheduler (`../sync/syncScheduler.ts`).
 - `healthSyncStore.ts` keeps the connection, how far each type has been read, the steps last queued, which days each step sample covers, and the queue (`0013-health-sync` in `../localDatabase/`).
 - `confirmConnect.ts` asks before a phone's data goes to an account.
 - `deviceHealthSync.ts` wires those to the real phone, and `start.ts` starts it from `index.ts`.
@@ -14,6 +14,12 @@ The library stores the types to watch and registers Apple's observer queries nat
 If iOS refuses to watch for changes, every later pass tries again until it works.
 
 Whatever woke the app, a pass reads all four types. Apple announces a change once, so one that came while the phone was locked is only found by looking. A read that fails keeps its place, and the error is the only sign to go by: in #22 `isProtectedDataAvailable()` said true while reads were being refused.
+
+## Retries
+
+An upload stays queued until the server has it. When the server can't be reached, times out or answers with a 5xx, the next pass runs after 5 seconds, 15 seconds, 1 minute, then every 5 minutes. Reconnecting, opening the app or a change in Apple Health runs one at once instead and starts the delays over.
+
+A retry that comes due while the app isn't in front, or while the phone is known to be offline, is dropped, because returning to the app or reconnecting runs a pass anyway. Any pass while the phone is known to be offline still reads Apple Health and queues what it finds, but asks the server nothing. A locked Keychain, a 401 or someone else's session isn't retried either: it waits for the next wake. Every pass, retries included, reads the session and the connection again before it sends anything.
 
 ## What is sent
 

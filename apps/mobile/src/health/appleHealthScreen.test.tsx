@@ -21,6 +21,8 @@ const ada = UserId.parse('00000000-0000-4000-8000-000000000001');
 const grace = UserId.parse('00000000-0000-4000-8000-000000000002');
 const MINUTE = 60_000;
 
+let stopSync = () => {};
+
 const signedIn: ShellAuthClient = {
   useSession: () => ({
     data: { user: { id: ada, name: 'Ada', email: 'ada@example.com' } },
@@ -71,7 +73,12 @@ async function phone({
       },
     },
     appVersion: '1.0.0',
+    wakeUps: [],
+    canRetry: () => false,
+    isOffline: () => false,
   });
+
+  stopSync = () => sync.stop();
 
   const device: HealthDevice = {
     sync,
@@ -127,6 +134,7 @@ function setFontScale(fontScale: number) {
 }
 
 afterEach(() => {
+  stopSync();
   setFontScale(1);
   jest.restoreAllMocks();
 });
