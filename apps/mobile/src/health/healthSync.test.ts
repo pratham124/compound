@@ -202,12 +202,17 @@ describe('connecting Apple Health', () => {
     expect([...phone.health.backgroundTypes()].sort()).toEqual([SLEEP, RESTING, HRV, STEPS].sort());
   });
 
-  it('has nothing left to ask once the permission sheet has been answered', async () => {
+  it('shows the permission sheet again when iOS has something to ask, and not once it is answered', async () => {
     const phone = await phoneWithServer();
     const sync = await connected(phone);
 
+    phone.health.needsAsking();
+
+    expect(await sync.checkAccess()).toBe('asked');
+    expect(phone.health.phone.sheetShown).toBe(2);
+
     expect(await sync.checkAccess()).toBe('already-asked');
-    expect(phone.health.phone.sheetShown).toBe(1);
+    expect(phone.health.phone.sheetShown).toBe(2);
   });
 
   it('watches for changes on the next try when iOS refuses the first', async () => {
@@ -439,6 +444,8 @@ describe('an upload that cannot be sent', () => {
     await sync.settled();
     await phone.db.runAsync('UPDATE health_uploads SET body = \'{"readAt":"secret"}\'');
 
+    const unreadable = await phone.db.getAllAsync('SELECT id, body FROM health_uploads');
+
     const later = phone.health.add(SLEEP, { start: NOW });
 
     phone.world.online = true;
@@ -449,6 +456,13 @@ describe('an upload that cannot be sent', () => {
     await relaunched.settled();
 
     expect(phone.sentIds()).toEqual([later]);
+    expect(unreadable).toHaveLength(1);
+    expect(
+      await phone.db.getAllAsync(
+        "SELECT id, body FROM health_uploads WHERE refused_app_version = '1.0.0'",
+      ),
+    ).toEqual(unreadable);
+    expect(complaints.mock.calls).toEqual([[expect.stringContaining('could not be read')]]);
     expect(JSON.stringify(complaints.mock.calls)).not.toContain('secret');
   });
 
@@ -669,6 +683,50 @@ describe('steps', () => {
     expect(phone.sentSteps()).toEqual([{ utcDay: '2026-12-28', hours: { '0': 50, '14': 70 } }]);
   });
 
+  it('walked into the first day imported are sent, and cleared when that walk is deleted', async () => {
+    const phone = await phoneWithServer();
+    const firstWholeDay = Date.UTC(2026, 8, 30);
+
+    const crossing = phone.health.walk(firstWholeDay - 5 * 60_000, 100, firstWholeDay + 5 * 60_000);
+
+    const sync = phone.launch();
+
+    await sync.connect(ada, () => true);
+    await sync.settled();
+
+    const imported = phone.sentSteps();
+
+    phone.health.forgetWalk(crossing);
+    sync.kick();
+    await sync.settled();
+
+    expect(imported).toEqual([{ utcDay: '2026-09-30', hours: { '0': 50 } }]);
+    expect(phone.sentSteps().slice(1)).toEqual([{ utcDay: '2026-09-30', hours: {} }]);
+  });
+
+  it('walked into the first day imported leave its total when deleted, and the rest of the day stays', async () => {
+    const phone = await phoneWithServer();
+    const firstWholeDay = Date.UTC(2026, 8, 30);
+
+    const crossing = phone.health.walk(firstWholeDay - 5 * 60_000, 100, firstWholeDay + 5 * 60_000);
+
+    phone.health.walk(firstWholeDay + 10 * 60_000, 30);
+
+    const sync = phone.launch();
+
+    await sync.connect(ada, () => true);
+    await sync.settled();
+
+    const imported = phone.sentSteps();
+
+    phone.health.forgetWalk(crossing);
+    sync.kick();
+    await sync.settled();
+
+    expect(imported).toEqual([{ utcDay: '2026-09-30', hours: { '0': 80 } }]);
+    expect(phone.sentSteps().slice(1)).toEqual([{ utcDay: '2026-09-30', hours: { '0': 30 } }]);
+  });
+
   it('that were all deleted from a day clear it, even the only day there is', async () => {
     const phone = await phoneWithServer();
 
@@ -706,21 +764,42 @@ describe('steps', () => {
     expect(phone.sentSteps()).toEqual([{ utcDay: '2026-12-27', hours: { '14': 20 } }]);
   });
 
-  it('deleted from the end of a long import still clear their day', async () => {
-    const phone = await phoneWithServer();
+  it('from every page of a long import are sent at once, and still clear their day when deleted', async () => {
+    // Steps are read 520 to a page and remembered 500 to a write, so the first page takes two writes.
+    const phone = await phoneWithServer({ pageSize: 65 });
 
-    for (let walk = 0; walk < 600; walk += 1) {
-      phone.health.walk(NOW - 2 * DAY, 1);
+    for (let walk = 0; walk < 505; walk += 1) {
+      phone.health.walk(NOW - 3 * DAY, 1);
     }
 
-    const last = phone.health.walk(NOW - DAY, 80);
-    const sync = await connected(phone);
+    const inSecondWrite = phone.health.walk(NOW - 2 * DAY, 40);
 
-    phone.health.forgetWalk(last);
+    for (let walk = 0; walk < 95; walk += 1) {
+      phone.health.walk(NOW - 3 * DAY, 1);
+    }
+
+    const onSecondPage = phone.health.walk(NOW - DAY, 80);
+    const sync = phone.launch();
+
+    await sync.connect(ada, () => true);
+    await sync.settled();
+
+    const imported = phone.sentSteps();
+
+    phone.health.forgetWalk(inSecondWrite);
+    phone.health.forgetWalk(onSecondPage);
     sync.kick();
     await sync.settled();
 
-    expect(phone.sentSteps()).toEqual([{ utcDay: '2026-12-27', hours: {} }]);
+    expect(imported).toEqual([
+      { utcDay: '2026-12-25', hours: { '14': 600 } },
+      { utcDay: '2026-12-26', hours: { '14': 40 } },
+      { utcDay: '2026-12-27', hours: { '14': 80 } },
+    ]);
+    expect(phone.sentSteps().slice(3)).toEqual([
+      { utcDay: '2026-12-26', hours: {} },
+      { utcDay: '2026-12-27', hours: {} },
+    ]);
   });
 
   it('more than 90 days old are forgotten by the phone, but not before they are uploaded', async () => {

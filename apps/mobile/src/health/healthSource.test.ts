@@ -73,3 +73,18 @@ test('a new step sample names each UTC day it covers, and not one that starts as
     { firstDay: '2026-12-27', lastDay: '2026-12-27' },
   ]);
 });
+
+test('a step sample that began before the days being read names only the days among them', async () => {
+  const health = fakeAppleHealth();
+
+  health.walk(MIDNIGHT - 5 * MINUTE, 100, MIDNIGHT + 5 * MINUTE);
+  health.walk(MIDNIGHT - 5 * MINUTE, 100, MIDNIGHT);
+
+  const { added } = await createHealthSource(health.library).readStepChanges({
+    anchor: null,
+    from: MIDNIGHT,
+    limit: 100,
+  });
+
+  expect(added).toMatchObject([{ firstDay: '2026-12-28', lastDay: '2026-12-28' }]);
+});

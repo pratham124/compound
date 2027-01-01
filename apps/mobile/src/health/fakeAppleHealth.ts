@@ -71,6 +71,14 @@ export function fakeAppleHealth() {
     return `0000000A-0000-4000-8000-${String(nextId).padStart(12, '0')}`;
   }
 
+  /** Without `strictStartDate`, Apple also returns samples that began earlier and reach the start date. */
+  function inRange(
+    { start, end }: FakeSample,
+    { startDate, strictStartDate }: { startDate: Date; strictStartDate: boolean },
+  ) {
+    return (strictStartDate ? start : end) >= startDate.getTime();
+  }
+
   async function page(
     type: SampleType,
     {
@@ -92,7 +100,7 @@ export function fakeAppleHealth() {
 
       if (change?.kind === 'deleted') {
         deletedSamples.push({ uuid: change.uuid });
-      } else if (change !== undefined && change.sample.start >= filter.date.startDate.getTime()) {
+      } else if (change !== undefined && inRange(change.sample, filter.date)) {
         samples.push(change.sample);
       }
     }
@@ -180,6 +188,10 @@ export function fakeAppleHealth() {
     library,
     phone,
     backgroundTypes: () => backgroundTypes,
+    /** iOS has something to ask again, as when an update reads a new type. */
+    needsAsking: () => {
+      asked = false;
+    },
     /** The types on Apple's permission sheet when it was last shown. */
     askedFor: () => askedFor,
     add(type: SampleType, sample: Partial<Omit<FakeSample, 'uuid'>> & { start: number }) {

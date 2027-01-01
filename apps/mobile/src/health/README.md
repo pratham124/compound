@@ -20,7 +20,7 @@ Whatever woke the app, a pass reads all four types. Apple announces a change onc
 - Sleep, resting heart rate and HRV go up sample by sample, with deletions, from an anchor per type. A page is queued before its anchor moves on, so a crash in between sends it twice, and the server ignores the second.
 - Steps go up as hourly totals, in whole UTC days. A new step sample, read from an anchor, says which days to total again. Apple reports a deletion by id with no date, so the phone remembers which UTC days each sample covers (`health_step_samples`, no counts). Only days that differ from what was last sent go up. A day is cleared only once every sample seen on it has been deleted. If some haven't been, the person has stopped sharing that day, and the server keeps it.
 - Totals are read from a day before the first one needed, so a walk across midnight UTC is counted in hour 0. That extra day is never sent.
-- The import starts exactly 90 days before connecting. Steps start with the first whole UTC day after that.
+- The import starts exactly 90 days before connecting. Steps start with the first whole UTC day after that, including the part of a walk that began the evening before.
 - A day of steps the server would refuse is left out and looked at again on the next pass. A queued upload this version can't read is set aside, so neither holds up the rest.
 - An upload keeps the time it was read (`readAt`) however long it waits.
 - iOS gives access to the app, not to a person, so connecting an account always asks first and names it.

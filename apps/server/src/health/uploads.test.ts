@@ -256,17 +256,7 @@ test('retrying an older upload never brings back old steps, even from a phone wh
   assert.deepEqual(pending, [{ day: '2026-12-28', generation: 2 }]);
 });
 
-test('reading the same steps again marks no day for a rebuild', async (t) => {
-  const { send, stored } = await startWithPerson(t);
-  const steps = { days: [{ utcDay: '2026-12-28', hours: { '8': 512 } }] };
-
-  await send({ readAt: at(9), steps });
-  await send({ readAt: at(10), steps });
-
-  assert.deepEqual((await stored()).pending, [{ day: '2026-12-28', generation: 1 }]);
-});
-
-test('a newer read with the same steps still outranks an older one that arrives after it', async (t) => {
+test('a newer read with the same steps marks no day for a rebuild, and still outranks an older one that arrives after it', async (t) => {
   const { send, stored } = await startWithPerson(t);
 
   const read = (hour: number, count: number) => ({

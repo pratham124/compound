@@ -165,25 +165,36 @@ export function createHealthSource(library: HealthLibrary) {
     },
 
     /**
-     * What changed in the recorded steps since the anchor: which UTC days each new sample covers, and the ids of deleted
-     * ones. Apple Health reports a deletion with no date.
+     * What changed in the recorded steps since the anchor: which UTC days from `from` (the start of one) each new sample
+     * covers, and the ids of deleted ones. Apple Health reports a deletion with no date.
+     *
+     * Samples that only overlap the range are read too, because `readSteps` counts a walk that began the evening before.
      */
     async readStepChanges(request: PageRequest) {
       const { samples, deletedSamples, newAnchor } = await library.queryQuantitySamplesWithAnchor(
         'HKQuantityTypeIdentifierStepCount',
-        { ...anchoredOptions(request), unit: 'count' },
+        {
+          ...anchoredOptions(request),
+          filter: { date: { startDate: new Date(request.from), strictStartDate: false } },
+          unit: 'count',
+        },
       );
 
       return {
-        added: samples.map(({ uuid, startDate, endDate }): StepSampleDays => {
+        added: samples.flatMap(({ uuid, startDate, endDate }): StepSampleDays[] => {
           const start = startDate.getTime();
+          // A sample that ends on the stroke of midnight has no steps in the day that begins then.
+          const last = Math.max(start, endDate.getTime() - 1);
 
-          return {
-            id: HealthSampleId.parse(uuid),
-            firstDay: utcDayOf(start),
-            // A sample that ends on the stroke of midnight has no steps in the day that begins then.
-            lastDay: utcDayOf(Math.max(start, endDate.getTime() - 1)),
-          };
+          return last < request.from
+            ? []
+            : [
+                {
+                  id: HealthSampleId.parse(uuid),
+                  firstDay: utcDayOf(Math.max(start, request.from)),
+                  lastDay: utcDayOf(last),
+                },
+              ];
         }),
         deleted: deletedSamples.map(({ uuid }) => HealthSampleId.parse(uuid)),
         anchor: newAnchor,
