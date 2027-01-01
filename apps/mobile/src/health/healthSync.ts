@@ -246,6 +246,10 @@ export function createHealthSync({
         continue;
       }
 
+      if (isOffline()) {
+        return 'waiting';
+      }
+
       const answer = await api.upload(cookie, next.body);
 
       switch (answer.kind) {

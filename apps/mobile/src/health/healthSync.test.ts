@@ -794,6 +794,45 @@ describe('an upload that failed while the app stays open', () => {
     },
   );
 
+  it('because the phone went offline between two uploads is not tried until it reconnects, and then goes once', async () => {
+    let network = (_state: NetworkState) => {};
+
+    const phone = await phoneWithServer({
+      pageSize: 1,
+      triggers: watchPhone((listener) => {
+        network = listener;
+
+        return { remove: () => {} };
+      }),
+    });
+
+    const sync = await connected(phone);
+    const first = phone.health.add(SLEEP, { start: NOW - DAY });
+    const second = phone.health.add(SLEEP, { start: NOW });
+
+    const unsubscribe = sync.subscribe(() => {
+      unsubscribe();
+      network({ isConnected: false });
+    });
+
+    const askedBefore = phone.requests();
+
+    sync.kick();
+    await sync.settled();
+    await jest.advanceTimersByTimeAsync(HOUR);
+
+    const askedByDisconnect = phone.requests() - askedBefore;
+    const sentByDisconnect = phone.sentIds();
+
+    network({ isConnected: true });
+    await sync.settled();
+    await jest.advanceTimersByTimeAsync(HOUR);
+
+    expect(askedByDisconnect).toBe(1);
+    expect(sentByDisconnect).toEqual([first]);
+    expect(phone.sentIds()).toEqual([first, second]);
+  });
+
   it('because the phone could not store it is read again by the retry', async () => {
     const phone = await phoneWithServer();
     const sync = await connected(phone);
