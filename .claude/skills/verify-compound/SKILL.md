@@ -135,6 +135,7 @@ Core handles in this repo:
 | `Email address`, `Send code`, `Sign-in code`, `Sign in` | email-code steps | `apps/mobile/app/email-code.tsx` |
 | `Today`, `Train`, `Money`, `Trends`, `Chat` | tab bar labels | `apps/mobile/src/navigation/tabs.ts` |
 | `Settings`, `Units`, `kg`, `lb`, `Time Zone`, `Sign out` | settings screen | `apps/mobile/src/components/` |
+| `Apple Health` (row), `Last sync, iPhone only` | Settings' Connections and the Apple Health page | `apps/mobile/src/health/` |
 | `Search exercises`, `Exercises` | Train and catalogue | `apps/mobile/src/exercises/` |
 | `Add your own exercise`, `Exercise name`, `Save exercise`, `Back to exercises` | new exercise form, from any exercise list | `apps/mobile/src/exercises/CustomExerciseForm.tsx`, `ExercisePicker.tsx` |
 | `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done`, `Save as a day, add to a routine`, `Saved to <routine>` | workout logger & summary | `apps/mobile/src/workout/`, `apps/mobile/app/train/workout-finished.tsx` |

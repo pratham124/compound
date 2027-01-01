@@ -1,6 +1,6 @@
 # Five-tab shell
 
-The app opens on a native tab bar with five tabs: Today, Train, Money, Trends and Chat. Today shows a greeting, the date and the server status card, with a `Settings` button. Train opens [Train home](./workouts.md) (with `Search exercises` opening the [exercise catalogue](./exercises.md), or the active workout logger when a workout is in progress); Money, Trends and Chat show a title. Settings opens from Today and has its own screen.
+The app opens on a native tab bar with five tabs: Today, Train, Money, Trends and Chat. Today shows a greeting, the date and the server status card, with a `Settings` button. Train opens [Train home](./workouts.md) (with `Search exercises` opening the [exercise catalogue](./exercises.md), or the active workout logger when a workout is in progress); Money, Trends and Chat show a title. Settings opens from Today and has its own screen, with the [profile](./profile.md) rows, a `Connections` group that opens [Apple Health](./apple-health.md), and `Sign out`.
 
 ## Sub-features
 
