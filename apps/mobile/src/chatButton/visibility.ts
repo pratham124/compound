@@ -42,6 +42,7 @@ export function screenFromPathname(pathname: string): Screen {
 
   switch (pathname) {
     case '/settings':
+    case '/settings/apple-health':
       return { kind: 'settings' };
     case '/quick-chat':
       return { kind: 'quick-chat' };

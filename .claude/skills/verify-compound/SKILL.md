@@ -135,6 +135,7 @@ Core handles in this repo:
 | `Email address`, `Send code`, `Sign-in code`, `Sign in` | email-code steps | `apps/mobile/app/email-code.tsx` |
 | `Today`, `Train`, `Money`, `Trends`, `Chat` | tab bar labels | `apps/mobile/src/navigation/tabs.ts` |
 | `Settings`, `Units`, `kg`, `lb`, `Time Zone`, `Sign out` | settings screen | `apps/mobile/src/components/` |
+| `Apple Health` (row), `Last sync, iPhone only` | Settings' Connections and the Apple Health page | `apps/mobile/src/health/` |
 | `Search exercises`, `Exercises` | Train and catalogue | `apps/mobile/src/exercises/` |
 | `Add your own exercise`, `Exercise name`, `Save exercise`, `Back to exercises` | new exercise form, from any exercise list | `apps/mobile/src/exercises/CustomExerciseForm.tsx`, `ExercisePicker.tsx` |
 | `Start workout`, `Add exercise`, `Finish`, `Workout done`, `Done`, `Save as a day, add to a routine`, `Saved to <routine>` | workout logger & summary | `apps/mobile/src/workout/`, `apps/mobile/app/train/workout-finished.tsx` |
@@ -166,6 +167,7 @@ All evidence lives in `$EVIDENCE_DIR` (`$HOME/compound-verify-evidence/<run id>/
   ```
   `WorkoutProvider` requests `GET /me/profile` (without `timeZone`) right after sign-in, lazily creating a fallback `UTC` (`time_zone_is_fallback = t`) row before Settings opens; opening Settings upgrades it with the device's real time zone (`time_zone_is_fallback = f`).
 - **Deleted workouts:** neither the server nor the phone keeps a `workouts` row for one. The proof that it was deleted, not just missing, is its `sync_versions` row on the server with `deleted = true`, and its `sync_deleted` row on the phone.
+- **Health data:** the `health_*` tables stay empty after any run here, because Android has no HealthKit. The iPhone checks and their queries are in `features/apple-health.md`.
 - **Local SQLite check (workouts):** Copy `compound.db`, `compound.db-wal`, and `compound.db-shm` via `adb exec-out run-as com.pratham124.compound cat files/SQLite/<file>` into `$EVIDENCE_DIR` and query the copy read-only. Never modify database rows or call APIs with `curl` to fabricate state.
 - **iPhone checks:** Explicitly list every unchecked item from the driven feature files' Gotchas section as an iPhone-only check.
 

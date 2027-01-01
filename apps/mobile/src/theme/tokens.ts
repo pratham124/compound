@@ -84,6 +84,10 @@ export type Palette = {
   charTint: string;
   /** The tint of a list row's blob (`.blob.bc`): the mochi pink mixed into the card, 50% in light and 30% in dark. */
   charBlob: string;
+  /** A paler blob for health rows (`.blob.bh`): the mochi pink at 30% over `card`. */
+  healthBlob: string;
+  /** The Steps row's blob (`.blob.bw`): `warm` over `card`, 40% in light and 25% in dark. */
+  warmBlob: string;
   /** The fill that sweeps across a hold-to-delete row: `danger` at about 14% over `card`. */
   dangerTint: string;
   /** Small highlights: the "Best yet" sparkle, the Steps and Notifications icon chips. Never text. */
@@ -143,6 +147,8 @@ export const colors: ColorSchemes = {
     calmMochi: { body: '#FFFFFF', face: '#1E2B27' },
     charTint: '#FFF5F7',
     charBlob: '#FDEAEE',
+    healthBlob: '#FEF2F5',
+    warmBlob: '#FBF1D1',
     dangerTint: '#F4E5E3',
     warm: '#F5DD8C',
     warmDeep: '#C9A227',
@@ -192,6 +198,8 @@ export const colors: ColorSchemes = {
     calmMochi: { body: '#F5EFEA', face: '#191614' },
     charTint: '#2E2225',
     charBlob: '#614F50',
+    healthBlob: '#614F50',
+    warmBlob: '#554B34',
     dangerTint: '#41322D',
     warm: '#E6CB7A',
     warmDeep: '#E6CB7A',

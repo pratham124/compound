@@ -22,6 +22,7 @@ The maintained source for verifying Compound's user-facing behaviour. Read this,
 
 - [Sign-in](./sign-in.md) (`flows/sign-in.yaml`) covers the email-code path through the sign-in screen, the refused code, and sign-out.
 - [Profile](./profile.md) (`flows/profile.yaml`) covers the time zone and the units setting on the Settings screen.
+- [Apple Health](./apple-health.md) (no flow yet) covers the Connections row on Settings, the Apple Health page, and the iPhone checks for background sync.
 - [Five-tab shell](./tab-shell.md) (`flows/tab-shell.yaml`) covers the Today, Train, Money, Trends and Chat tabs and the Settings screen.
 - [Device checks](./device-checks.md) (`flows/device-checks.yaml`) covers the development and internal-build screen for the local database, image cache, network state, haptics, HealthKit and crash reports that M2's and M3's native builds added.
 - [Exercise catalogue](./exercises.md) (`flows/exercises.yaml`) covers offline browsing/search from Train, instructions, cached pictures and the release-build iPhone check.

@@ -12,6 +12,8 @@ import {
   type ShellAuthClient,
 } from '../auth/AuthClientContext.tsx';
 import { UserId } from '@compound/contracts';
+import { noAppleHealth } from '../health/noAppleHealth.ts';
+import { HealthDeviceContext } from '../health/useHealthConnection.ts';
 import { WorkoutStoreContext } from '../workout/WorkoutStoreContext.ts';
 import { createWorkoutStore } from '../workout/workoutStore.ts';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
@@ -45,7 +47,9 @@ function SignInStub() {
 function SignedIn({ children }: { children: ReactNode }) {
   return (
     <WorkoutStoreContext value={openStore}>
-      <AuthClientContext value={signedIn}>{children}</AuthClientContext>
+      <HealthDeviceContext value={noAppleHealth}>
+        <AuthClientContext value={signedIn}>{children}</AuthClientContext>
+      </HealthDeviceContext>
     </WorkoutStoreContext>
   );
 }
@@ -102,7 +106,11 @@ describe('Signing out from Settings', () => {
       signOut: async () => setUser(null),
     };
 
-    return <AuthClientContext value={client}>{children}</AuthClientContext>;
+    return (
+      <HealthDeviceContext value={noAppleHealth}>
+        <AuthClientContext value={client}>{children}</AuthClientContext>
+      </HealthDeviceContext>
+    );
   }
 
   it('lands on the sign-in screen once the server has ended the session', async () => {

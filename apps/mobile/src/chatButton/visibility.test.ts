@@ -29,6 +29,7 @@ describe('screenFromPathname', () => {
 
   it('reads the pushed screens by name', () => {
     expect(screenFromPathname('/settings')).toEqual({ kind: 'settings' });
+    expect(screenFromPathname('/settings/apple-health')).toEqual({ kind: 'settings' });
     expect(screenFromPathname('/quick-chat')).toEqual({ kind: 'quick-chat' });
     expect(screenFromPathname('/sign-in')).toEqual({ kind: 'sign-in' });
     expect(screenFromPathname('/email-code')).toEqual({ kind: 'sign-in' });

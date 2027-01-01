@@ -18,7 +18,7 @@ import { useAppearance } from '../src/theme/useAppearance.ts';
 import { RoutinesProvider } from '../src/routines/RoutinesProvider.tsx';
 import { routineSyncKind } from '../src/routines/routineSyncKind.ts';
 import { OutboxSync } from '../src/sync/OutboxSync.tsx';
-import { workoutDatabase } from '../src/workout/deviceWorkoutStore.ts';
+import { getLocalDatabase } from '../src/localDatabase/getLocalDatabase.ts';
 import { WorkoutProvider } from '../src/workout/WorkoutProvider.tsx';
 import { workoutSyncKind } from '../src/workout/workoutSyncKind.ts';
 
@@ -63,7 +63,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <GestureHandlerRootView style={styles.root}>
-        <OutboxSync kinds={SYNC_KINDS} openDatabase={workoutDatabase}>
+        <OutboxSync kinds={SYNC_KINDS} openDatabase={getLocalDatabase}>
           <CustomExercisesProvider>
             <WorkoutProvider>
               <RoutinesProvider>
@@ -219,6 +219,17 @@ export default function RootLayout() {
                         // The screen draws its own display-font title, so the header keeps only the back control.
                         headerTitle: '',
                         headerBackTitle: 'Today',
+                        headerTransparent: true,
+                        headerTintColor: palette.accent,
+                      }}
+                    />
+                    <Stack.Screen
+                      name="settings/apple-health"
+                      options={{
+                        headerShown: true,
+                        title: 'Apple Health',
+                        headerTitle: '',
+                        headerBackTitle: 'Settings',
                         headerTransparent: true,
                         headerTintColor: palette.accent,
                       }}

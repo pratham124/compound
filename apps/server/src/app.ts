@@ -8,6 +8,7 @@ import {
 import type pg from 'pg';
 
 import { checkHealth, type HealthChecks } from './health.ts';
+import { health } from './health/routes.ts';
 import type { Auth } from './identity/auth.ts';
 import { identity, signedInUserId } from './identity/routes.ts';
 import type { RegisteredKind } from './sync/kinds.ts';
@@ -39,9 +40,9 @@ export function buildApp({ logger, healthChecks, auth, apiPool, syncKinds }: Bui
       '/health',
       { schema: { response: { 200: HealthResponse, 503: HealthResponse } } },
       async (_request, reply): Promise<HealthResponse> => {
-        const health = await checkHealth(healthChecks);
+        const checked = await checkHealth(healthChecks);
 
-        return reply.code(health.status === 'ok' ? 200 : 503).send(health);
+        return reply.code(checked.status === 'ok' ? 200 : 503).send(checked);
       },
     );
 
@@ -50,6 +51,7 @@ export function buildApp({ logger, healthChecks, auth, apiPool, syncKinds }: Bui
   void app.register(identity, { auth, apiPool });
   void app.register(sync, { apiPool, signedInUserId: signedIn, kinds: syncKinds });
   void app.register(workouts, { apiPool, signedInUserId: signedIn });
+  void app.register(health, { apiPool, signedInUserId: signedIn });
 
   return app;
 }

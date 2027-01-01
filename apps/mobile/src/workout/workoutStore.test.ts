@@ -81,6 +81,7 @@ it('applies each named migration once, and rolls back a failed later migration',
       { name: '0010-routine-sync' },
       { name: '0011-custom-exercises' },
       { name: '0012-sync-deleted' },
+      { name: '0013-health-sync' },
       { name: 'later' },
     ]);
   } finally {

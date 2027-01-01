@@ -1757,13 +1757,13 @@ function notifSettings(th) {
     <p class="note t-foot">Never between 10 pm and 7 am. Lock-screen text never shows numbers, merchants or health details.</p>`);
 }
 function healthConn(th) {
-  const rd = [['Sleep', 'Time asleep and in bed, with stages'], ['Steps', 'Daily totals'], ['Resting heart rate', 'Daily readings'], ['HRV', 'Daily readings'], ['Workouts', 'Type, time and energy. No sets']];
+  const rd = [['Sleep', 'Time asleep and in bed, with stages'], ['Steps', 'Daily totals'], ['Resting heart rate', 'Daily readings'], ['HRV', 'Daily readings']];
   return pushed(th, 'healthconn', 'Today', `${backBtn('Settings')}${pageH('Apple Health')}
     <div class="grp" style="margin-top:12px">${kv('Last sync', '8 min ago')}</div>
     <div class="gh t-foot" style="margin-top:16px">Compound reads</div>
-    <div class="grp">${rd.map(([n, d]) => R({div: true, icon: {Sleep: 'moon', Steps: 'feet', 'Resting heart rate': 'heart', HRV: 'wave', Workouts: 'dumbbell'}[n], k: {Sleep: 'h', Steps: 'w', 'Resting heart rate': 'h', HRV: 'a', Workouts: 'a'}[n], title: n, sub: d, ac: ''})).join('')}</div>
-    <p class="note t-foot">All-day heart rate isn't read.</p>
-    <div class="grp"><button class="lrow lrow-accent" type="button"><div class="lt"><span class="t-body">Check Health permissions</span></div></button></div>`);
+    <div class="grp">${rd.map(([n, d]) => R({div: true, icon: {Sleep: 'moon', Steps: 'feet', 'Resting heart rate': 'heart', HRV: 'wave'}[n], k: {Sleep: 'h', Steps: 'w', 'Resting heart rate': 'h', HRV: 'a'}[n], title: n, sub: d, ac: ''})).join('')}</div>
+    <div class="grp"><button class="lrow lrow-accent" type="button"><div class="lt"><span class="t-body">Check Health permissions</span></div></button></div>
+    <p class="note t-foot">Change what Compound can read in Health: Profile \u2192 Apps \u2192 Compound.</p>`);
 }
 function bankConn(th) {
   return pushed(th, 'bankconn', 'Today', `${backBtn('Settings')}${pageH('TD Bank')}

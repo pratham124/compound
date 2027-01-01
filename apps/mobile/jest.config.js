@@ -5,6 +5,9 @@ module.exports = {
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.ts', '**/*.test.tsx'],
   passWithNoTests: false,
+  // Jest's own default is one worker per thread, less one. With two threads to a core, as on a laptop or a GitHub runner,
+  // that is slower and starves the router tests until their setup times out.
+  maxWorkers: '50%',
   // better-auth ships ES modules only (some as .mjs), which Jest can't load until Babel compiles them.
   // The pattern is the preset's own, plus better-auth, what it pulls in, and the packages @sentry/react-native loads.
   transform: { '\\.mjs$': ['babel-jest', { presets: ['babel-preset-expo'] }] },

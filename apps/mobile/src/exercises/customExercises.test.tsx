@@ -14,7 +14,7 @@ import AddExercise from '../../app/train/add-exercise.tsx';
 import { AuthClientContext, type ShellAuthClient } from '../auth/AuthClientContext.tsx';
 import { migrateLocalDatabase } from '../localDatabase/migrations.ts';
 import { OutboxSyncDeviceContext, type OutboxSyncDevice } from '../sync/OutboxSync.tsx';
-import * as deviceWorkoutStoreModule from '../workout/deviceWorkoutStore.ts';
+import * as localDatabaseModule from '../localDatabase/getLocalDatabase.ts';
 import { WorkoutStoreContext } from '../workout/WorkoutStoreContext.ts';
 import { Workout } from '../workout/workout.ts';
 import { createWorkoutStore, type WorkoutStore } from '../workout/workoutStore.ts';
@@ -90,7 +90,7 @@ async function openTrain({
   process.env.EXPO_PUBLIC_API_URL = 'http://localhost:3000';
   const { db, native } = openTestDatabase();
   const network = jest.spyOn(globalThis, 'fetch').mockImplementation(airplaneMode);
-  const database = jest.spyOn(deviceWorkoutStoreModule, 'workoutDatabase').mockResolvedValue(db);
+  const database = jest.spyOn(localDatabaseModule, 'getLocalDatabase').mockResolvedValue(db);
   const device: OutboxSyncDevice = { appVersion: '1.0.0', wakeUps: [], fetch: syncServer };
 
   await migrateLocalDatabase(db);
