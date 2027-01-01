@@ -166,6 +166,7 @@ All evidence lives in `$EVIDENCE_DIR` (`$HOME/compound-verify-evidence/<run id>/
   ```
   `WorkoutProvider` requests `GET /me/profile` (without `timeZone`) right after sign-in, lazily creating a fallback `UTC` (`time_zone_is_fallback = t`) row before Settings opens; opening Settings upgrades it with the device's real time zone (`time_zone_is_fallback = f`).
 - **Deleted workouts:** neither the server nor the phone keeps a `workouts` row for one. The proof that it was deleted, not just missing, is its `sync_versions` row on the server with `deleted = true`, and its `sync_deleted` row on the phone.
+- **Health data:** the `health_*` tables stay empty after any run here, because Android has no HealthKit. The iPhone checks and their queries are in `features/apple-health.md`.
 - **Local SQLite check (workouts):** Copy `compound.db`, `compound.db-wal`, and `compound.db-shm` via `adb exec-out run-as com.pratham124.compound cat files/SQLite/<file>` into `$EVIDENCE_DIR` and query the copy read-only. Never modify database rows or call APIs with `curl` to fabricate state.
 - **iPhone checks:** Explicitly list every unchecked item from the driven feature files' Gotchas section as an iPhone-only check.
 

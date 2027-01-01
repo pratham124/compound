@@ -1,5 +1,24 @@
 export { DependencyStatus, HealthResponse } from './health.ts';
 
+export {
+  HEALTH_SAMPLE_TYPES,
+  HEALTH_UPLOAD_MAX_SAMPLES,
+  HEALTH_UPLOAD_MAX_STEP_DAYS,
+  HealthSampleId,
+  HealthSyncStatus,
+  HealthUpload,
+  HourlySteps,
+  MeasuredSample,
+  SleepSample,
+  SleepStage,
+  StepDay,
+  UtcDay,
+  startOfUtcDay,
+  utcDayOf,
+} from './healthSync.ts';
+
+export type { HealthSampleType, HealthType } from './healthSync.ts';
+
 export { Exercise, ExerciseCatalogue } from './exercises.ts';
 
 export {

@@ -28,7 +28,7 @@ On Android there is no module, so the database opens in `expo-sqlite`'s default 
 
 ## Schema changes
 
-`workoutDatabase()` in `../workout/deviceWorkoutStore.ts` opens `compound.db` through the excluded-directory opener and runs `migrations.ts` before returning the connection. All app features share this file.
+`getLocalDatabase()` in `getLocalDatabase.ts` opens `compound.db` through the excluded-directory opener and runs `migrations.ts` before returning the connection. All app features share this file.
 
 Add a new file to `migrations/` with a unique stable name, then append its exported migration to the registry in `migrations.ts`. Never edit a migration already shipped. The `local_migrations` table records names; each migration's SQL and ledger entry commit together, or both roll back. Later features own their new tables and migration files.
 
@@ -43,6 +43,8 @@ Add a new file to `migrations/` with a unique stable name, then append its expor
 `custom_exercises` (`0011-custom-exercises`) holds the exercises a person added themselves, under a UUIDv7 made on the phone. A workout or routine points at one by that id, the way it points at a bundled exercise by its catalogue id. Its key is `(user_id, id)`, as on the server, so two people signing in on one phone can hold the same id. It has its own `from_server` column and queuing triggers, like `routines` after `0010-routine-sync`.
 
 `sync_deleted` (`0012-sync-deleted`) lists, per person and kind, the items deleted on this phone or another device. Rows are never removed, so a download already on its way can't bring an item back. Adding a row deletes, by triggers in the same statement, the item's own row and every change to it still in `sync_outbox`. A delete made here (`from_server = 0`) then queues itself as the item's only change. The table is the sync module's; a kind whose items can be deleted adds a trigger like `workout_deleted` for its own table.
+
+`0013-health-sync` adds the five tables of Apple Health sync (`../health/`): who connected it, how far each type has been read, the steps last sent for each day, the UTC days each step sample covers, and the uploads waiting. It has its own queue rather than `sync_outbox`, because an upload has to keep the time it was read, and the outbox sends an item as it is now.
 
 `uuidv7.ts` makes the UUIDv7 ids local rows and outbox keys use, so they sort by creation time.
 

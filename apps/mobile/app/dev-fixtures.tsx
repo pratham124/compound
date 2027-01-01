@@ -8,6 +8,7 @@ import { SettingsProfileGroup } from '../src/components/SettingsProfileGroup.tsx
 import { SignOutGroup } from '../src/components/SignOutGroup.tsx';
 import { ExerciseFixtures } from '../src/exercises/ExerciseFixtures.tsx';
 import type { ProfileState } from '../src/profile/useProfile.ts';
+import { HealthFixtures } from '../src/health/HealthFixtures.tsx';
 import { RoutineFixtures } from '../src/routines/RoutineFixtures.tsx';
 import { layout, radius, space, type } from '../src/theme/tokens.ts';
 import { useAppearance } from '../src/theme/useAppearance.ts';
@@ -75,6 +76,10 @@ export default function DevFixtures() {
 
   if (fixture === 'workout') {
     return <WorkoutFixtures />;
+  }
+
+  if (fixture === 'health') {
+    return <HealthFixtures />;
   }
 
   if (fixture === 'routines') {

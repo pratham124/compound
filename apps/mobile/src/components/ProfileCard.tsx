@@ -1,15 +1,15 @@
 import type { Units } from '@compound/contracts';
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { noticeMotion } from '../motion/layoutAnimations.ts';
 import type { ProfileState } from '../profile/useProfile.ts';
-import { blob, layout, radius, space, type, type Palette } from '../theme/tokens.ts';
+import { layout, radius, space, type, type Palette } from '../theme/tokens.ts';
 import { PressScale } from './PressScale.tsx';
 import { Blob } from './Blob.tsx';
 import { GLOBE_ICON, SCALE_ICON } from './blobIcons.ts';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl.tsx';
+import { SettingsRow } from './SettingsRow.tsx';
 
 export type ProfileCardProps = {
   palette: Palette;
@@ -22,43 +22,6 @@ const UNIT_OPTIONS = [
   { value: 'metric', label: 'kg' },
   { value: 'imperial', label: 'lb' },
 ] as const satisfies readonly [SegmentOption<Units>, SegmentOption<Units>];
-
-type RowProps = {
-  lead?: ReactNode;
-  label: string;
-  palette: Palette;
-  /** At larger text sizes the trailing part drops under the label instead of squeezing beside it. */
-  stacked: boolean;
-  /** True for a text value that should take what room is left and be cut off; false for a fixed-size control. */
-  trailFills: boolean;
-  children: ReactNode;
-};
-
-/** One row of a list group (`.lrow` in the mockup): label on the left, a value or control on the right. */
-function Row({ lead, label, palette, stacked, trailFills, children }: RowProps) {
-  return (
-    <View testID={`row-${label}`} style={[styles.row, stacked ? styles.rowStacked : null]}>
-      <View style={[styles.labelGroup, trailFills ? styles.labelFixed : null]}>
-        {lead}
-        <Text style={[type.body, styles.labelText, { color: palette.label }]}>{label}</Text>
-      </View>
-      <View
-        testID={`trail-${label}`}
-        style={[
-          trailFills ? styles.trailFills : styles.trailFixed,
-          stacked
-            ? [
-                styles.trailStacked,
-                lead === undefined ? null : { paddingLeft: blob.width + space.md },
-              ]
-            : null,
-        ]}
-      >
-        {children}
-      </View>
-    </View>
-  );
-}
 
 function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
   const { entering, exiting } = noticeMotion();
@@ -92,7 +55,7 @@ function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
 
       return (
         <Animated.View entering={entering} style={styles.group}>
-          <Row
+          <SettingsRow
             lead={<Blob tint={palette.charBlob} stroke={palette.accent} iconPath={SCALE_ICON} />}
             label="Units"
             palette={palette}
@@ -107,8 +70,8 @@ function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
               disabled={saving}
               onChoose={onChooseUnits}
             />
-          </Row>
-          <Row
+          </SettingsRow>
+          <SettingsRow
             lead={<Blob tint={palette.charBlob} stroke={palette.accent} iconPath={GLOBE_ICON} />}
             label="Time Zone"
             palette={palette}
@@ -125,7 +88,7 @@ function Body({ palette, state, onChooseUnits, onRetry }: ProfileCardProps) {
             >
               {state.profile.timeZone.replaceAll('_', ' ')}
             </Text>
-          </Row>
+          </SettingsRow>
           {state.save.kind === 'failed' ? (
             <Animated.Text
               accessibilityRole="alert"
@@ -165,28 +128,6 @@ export function ProfileCard(props: ProfileCardProps) {
 const styles = StyleSheet.create({
   card: { alignSelf: 'stretch', borderRadius: radius.card, overflow: 'hidden', padding: space.sm },
   group: { gap: layout.groupGap },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: layout.minTouch,
-    paddingVertical: space.sm,
-    paddingHorizontal: 10,
-    borderRadius: radius.row,
-  },
-  rowStacked: { flexDirection: 'column', alignItems: 'stretch' },
-  labelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    flexShrink: 1,
-    flexGrow: 1,
-    paddingVertical: space.xxs,
-  },
-  labelFixed: { flexShrink: 0, flexGrow: 0 },
-  labelText: { flexShrink: 1 },
-  trailFixed: { flexShrink: 0, marginLeft: space.md },
-  trailFills: { flexShrink: 1, flexGrow: 1, marginLeft: space.md },
-  trailStacked: { marginLeft: 0 },
   message: { paddingVertical: space.sm, paddingHorizontal: 10 },
   button: {
     minHeight: layout.minTouch,

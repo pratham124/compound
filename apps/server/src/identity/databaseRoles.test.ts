@@ -25,6 +25,10 @@ test('the api role can reach only per-person tables, and the sign-in role only u
 
   assert.deepEqual(await tablesReachableBy(connections.pool, 'compound_api'), [
     'custom_exercises',
+    'health_day_samples',
+    'health_deleted_samples',
+    'health_pending_summary_days',
+    'health_sync_status',
     'routine_day_exercises',
     'routine_days',
     'routines',

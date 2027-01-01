@@ -19,6 +19,8 @@ import { PAN_TEST_ID, TAP_TEST_ID } from '../chatButton/ChatButton.tsx';
 import { chatButton, press } from '../theme/tokens.ts';
 import { currentStyle } from '../testing/animatedStyle.ts';
 import { UserId } from '@compound/contracts';
+import { noAppleHealth } from '../health/noAppleHealth.ts';
+import { HealthDeviceContext } from '../health/useHealthConnection.ts';
 import { WorkoutStoreContext } from '../workout/WorkoutStoreContext.ts';
 import { createWorkoutStore } from '../workout/workoutStore.ts';
 import { openTestDatabase } from '../workout/workoutTestDatabase.ts';
@@ -61,7 +63,9 @@ const signedIn: ShellAuthClient = {
 function SignedIn({ children }: { children: ReactNode }) {
   return (
     <WorkoutStoreContext value={openStore}>
-      <AuthClientContext value={signedIn}>{children}</AuthClientContext>
+      <HealthDeviceContext value={noAppleHealth}>
+        <AuthClientContext value={signedIn}>{children}</AuthClientContext>
+      </HealthDeviceContext>
     </WorkoutStoreContext>
   );
 }

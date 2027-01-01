@@ -1,11 +1,11 @@
 import { UserId } from '@compound/contracts';
 import { createContext, useContext } from 'react';
 
-import { workoutDatabase } from '../workout/deviceWorkoutStore.ts';
+import { getLocalDatabase } from '../localDatabase/getLocalDatabase.ts';
 import { createRoutineStore, type RoutineStore } from './routineStore.ts';
 
 export async function deviceRoutineStore(userId: string): Promise<RoutineStore> {
-  return createRoutineStore(await workoutDatabase(), UserId.parse(userId));
+  return createRoutineStore(await getLocalDatabase(), UserId.parse(userId));
 }
 
 export const RoutineStoreContext = createContext(deviceRoutineStore);
